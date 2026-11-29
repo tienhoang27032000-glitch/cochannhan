@@ -245,6 +245,9 @@ global.vanCoMobileControls.requestSync(true);
 if (g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active&&typeof g.blessedLand.explorer._syncGuHotbar==="function") {
 g.blessedLand.explorer._syncGuHotbar(true);
 }
+if (g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active&&typeof g.fiveRegions.explorer._syncGuHotbar==="function") {
+g.fiveRegions.explorer._syncGuHotbar(true);
+}
 }
 
 // ============================================================================
@@ -281,6 +284,7 @@ const g=this.game;
 if (!g|| !g.player) return false;
 if (g.currentScreen==="battle") return true;
 if (g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active) return true;
+if (g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active) return true;
 return false;
 }
 
@@ -292,6 +296,9 @@ g.combat.spawnFloatingText(g.player.x,g.player.y - 40,text,color);
 } else if (g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active) {
 const ex=g.blessedLand.explorer;
 ex.floats.push({x:ex.pl.x,y:ex.pl.y - 42,text,color,life:1.3,maxLife:1.3});
+} else if (g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active) {
+const ex=g.fiveRegions.explorer;
+ex.floats.push({x:ex.pl.x,y:ex.pl.y - 42,text,color,life:1.3,maxLife:1.3});
 }
 }
 
@@ -299,6 +306,10 @@ activateHouseSlot(slotIdx,notify=true) {
 const g=this.game;
 if (!this._isInPlayableWorld()) return false;
 if (g.isBattlePaused||g.isPermadead||g.player.hp<=0) return false;
+if (g.currentScreen==="battle"&&g.activeStage&&g.activeStage.id==="stage_21") {
+if (notify) this._spawnWorldNotice("🌊 Nghịch Lưu Hà cấm toàn bộ Cổ Trùng & Tiên Cổ Ốc — chỉ được đấm đá!","#ff6b6b");
+return false;
+}
 this._autoFillSlotsIfEmpty();
 const idx=Math.max(0,Math.min(MAX_SLOTS - 1,Number(slotIdx)||0));
 const cfg=this.getSlotConfig(idx);
@@ -394,10 +405,11 @@ this.ultimateCooldown=state.ultimateCooldown;
 this.ultFlashTimer=0.65;
 
 // If inside Blessed Land Explorer, unleash dramatic AoE shockwave & rock-shattering burst!
-if (g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active) {
-const ex=g.blessedLand.explorer;
+if ((g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active)||(g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active)) {
+const ex=(g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active)?g.fiveRegions.explorer :g.blessedLand.explorer;
 ex.aoeRings.push({x:ex.pl.x,y:ex.pl.y,r:24,maxR:240,color:tpl.color,life:0.65,maxLife:0.65});
-ex._damageBlessedPropsInRadius(ex.pl.x,ex.pl.y,240,stats.ultDmg);
+if (typeof ex._damageBlessedPropsInRadius==="function") ex._damageBlessedPropsInRadius(ex.pl.x,ex.pl.y,240,stats.ultDmg);
+else if (typeof ex._damagePropsInRadius==="function") ex._damagePropsInRadius(ex.pl.x,ex.pl.y,240,stats.ultDmg);
 state.shieldHp=Math.min(state.maxShieldHp,state.shieldHp + Math.round(state.maxShieldHp*0.35));
 this.shieldHp=state.shieldHp;
 if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");

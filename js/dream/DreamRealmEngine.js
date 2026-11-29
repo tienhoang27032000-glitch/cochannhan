@@ -204,6 +204,10 @@ if (hasHonMaster) {this.trial.maxSoulHp=125;this.trial.soulHp=125;masteryBonusNo
 }
 
 const scr=this._ensureDOM();
+const _dDpr=Math.min(2.0,global.vanCoSettings?global.vanCoSettings.getRenderDpr() :(window.devicePixelRatio||1));
+this._dpr=_dDpr;
+if (this._canvas) {this._canvas.width=Math.round(860*_dDpr);this._canvas.height=Math.round(540*_dDpr);}
+if (this._ctx) this._ctx.setTransform(_dDpr,0,0,_dDpr,0,0);
 scr.querySelector("#dream-title-lbl").textContent=`🌙 ${dream.name}`;
 scr.querySelector("#dream-sub-lbl").textContent=`${cfg.modeLabel} • Lưu phái: ${dream.useMainPath?g.player.mainPath :dream.paths.join(", ")}`;
 scr.querySelector("#dream-intro-title").textContent=`${cfg.modeLabel}: ${dream.name}`;
@@ -225,6 +229,7 @@ global.vanCoSettings.syncBgmForScreen("tk_story");
 }
 // Draw initial preview frame behind intro card
 this._syncHud(true);
+if (this._ctx) this._ctx.setTransform(this._dpr||1,0,0,this._dpr||1,0,0);
 this.trial.render(this._ctx,0);
 return {success:true,message:`🌙 Đã đưa Hồn Phách tiến vào 【${dream.name}】 (-${dream.mentalCost} Tinh Thần)!`};
 }

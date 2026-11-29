@@ -607,6 +607,7 @@ data.guHouse=_isPlainObject(rawData.guHouse)?rawData.guHouse :null;
 data.bountySystem=_isPlainObject(rawData.bountySystem)?rawData.bountySystem :null;
 data.blessedLand=_isPlainObject(rawData.blessedLand)?rawData.blessedLand :null;
 data.reverseFlow=_isPlainObject(rawData.reverseFlow)?rawData.reverseFlow :null;
+data.fiveRegions=_isPlainObject(rawData.fiveRegions)?rawData.fiveRegions :null;
 return data;
 }
 _parseAndValidateRawSave(rawStr,options={}) {

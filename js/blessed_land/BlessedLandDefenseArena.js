@@ -202,6 +202,10 @@ spd:165,cd:0.4
 
 this._startWave(1);
 const scr=this._ensureDOM();
+const _aDpr=Math.min(2.0,global.vanCoSettings?global.vanCoSettings.getRenderDpr() :(window.devicePixelRatio||1));
+this._dpr=_aDpr;
+if (this._canvas) {this._canvas.width=Math.round(860*_aDpr);this._canvas.height=Math.round(540*_aDpr);}
+if (this._ctx) this._ctx.setTransform(_aDpr,0,0,_aDpr,0,0);
 scr.querySelector("#bld-title").textContent=`${rInfo.icon} Phòng Thủ Phúc Địa — ${rInfo.name}`;
 scr.querySelector("#bld-sub").textContent=`Trận Pháp Hộ Địa Cấp ${this.formationLv} • Thú Giữ Nhà: ${this.allies.length} • Di chuyển WASD / Kéo tay, bảo vệ Địa Linh Trụ!`;
 scr.querySelector("#bld-result-overlay").classList.add("hidden");
@@ -498,6 +502,7 @@ if (bd) {bd.disabled=this.pl.dashCd>0;bd.textContent=this.pl.dashCd>0?`💨 (${t
 
 _render(t) {
 const ctx=this._ctx;
+const _rdpr=this._dpr||1;ctx.setTransform(_rdpr,0,0,_rdpr,0,0);
 const W=this.W;const H=this.H;
 const bg=ctx.createRadialGradient(W*0.5,H*0.5,35,W*0.5,H*0.5,W*0.66);
 bg.addColorStop(0,this.raidType==="calamity_siege"?"#1c1230" :"#122921");

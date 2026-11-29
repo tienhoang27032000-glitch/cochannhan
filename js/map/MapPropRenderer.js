@@ -5,7 +5,7 @@ ctx.save();
 ctx.translate(dx,dy);
 
 // Grounded contact shadow (scaled per prop size)
-const bigShadow=(type==="ancient_banyan"||type==="weeping_willow"||type==="peach_blossom_tree"||type==="crimson_maple"||type==="spirit_cypress"||type==="golden_ginkgo"||type==="wisteria_tree"||type==="plum_blossom_tree"||type==="spirit_osmanthus"||type==="jade_parasol_tree"||type==="blood_coral_tree"||type==="boulder_group"||type==="jade_vein_rock"||type==="spirit_stone_arch"||type==="ruined_wall_seg"||type==="giant_mushroom_tree"||type==="crystal_tree"||type==="bone_rib_arch");
+const bigShadow=(type==="ancient_banyan"||type==="weeping_willow"||type==="peach_blossom_tree"||type==="crimson_maple"||type==="spirit_cypress"||type==="golden_ginkgo"||type==="wisteria_tree"||type==="plum_blossom_tree"||type==="spirit_osmanthus"||type==="jade_parasol_tree"||type==="blood_coral_tree"||type==="boulder_group"||type==="jade_vein_rock"||type==="spirit_stone_arch"||type==="sandstone_spire"||type==="desert_ruin_arch"||type==="ruined_wall_seg"||type==="giant_mushroom_tree"||type==="crystal_tree"||type==="bone_rib_arch");
 ctx.fillStyle="rgba(0,0,0,0.36)";
 ctx.beginPath();ctx.ellipse(3,5,bigShadow?22 :13,bigShadow?9 :5.5,0,0,Math.PI*2);ctx.fill();
 
@@ -849,6 +849,75 @@ ctx.fillStyle="#ff85a2";ctx.beginPath();ctx.arc(-14,4,2.2,0,Math.PI*2);ctx.arc(1
 break;
 }
 
+
+// ==================== 4 NEW HD WESTERN DESERT PROPS (v86) ====================
+case "desert_cactus":{
+// Xương Rồng Sa Mạc — Crisp ribbed saguaro cactus with golden desert flower crowns!
+ctx.strokeStyle="#123820";ctx.lineWidth=9.2;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-27);ctx.stroke();
+ctx.lineWidth=6.5;
+ctx.beginPath();ctx.moveTo(0,-10);ctx.quadraticCurveTo(-11,-10,-11,-20);ctx.moveTo(0,-15);ctx.quadraticCurveTo(10,-15,10,-24);ctx.stroke();
+ctx.strokeStyle="#2d8a4e";ctx.lineWidth=6.4;
+ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-27);ctx.stroke();
+ctx.lineWidth=4.2;
+ctx.beginPath();ctx.moveTo(0,-10);ctx.quadraticCurveTo(-11,-10,-11,-20);ctx.moveTo(0,-15);ctx.quadraticCurveTo(10,-15,10,-24);ctx.stroke();
+// Sunlit vertical rib highlight
+ctx.strokeStyle="#62cf84";ctx.lineWidth=1.2;
+ctx.beginPath();ctx.moveTo(-1.2,2);ctx.lineTo(-1.2,-25);ctx.moveTo(-11.8,-13);ctx.lineTo(-11.8,-19);ctx.moveTo(9.2,-17);ctx.lineTo(9.2,-23);ctx.stroke();
+// Golden-coral desert cactus blossoms on tips!
+for (const [fx,fy] of [[0,-28],[-11,-21],[10,-25]]) {
+ctx.fillStyle="#ff7b29";ctx.beginPath();ctx.arc(fx,fy,2.6,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#ffeaa7";ctx.beginPath();ctx.arc(fx,fy,1.1,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "sandstone_spire":{
+// Trụ Đá Sa Thạch — Wind-carved layered terracotta & ochre desert rock (ZERO green moss!)
+const sg=ctx.createLinearGradient(-15,-34,15,5);
+sg.addColorStop(0,"#e6b36a");sg.addColorStop(0.5,"#b56b32");sg.addColorStop(1,"#592b12");
+ctx.fillStyle=sg;ctx.strokeStyle="#331708";ctx.lineWidth=1.5;ctx.lineJoin="round";
+ctx.beginPath();
+ctx.moveTo(-15,5);ctx.lineTo(-12,-14);ctx.lineTo(-7,-28);ctx.lineTo(1,-35);ctx.lineTo(10,-24);ctx.lineTo(14,-10);ctx.lineTo(16,5);ctx.closePath();
+ctx.fill();ctx.stroke();
+// Sunlit left sandstone bevel
+ctx.fillStyle="rgba(255,235,185,0.34)";
+ctx.beginPath();ctx.moveTo(-12,-14);ctx.lineTo(-7,-28);ctx.lineTo(1,-35);ctx.lineTo(-1,-8);ctx.closePath();ctx.fill();
+// Horizontal wind-erosion strata bands
+ctx.strokeStyle="rgba(75,34,12,0.45)";ctx.lineWidth=1.1;
+ctx.beginPath();ctx.moveTo(-12,-11);ctx.lineTo(13,-11);ctx.moveTo(-9,-20);ctx.lineTo(9,-20);ctx.stroke();
+// Smaller companion sandstone boulder
+ctx.fillStyle="#a8622e";ctx.beginPath();ctx.moveTo(8,5);ctx.lineTo(13,-8);ctx.lineTo(20,5);ctx.closePath();ctx.fill();ctx.stroke();
+break;
+}
+case "desert_ruin_arch":{
+// Cổ Tích Sa Mạc — Half-buried golden sandstone Xianxia desert ruin pillar & broken arch!
+ctx.fillStyle="#c99552";ctx.strokeStyle="#4d3112";ctx.lineWidth=1.4;ctx.lineJoin="round";
+ctx.fillRect(-15,-22,7,26);ctx.strokeRect(-15,-22,7,26);
+ctx.fillRect(8,-16,7,20);ctx.strokeRect(8,-16,7,20);
+// Broken top lintel stone tilted over sand
+ctx.fillStyle="#e0b26e";
+ctx.beginPath();ctx.moveTo(-18,-22);ctx.lineTo(-15,-29);ctx.lineTo(8,-27);ctx.lineTo(6,-20);ctx.closePath();ctx.fill();ctx.stroke();
+// Glowing carved ancient desert Dao rune
+ctx.strokeStyle="#ffd700";ctx.lineWidth=1.2;
+ctx.beginPath();ctx.moveTo(-11.5,-16);ctx.lineTo(-11.5,-5);ctx.moveTo(-13.5,-11);ctx.lineTo(-9.5,-11);ctx.stroke();
+// Windblown sand drift banked at pillar base
+ctx.fillStyle="#d4af6a";
+ctx.beginPath();ctx.ellipse(-6,5,12,3.6,0,0,Math.PI*2);ctx.ellipse(10,5,9,3.0,0,0,Math.PI*2);ctx.fill();
+break;
+}
+case "desert_shrub":{
+// Bụi Cỏ Sa Mạc — Dry golden-sage desert brush & golden desert wildflowers
+ctx.strokeStyle="#7d6438";ctx.lineWidth=1.6;ctx.lineCap="round";
+for (let i=-2;i<=2;i++) {
+const a=-Math.PI*0.5 + i*0.42;
+ctx.beginPath();ctx.moveTo(0,3);ctx.quadraticCurveTo(Math.cos(a)*7,Math.sin(a)*7,Math.cos(a)*13,Math.sin(a)*11);ctx.stroke();
+}
+for (const [bx,by,col] of [[-9,-5,"#9c8a4a"],[8,-6,"#8c7d42"],[0,-10,"#b59e54"],[-4,-8,"#ffd700"],[5,-8,"#ff9f43"]]) {
+ctx.fillStyle=col;ctx.beginPath();ctx.arc(bx,by,2.4,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+
 default:{
 ctx.fillStyle="#3a403d";ctx.beginPath();ctx.ellipse(0,-4,11,8,0,0,Math.PI*2);ctx.fill();
 ctx.strokeStyle="#6a756f";ctx.lineWidth=1.2;ctx.stroke();
@@ -867,19 +936,19 @@ const LIVING_TREE_TYPES=new Set([
 "frozen_pine","crystal_tree","giant_mushroom_tree","desert_palm",
 "dead_gnarled_oak","charred_tree",
 "golden_ginkgo","wisteria_tree","plum_blossom_tree","spirit_osmanthus",
-"jade_parasol_tree","blood_coral_tree"
+"jade_parasol_tree","blood_coral_tree","desert_cactus"
 ]);
 
 const LIVING_FLOWER_TYPES=new Set([
 "wildflowers","moon_flower","glowing_shroom","fern_cluster","wild_bush",
 "celestial_peony","jade_orchid_clump","spider_lily","golden_chrysanthemum",
-"frost_lotus_flower","sun_hibiscus","starlight_bellflower","violet_meadow_flowers"
+"frost_lotus_flower","sun_hibiscus","starlight_bellflower","violet_meadow_flowers","desert_shrub"
 ]);
 
 const INTERACTIVE_ROCK_TYPES=new Set([
 "boulder_group","craggy_spire","moss_rock","rock_pillar",
 "stalagmite","ruined_wall_seg","ice_crystal","blood_crystal","pink_soul_crystal",
-"jade_vein_rock","spirit_stone_arch"
+"jade_vein_rock","spirit_stone_arch","sandstone_spire","desert_ruin_arch"
 ]);
 
 function isLivingTree(type) {return LIVING_TREE_TYPES.has(type);}

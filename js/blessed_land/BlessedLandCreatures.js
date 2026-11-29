@@ -647,8 +647,9 @@ const key=`${sp.id}_${faceDir}_${animF}`;
 let spr=_CREATURE_SPRITE_CACHE.get(key);
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=72;spr.height=72;
+spr.width=144;spr.height=144;
 const sctx=spr.getContext("2d");
+sctx.scale(2,2);
 sctx.translate(36,42);
 sctx.scale(faceDir,1);
 _drawSpeciesVector(sctx,sp.id,animF===0?0.25 :1.82,0);

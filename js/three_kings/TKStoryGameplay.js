@@ -84,12 +84,17 @@ this._keys={};
 },
 _handleResize() {
 if (!this._canvas|| !this._screen) return;
-const isMobDpr=document.body&&document.body.classList.contains("mobile-ui");
-const dpr=isMobDpr?1 :Math.min(1.5,window.devicePixelRatio||1);
+const dpr=global.vanCoSettings&&typeof global.vanCoSettings.getRenderDpr==="function"
+?global.vanCoSettings.getRenderDpr()
+:Math.min(2.5,window.devicePixelRatio||1);
 const w=window.innerWidth;const h=window.innerHeight;
+this._dpr=dpr;
 this._canvas.width=Math.round(w*dpr);this._canvas.height=Math.round(h*dpr);
 this._canvas.style.width=`${w}px`;this._canvas.style.height=`${h}px`;
-if (this._ctx) this._ctx.setTransform(dpr,0,0,dpr,0,0);
+if (this._ctx) {
+this._ctx.setTransform(dpr,0,0,dpr,0,0);
+this._ctx.imageSmoothingEnabled=true;
+}
 },
 _spawnBurst(x,y,color,count=18) {
 if (!this.fx) return;
@@ -815,6 +820,7 @@ const sc=this.scene;
 const fx=this.fx;
 const W=global.ThreeKingsWorlds;
 if (!ctx|| !W) return;
+const _tkDpr=this._dpr||1;ctx.setTransform(_tkDpr,0,0,_tkDpr,0,0);
 if (this.cinema&&this.cinema.isActive()) {
 this.cinema.render(ctx,window.innerWidth,window.innerHeight);
 return;

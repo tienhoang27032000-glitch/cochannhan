@@ -706,9 +706,10 @@ const key=`${skin.id||skin.robeColor||"c"}_${skin.hairStyle||"h"}_${facing}_${fr
 let spr=_CHAR_SPRITE_CACHE.get(key);
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=72;
-spr.height=84;
+spr.width=144;
+spr.height=168;
 const sctx=spr.getContext("2d");
+sctx.scale(2,2);
 sctx.translate(36,48);
 drawCharacter(sctx,skin,{
 bobY:frame===1? -1.6 :0,
@@ -726,7 +727,7 @@ _CHAR_SPRITE_CACHE.set(key,spr);
 _CHAR_SPRITE_CACHE.delete(key);
 _CHAR_SPRITE_CACHE.set(key,spr);
 }
-ctx.drawImage(spr,-36,-48);
+ctx.drawImage(spr,-36,-48,72,84);
 }
 global.CharacterArtRenderer={
 drawCharacter,

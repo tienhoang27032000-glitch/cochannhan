@@ -165,9 +165,13 @@ return cached;
 }
 if (!allowBuild|| !this.worldGen) return null;
 
+const cScale=(global.vanCoSettings&&typeof global.vanCoSettings.getChunkScale==="function")
+?global.vanCoSettings.getChunkScale()
+:2;
 const off=document.createElement("canvas");
-off.width=CHUNK_PX;off.height=CHUNK_PX;
+off.width=Math.round(CHUNK_PX*cScale);off.height=Math.round(CHUNK_PX*cScale);
 const octx=off.getContext("2d");
+if (cScale!==1) octx.scale(cScale,cScale);
 
 const clipX0=Math.max(0,-this.halfExtent - worldX0);
 const clipY0=Math.max(0,-this.halfExtent - worldY0);
@@ -374,9 +378,11 @@ return cached;
 }
 if (!allowBuild|| !this.worldGen) return null;
 
+const mScale=(global.vanCoSettings&&global.vanCoSettings.getChunkScale()>=2)?1.5 :1;
 const off=document.createElement("canvas");
-off.width=MACRO_CANVAS_PX;off.height=MACRO_CANVAS_PX;
+off.width=Math.round(MACRO_CANVAS_PX*mScale);off.height=Math.round(MACRO_CANVAS_PX*mScale);
 const octx=off.getContext("2d");
+if (mScale!==1) octx.scale(mScale,mScale);
 
 const scaleRatio=MACRO_CANVAS_PX / MACRO_PX; // 0.25 (512 / 2048)
 const clipX0=Math.max(0,Math.floor((-this.halfExtent - worldX0)*scaleRatio));
@@ -820,8 +826,21 @@ const isMob=document.body&&document.body.classList.contains("mobile-ui");
 const wrap=this._screen.querySelector(".dream-stage-wrap");
 const w=isMob?window.innerWidth :Math.max(320,(wrap?wrap.clientWidth :window.innerWidth) - 8);
 const h=isMob?window.innerHeight :Math.max(240,(wrap?wrap.clientHeight :window.innerHeight - 130) - 8);
-this._canvas.width=w;this._canvas.height=h;
-this._canvas.style.width=`${w}px`;this._canvas.style.height=`${h}px`;
+const dpr=global.vanCoSettings&&typeof global.vanCoSettings.getRenderDpr==="function"
+?global.vanCoSettings.getRenderDpr()
+:Math.min(2.5,window.devicePixelRatio||1);
+this._dpr=dpr;
+this._viewW=w;
+this._viewH=h;
+this._canvas.width=Math.round(w*dpr);
+this._canvas.height=Math.round(h*dpr);
+this._canvas.style.width=`${w}px`;
+this._canvas.style.height=`${h}px`;
+if (this._ctx) {
+this._ctx.setTransform(dpr,0,0,dpr,0,0);
+this._ctx.imageSmoothingEnabled=true;
+try {this._ctx.imageSmoothingQuality="high";} catch (e) {}
+}
 }
 
 _spawnPasturePets() {
@@ -973,8 +992,8 @@ this._rafId=requestAnimationFrame((ts)=>this._loop(ts));
 _getAimWorldPoint() {
 if (this._canvas&&this._ptrX&&this._ptrY) {
 const z=this.cam.zoom||1.0;
-const viewW=this._canvas.width / z;
-const viewH=this._canvas.height / z;
+const viewW=(this._viewW||this._canvas.width) / z;
+const viewH=(this._viewH||this._canvas.height) / z;
 const camX=this.cam.x - viewW*0.5;
 const camY=this.cam.y - viewH*0.5;
 return {x:camX + this._ptrX / z,y:camY + this._ptrY / z};
@@ -1408,7 +1427,7 @@ if (this.keys.KeyD||this.keys.ArrowRight) mx +=1;
 if (mx===0&&my===0&&this._joy&&this._joy.active&&(Math.abs(this._joy.dx)>0.06||Math.abs(this._joy.dy)>0.06)) {
 mx=this._joy.dx;my=this._joy.dy;
 } else if (mx===0&&my===0&&this._ptrDown&&this._canvas) {
-const dx=this._ptrX - this._canvas.width*0.5;const dy=this._ptrY - this._canvas.height*0.5;
+const dx=this._ptrX - (this._viewW||this._canvas.width)*0.5;const dy=this._ptrY - (this._viewH||this._canvas.height)*0.5;
 const d=Math.hypot(dx,dy);
 if (d>24) {mx=dx/d;my=dy/d;}
 }
@@ -1547,7 +1566,9 @@ for (let i=this.floats.length - 1;i>=0;i--) {this.floats[i].y -=36*dt;this.float
 
 _render(t) {
 const ctx=this._ctx;
-const W=this._canvas.width;const H=this._canvas.height;
+const dpr=this._dpr||1;
+ctx.setTransform(dpr,0,0,dpr,0,0);
+const W=this._viewW||this._canvas.width;const H=this._viewH||this._canvas.height;
 const z=this.cam.zoom;
 const viewW=W / z;const viewH=H / z;
 const camX=this.cam.x - viewW*0.5;
@@ -1592,7 +1613,7 @@ for (let cy=cStartY;cy<=cEndY;cy++) {
 for (let cx=cStartX;cx<=cEndX;cx++) {
 const ch=this._getOrBuildChunk(cx,cy,false);
 if (ch) {
-ctx.drawImage(ch,cx*CHUNK_PX,cy*CHUNK_PX);
+ctx.drawImage(ch,cx*CHUNK_PX,cy*CHUNK_PX,CHUNK_PX,CHUNK_PX);
 } else {
 missing.push({cx,cy,d2:(cx + 0.5 - centerCX)*(cx + 0.5 - centerCX) + (cy + 0.5 - centerCY)*(cy + 0.5 - centerCY)});
 }
@@ -1604,7 +1625,7 @@ for (let i=0;i<missing.length;i++) {
 const m=missing[i];
 if (i<maxBuilds) {
 const built=this._getOrBuildChunk(m.cx,m.cy,true);
-if (built) ctx.drawImage(built,m.cx*CHUNK_PX,m.cy*CHUNK_PX);
+if (built) ctx.drawImage(built,m.cx*CHUNK_PX,m.cy*CHUNK_PX,CHUNK_PX,CHUNK_PX);
 } else {
 // Crisp dark-jade base inside bounds while waiting 1–2 frames
 const x0=Math.max(-this.halfExtent,m.cx*CHUNK_PX);

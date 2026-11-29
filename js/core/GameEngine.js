@@ -19,19 +19,25 @@ this.guSystem=new global.GuSystem();
 this.combat=new global.CombatSystem();
 this.enemies=new global.EnemyManager();
 this.ui=new global.UIManager();
-this.saveManager=global.SaveManager?new global.SaveManager(this) :null;
-this.questManager=global.QuestManager?new global.QuestManager(this) :null;
-this.eventManager=global.EventManager?new global.EventManager(this) :null;
-this.stageManager=global.StageManager?new global.StageManager(this) :null;
-this.apertureFX=global.ApertureVisualFX?new global.ApertureVisualFX(this) :null;
-this.threeKingsStory=global.ThreeKingsStory?new global.ThreeKingsStory(this) :null;
-this.beastArmy=global.BeastArmySystem?new global.BeastArmySystem(this) :null;
-this.dreamRealmEngine=global.DreamRealmEngine?new global.DreamRealmEngine(this) :null;
-this.stoneGambling=global.StoneGamblingSystem?new global.StoneGamblingSystem(this) :null;
-this.guHouse=global.GuHouseSystem?new global.GuHouseSystem(this) :null;
-this.bountySystem=global.BountySystem?new global.BountySystem(this) :null;
-this.blessedLand=global.BlessedLandSystem?new global.BlessedLandSystem(this) :null;
-this.reverseFlow=global.ReverseFlowSystem?new global.ReverseFlowSystem(this) :null;
+const safeNew=(Ctor,name)=>{
+if (typeof Ctor!=="function") return null;
+try {return new Ctor(this);}
+catch (err) {console.error(`[GameEngine] Lỗi khởi tạo phân hệ ${name}:`,err);return null;}
+};
+this.saveManager=safeNew(global.SaveManager,"SaveManager");
+this.questManager=safeNew(global.QuestManager,"QuestManager");
+this.eventManager=safeNew(global.EventManager,"EventManager");
+this.stageManager=safeNew(global.StageManager,"StageManager");
+this.apertureFX=safeNew(global.ApertureVisualFX,"ApertureVisualFX");
+this.threeKingsStory=safeNew(global.ThreeKingsStory,"ThreeKingsStory");
+this.beastArmy=safeNew(global.BeastArmySystem,"BeastArmySystem");
+this.dreamRealmEngine=safeNew(global.DreamRealmEngine,"DreamRealmEngine");
+this.stoneGambling=safeNew(global.StoneGamblingSystem,"StoneGamblingSystem");
+this.guHouse=safeNew(global.GuHouseSystem,"GuHouseSystem");
+this.bountySystem=safeNew(global.BountySystem,"BountySystem");
+this.blessedLand=safeNew(global.BlessedLandSystem,"BlessedLandSystem");
+this.reverseFlow=safeNew(global.ReverseFlowSystem,"ReverseFlowSystem");
+this.fiveRegions=safeNew(global.FiveRegionsSystem,"FiveRegionsSystem");
 this.canvas=null;
 this.ctx=null;
 this.ritualCanvas=null;
@@ -65,6 +71,7 @@ if (this.guHouse) this.guHouse.reset();
 if (this.bountySystem) this.bountySystem.reset();
 if (this.blessedLand) this.blessedLand.reset();
 if (this.reverseFlow) this.reverseFlow.reset();
+if (this.fiveRegions) this.fiveRegions.reset();
 if (this.eventManager) this.eventManager.resetBattleEvents();
 if (this.stageManager) this.stageManager.reset();
 this.input={
@@ -119,14 +126,29 @@ requestAnimationFrame((ts)=>this._gameLoop(ts));
 }
 _handleResize() {
 if (!this.canvas) return;
-this.canvas.width=window.innerWidth;
-this.canvas.height=window.innerHeight;
+const dpr=global.vanCoSettings&&typeof global.vanCoSettings.getRenderDpr==="function"
+?global.vanCoSettings.getRenderDpr()
+:Math.min(2.5,window.devicePixelRatio||1);
+const vw=Math.max(1,window.innerWidth);
+const vh=Math.max(1,window.innerHeight);
+this.renderDpr=dpr;
+this.viewWidth=vw;
+this.viewHeight=vh;
+this.canvas.width=Math.round(vw*dpr);
+this.canvas.height=Math.round(vh*dpr);
+this.canvas.style.width=`${vw}px`;
+this.canvas.style.height=`${vh}px`;
+if (this.ctx) {
+this.ctx.setTransform(dpr,0,0,dpr,0,0);
+this.ctx.imageSmoothingEnabled=true;
+try {this.ctx.imageSmoothingQuality="high";} catch (e) {}
+}
 if (this.map) {
 const z=this.map.camera.zoom||1.0;
-this.map.camera.screenWidth=this.canvas.width;
-this.map.camera.screenHeight=this.canvas.height;
-this.map.camera.width=this.canvas.width / z;
-this.map.camera.height=this.canvas.height / z;
+this.map.camera.screenWidth=vw;
+this.map.camera.screenHeight=vh;
+this.map.camera.width=vw / z;
+this.map.camera.height=vh / z;
 }
 }
 setBattleZoom(newZoom,isUserAction=true) {
@@ -200,6 +222,7 @@ if (this.guHouse) this.guHouse.reset();
 if (this.bountySystem) this.bountySystem.reset();
 if (this.blessedLand) this.blessedLand.reset();
 if (this.reverseFlow) this.reverseFlow.reset();
+if (this.fiveRegions) this.fiveRegions.reset();
 if (this.enemies) this.enemies.reset();
 if (this.combat) this.combat.reset();
 if (this.eventManager) this.eventManager.resetBattleEvents();
@@ -1200,7 +1223,7 @@ this.autoSaveNow("periodic_battle");
 }
 }
 this.guSystem.update(dt);
-this.map.update(dt,this.player,this.canvas.width,this.canvas.height);
+this.map.update(dt,this.player,this.viewWidth||window.innerWidth,this.viewHeight||window.innerHeight);
 this.enemies.update(dt,this.player,this.map,this.combat);
 if (this.beastArmy) this.beastArmy.update(dt);
 if (this.guHouse) this.guHouse.update(dt);
@@ -1280,11 +1303,15 @@ this.ui.updateBattleHUD();
 }
 _renderBattleArena() {
 if (!this.ctx|| !this.canvas) return;
+const dpr=this.renderDpr||1;
+const vw=this.viewWidth||window.innerWidth;
+const vh=this.viewHeight||window.innerHeight;
+this.ctx.setTransform(dpr,0,0,dpr,0,0);
 const zoom=(this.map&&this.map.camera&&this.map.camera.zoom)?this.map.camera.zoom :1.0;
 const isMob=document.body&&document.body.classList.contains("mobile-ui");
 if (this.map&&(this.map.camera.width>this.map.worldWidth||this.map.camera.height>this.map.worldHeight)) {
 this.ctx.fillStyle="#05070d";
-this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+this.ctx.fillRect(0,0,vw,vh);
 }
 this.ctx.save();
 this.ctx.scale(zoom,zoom);
@@ -1327,7 +1354,7 @@ if (this.activeStage&&this.activeStage.themeTint) {
 const _wOn=global.vanCoSettings?global.vanCoSettings.get("weatherEffects") :true;
 if (_wOn) {
 this.ctx.fillStyle=this.activeStage.themeTint;
-this.ctx.fillRect(0,0,this.canvas.width,this.canvas.height);
+this.ctx.fillRect(0,0,vw,vh);
 }
 }
 this.map.renderLightingAndWeather(this.ctx,this.player);

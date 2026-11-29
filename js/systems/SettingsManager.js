@@ -355,6 +355,20 @@ osc.start(now);osc.stop(now + 0.075);
 } catch (e) {}
 }
 
+getRenderDpr() {
+const q=this.settings&&this.settings.graphicsQuality?this.settings.graphicsQuality :"high";
+const nativeDpr=Math.max(1,Number(window.devicePixelRatio)||1);
+if (q==="low") return 1.0;
+if (q==="medium") return Number(Math.min(1.75,nativeDpr).toFixed(2));
+if (q==="ultra") return Number(Math.min(3.0,Math.max(1.5,nativeDpr)).toFixed(2));
+return Number(Math.min(2.5,Math.max(1.25,nativeDpr)).toFixed(2));
+}
+getChunkScale() {
+const q=this.settings&&this.settings.graphicsQuality?this.settings.graphicsQuality :"high";
+if (q==="low") return 1;
+if (q==="medium") return 1.5;
+return 2;
+}
 applyAll() {
 const s=this.settings;
 const scalePct=Number(s.uiFontScale)||100;
@@ -425,6 +439,29 @@ const mobSel=document.getElementById("mobile-ui-mode-select");
 if (mobSel) mobSel.value=s.mobileMode;
 }
 
+const _curQ=s.graphicsQuality||"high";
+if (this._lastAppliedQuality!==_curQ) {
+this._lastAppliedQuality=_curQ;
+const gNow=global.vanCoTienDoGame;
+if (gNow) {
+if (typeof gNow._handleResize==="function") gNow._handleResize();
+if (gNow.map&&gNow.map._chunkCache) gNow.map._chunkCache.clear();
+if (gNow.blessedLand&&gNow.blessedLand.explorer) {
+const ex=gNow.blessedLand.explorer;
+if (ex._chunks) ex._chunks.clear();
+if (ex._macroChunks) ex._macroChunks.clear();
+if (ex.active&&typeof ex._handleResize==="function") ex._handleResize();
+}
+if (gNow.fiveRegions&&gNow.fiveRegions.explorer) {
+const fre=gNow.fiveRegions.explorer;
+if (typeof fre._clearAllChunkCaches==="function") fre._clearAllChunkCaches();
+if (fre.active&&typeof fre._handleResize==="function") fre._handleResize();
+}
+if (gNow.threeKingsStory&&gNow.currentScreen==="tk_story"&&typeof gNow.threeKingsStory._handleResize==="function") {
+gNow.threeKingsStory._handleResize();
+}
+}
+}
 this._syncFpsCounter();
 }
 
@@ -571,9 +608,10 @@ body.innerHTML=`
 <small>Giảm số hạt chiêu thức & thời tiết để tối ưu mượt cho điện thoại hoặc máy yếu.</small>
 </div>
 <select id="set-graphics-quality" class="ext-set-select">
-<option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Đầy đủ hiệu ứng)</option>
-<option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (Cân bằng)</option>
-<option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (Tiết kiệm pin / Mượt tối đa)</option>
+<option value="ultra" ${s.graphicsQuality==="ultra"?"selected" :""}>Siêu Nét (Retina Native DPR tới 3x)</option>
+<option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Sắc nét HD 2.5x + Đầy đủ hiệu ứng)</option>
+<option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (1.75x Cân bằng)</option>
+<option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (1x Tiết kiệm pin / Mượt tối đa)</option>
 </select>
 </div>
 

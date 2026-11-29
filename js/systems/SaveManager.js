@@ -34,7 +34,8 @@ stoneGambling:this.game.stoneGambling?this.game.stoneGambling.toSaveData() :null
 guHouse:this.game.guHouse?this.game.guHouse.toSaveData() :null,
 bountySystem:this.game.bountySystem?this.game.bountySystem.toSaveData() :null,
 blessedLand:this.game.blessedLand?this.game.blessedLand.toSaveData() :null,
-reverseFlow:this.game.reverseFlow?this.game.reverseFlow.toSaveData() :null
+reverseFlow:this.game.reverseFlow?this.game.reverseFlow.toSaveData() :null,
+fiveRegions:this.game.fiveRegions?this.game.fiveRegions.toSaveData() :null
 };
 return this._attachChecksum(rawPayload);
 },
@@ -98,6 +99,7 @@ safeRestore(this.game.guHouse,data.guHouse||null,"guHouse");
 safeRestore(this.game.bountySystem,data.bountySystem||null,"bountySystem");
 safeRestore(this.game.blessedLand,data.blessedLand||null,"blessedLand");
 safeRestore(this.game.reverseFlow,data.reverseFlow||null,"reverseFlow");
+safeRestore(this.game.fiveRegions,data.fiveRegions||null,"fiveRegions");
 this.game.player.recalculateStats();
 this.game.combat.reset();
 this._updateSessionMarker(true,false);

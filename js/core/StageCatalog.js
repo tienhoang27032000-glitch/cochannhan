@@ -1366,7 +1366,7 @@ description:"[Thất Chuyển Tiên Cảnh] Tiến vào Hắc Phàm Động Thi�
 {
 id:"stage_21",
 order:21,
-name:"Ải 21: Bí Cảnh Nghịch Lưu Hà — Cấm Cổ Dưới Cửu Chuyển",
+name:"Ải 21: Bí Cảnh Nghịch Lưu Hà — Cấm Cổ • Đấm Đá Tay Không",
 icon:"🌊",
 regionName:"Bắc Nguyên (Thất Chuyển Đỉnh Phong)",
 reqRank:7,
@@ -1401,9 +1401,9 @@ bossRankBadge:"7 Chuyển Đỉnh Phong • Trung Châu",
 bossPowerScale:1.18,
 bossIsHuman:true,
 bossSkinKey:"phuong_cuu_ca",
-bossKillerMove:"Tiên Đạo Chí Cao Sát Chiêu: Ngọc Thanh Tích Phong • Mệnh Ca",
-bossAttackGu:"Thiên Phong Kiếm Vũ Cổ Thất Chuyển",
-bossDefGu:"Thiên Nguyên Bảo Liên Thất Chuyển",
+bossKillerMove:"🦵 Cú Đá Xoay Phá Lãng (Cận Chiến Tay Không)",
+bossAttackGu:"👊 Quyền Cước Nghịch Lưu (Cấm Dùng Cổ)",
+bossDefGu:"Thể Phách Cổ Tiên (Không Cổ Phòng Ngự)",
 rewardStones:1100,
 rewardMerit:600,
 rewardHumanQi:75,
@@ -1420,7 +1420,7 @@ count:3,
 chance:0.9
 }
 ],
-description:"[Thất Chuyển Đỉnh Phong] Một trong Tam Đại Bí Cảnh Thiên Địa! Đối đầu Phượng Cửu Ca trên dòng sông Nghịch Lưu để luyện thành Nghịch Lưu Hộ Thân Ấn!"
+description:"[Thất Chuyển Đỉnh Phong] Nghịch Lưu Hà phong ấn TOÀN BỘ Cổ Trùng, Sát Chiêu và Tiên Cổ Ốc! Cả ngươi lẫn Phượng Cửu Ca chỉ có thể đánh nhau bằng đấm đá tay không giữa dòng sông cuộn trào!"
 },
 {
 id:"stage_22",

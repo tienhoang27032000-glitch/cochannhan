@@ -173,8 +173,9 @@ function getFortressSprite(houseId) {
 let c=_FORTRESS_CACHE.get(houseId);
 if (c) return c;
 c=document.createElement("canvas");
-c.width=160;c.height=160;
+c.width=320;c.height=320;
 const sctx=c.getContext("2d");
+sctx.scale(2,2);
 _drawFortressSprite(sctx,houseId);
 _FORTRESS_CACHE.set(houseId,c);
 return c;
@@ -210,7 +211,7 @@ ctx.restore();
 
 // Draw Pre-Cached Fortress Base Sprite (instant 144 FPS drawImage!)
 const spr=getFortressSprite(tpl.id);
-ctx.drawImage(spr,-80,-86 - zH + hover);
+ctx.drawImage(spr,-80,-86 - zH + hover,160,160);
 ctx.restore();
 }
 

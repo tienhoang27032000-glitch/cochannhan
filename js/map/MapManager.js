@@ -789,11 +789,15 @@ return cached;
 if (!allowBuild) return null;
 const chunkTiles=this._chunkSizeTiles;
 const chunkPx=chunkTiles*TILE_SIZE;
+const cScale=(global.vanCoSettings&&typeof global.vanCoSettings.getChunkScale==="function")
+?global.vanCoSettings.getChunkScale()
+:2;
 const off=document.createElement("canvas");
-off.width=chunkPx;
-off.height=chunkPx;
-// Opaque offscreen canvas skips alpha blending during GPU drawImage blit!
+off.width=Math.round(chunkPx*cScale);
+off.height=Math.round(chunkPx*cScale);
+// Opaque HiDPI offscreen canvas skips alpha blending while keeping crisp Retina detail!
 const octx=off.getContext("2d",{alpha:false})||off.getContext("2d");
+if (cScale!==1) octx.scale(cScale,cScale);
 const startCol=cxIdx*chunkTiles;
 const startRow=cyIdx*chunkTiles;
 if (global.MapArtRenderer&&typeof global.MapArtRenderer.renderTerrainChunk==="function") {
@@ -856,7 +860,7 @@ const drawY=cy*chunkPx - camY;
 for (let cx=cStartX;cx<=cEndX;cx++) {
 const chunkCanvas=this._getOrBuildTerrainChunk(cx,cy,false,dynamicCap);
 if (chunkCanvas) {
-ctx.drawImage(chunkCanvas,cx*chunkPx - camX,drawY);
+ctx.drawImage(chunkCanvas,cx*chunkPx - camX,drawY,chunkPx,chunkPx);
 } else {
 missingList.push({cx,cy,drawX:cx*chunkPx - camX,drawY,d2:(cx + 0.5 - centerCX)*(cx + 0.5 - centerCX) + (cy + 0.5 - centerCY)*(cy + 0.5 - centerCY)});
 }
@@ -870,7 +874,7 @@ for (let i=0;i<missingList.length;i++) {
 const m=missingList[i];
 if (i<maxNewBuildsPerFrame) {
 const built=this._getOrBuildTerrainChunk(m.cx,m.cy,true,dynamicCap);
-if (built) ctx.drawImage(built,m.drawX,m.drawY);
+if (built) ctx.drawImage(built,m.drawX,m.drawY,chunkPx,chunkPx);
 } else {
 // Instant biome base fill for 1–3 frames until progressive baker finishes this chunk
 ctx.fillStyle=th.cPrimary||"#102118";

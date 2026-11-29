@@ -5,6 +5,41 @@ activateGuSlot(slotIdx,targetX,targetY) {
 if (!this.guSystem|| !this.player|| !this.aperture) return false;
 if (this.player.hp<=0) return false;
 if (this.game&&(this.game.isBattlePaused||this.game.isPermadead)) return false;
+// Luật Nghịch Lưu Hà (stage_21): CẤM TOÀN BỘ CỔ TRÙNG (1–9 Chuyển) — Chỉ được ĐẤM ĐÁ TAY KHÔNG!
+const inReverseFlowBrawl=Boolean(this.game&&this.game.activeStage&&this.game.activeStage.id==="stage_21");
+if (inReverseFlowBrawl) {
+const nowMs=performance.now();
+if (this._rfMartialCd&&nowMs<this._rfMartialCd) return false;
+this._rfMartialCd=nowMs + 340;
+this._rfComboStep=((this._rfComboStep||0) + 1) % 3;
+const isKick=(this._rfComboStep===0);
+const aimX=typeof targetX==="number"?targetX :(this.game&&this.game.input?this.game.input.mouseWorldX :this.player.x + 120);
+const aimY=typeof targetY==="number"?targetY :(this.game&&this.game.input?this.game.input.mouseWorldY :this.player.y);
+const ang=Math.atan2(aimY - this.player.y,aimX - this.player.x);
+this.player.aimAngle=ang;
+this.player.triggerAttackAnimation();
+const strikePower=Math.max(55,Math.round((this.player.atk||120)*(isKick?4.8 :3.4)));
+const hitX=this.player.x + Math.cos(ang)*(isKick?62 :50);
+const hitY=this.player.y + Math.sin(ang)*(isKick?62 :50);
+this.spawnAoEEffect({
+owner:"player",
+name:isKick?"🦵 Cú Đá Quét Nghịch Lưu" :"👊 Quyền Cước Tay Không",
+skillRank:this.aperture?this.aperture.rank :7,
+x:hitX,y:hitY,
+radius:isKick?105 :84,
+damage:strikePower,
+color:isKick?"#ffd700" :"#7ef7f0",
+duration:0.22,
+knockbackForce:isKick?170 :110,
+statusEffect:isKick?"stun" :null
+});
+if (global.vanCoSfx) global.vanCoSfx.play(isKick?"dash" :"click");
+if (!this._lastRfBlockLog||nowMs - this._lastRfBlockLog>2600) {
+this._lastRfBlockLog=nowMs;
+this.spawnFloatingText(this.player.x,this.player.y - 36,isKick?"🦵 Đá Quét (Cấm Cổ Trùng!)":"👊 Đấm Tay Không (Cấm Cổ Trùng!)","#ffd700");
+}
+return true;
+}
 const gu=this.guSystem.getEquippedGuAt(slotIdx);
 if (!gu) {
 if (this.ui) this.ui.addLog(`Ô kỹ năng ${slotIdx + 1} chưa trang bị Cổ Trùng!`,"warning");
@@ -21,29 +56,7 @@ if (gu.hunger<=0) {
 if (this.ui) this.ui.addLog(`[${fullGuName}] đang đói kiệt sức (0%)! Hãy cho ăn trong Kho Cổ.`,"danger");
 return false;
 }
-// Nghịch Lưu Hà Law: ALL Gu worms below Rank 9 are suppressed! Use Perseverance Martial Strike instead!
-const inReverseFlowStage=Boolean(this.game&&this.game.activeStage&&this.game.activeStage.id==="stage_21");
-if (inReverseFlowStage&&(gu.rank||1)<9) {
-const nowMs=performance.now();
-if (this._rfMartialCd&&nowMs<this._rfMartialCd) return false;
-this._rfMartialCd=nowMs + 420;
-const aimX=typeof targetX==="number"?targetX :(this.game&&this.game.input?this.game.input.mouseWorldX :this.player.x + 120);
-const aimY=typeof targetY==="number"?targetY :(this.game&&this.game.input?this.game.input.mouseWorldY :this.player.y);
-const ang=Math.atan2(aimY - this.player.y,aimX - this.player.x);
-this.player.aimAngle=ang;
-this.player.triggerAttackAnimation();
-const strikePower=Math.max(45,Math.round((this.player.atk||120)*3.2));
-this.spawnProjectile({
-owner:"player",name:"👊 Quyền Cước Ý Chí Kiên Trì",skillRank:this.aperture?this.aperture.rank :7,path:"Lực Đạo",
-x:this.player.x + Math.cos(ang)*16,y:this.player.y + Math.sin(ang)*16,angle:ang,
-speed:520,maxRange:290,radius:22,damage:strikePower,color:"#7ef7f0",pierce:3
-});
-if (!this._lastRfBlockLog||nowMs - this._lastRfBlockLog>2200) {
-this._lastRfBlockLog=nowMs;
-this.spawnFloatingText(this.player.x,this.player.y - 34,"🌊 Nghịch Lưu Hà cấm Cổ < 9 Chuyển! Tung Quyền Cước Ý Chí!","#4ce6ff");
-}
-return true;
-}
+
 if (this.getGuCooldownRemaining(gu.instanceId)>0) return false;
 if (!this.aperture.hasEnoughEssence(gu.essenceCost,gu.rank,gu.path)) {
 this.spawnFloatingText(this.player.x,this.player.y - 24,"Thiếu Chân Nguyên!","#ff6b6b");
@@ -292,6 +305,34 @@ activateKillerMoveSlot(kSlotIdx,targetX,targetY) {
 if (!this.guSystem|| !this.player|| !this.aperture) return false;
 if (this.player.hp<=0) return false;
 if (this.game&&(this.game.isBattlePaused||this.game.isPermadead)) return false;
+const inReverseFlowKm=Boolean(this.game&&this.game.activeStage&&this.game.activeStage.id==="stage_21");
+if (inReverseFlowKm) {
+const nowMs=performance.now();
+if (this._rfSpinKickCd&&nowMs<this._rfSpinKickCd) {
+const rem=((this._rfSpinKickCd - nowMs)/1000).toFixed(1);
+this.spawnFloatingText(this.player.x,this.player.y - 34,`🦵 Đá Xoay hồi chiêu (${rem}s)`,"#7ef7f0");
+return false;
+}
+this._rfSpinKickCd=nowMs + 3000;
+this.player.triggerAttackAnimation();
+const spinDmg=Math.max(95,Math.round((this.player.atk||120)*6.2));
+this.spawnAoEEffect({
+owner:"player",
+name:"🦵 Toàn Phong Đá Xoay 360°",
+skillRank:this.aperture?this.aperture.rank :7,
+x:this.player.x,y:this.player.y,
+radius:155,
+damage:spinDmg,
+color:"#ffd700",
+duration:0.35,
+knockbackForce:240,
+statusEffect:"stun"
+});
+this.triggerScreenShake(5,0.18);
+if (global.vanCoSfx) global.vanCoSfx.play("reaction");
+this.spawnFloatingText(this.player.x,this.player.y - 40,"🦵 TOÀN PHONG ĐÁ XOAY (Cấm Sát Chiêu Cổ)!","#ffd700");
+return true;
+}
 const keys=["Z","X","C","V"];
 const move=this.guSystem.getEquippedKillerMoveAt(kSlotIdx);
 if (!move) {
@@ -311,12 +352,7 @@ return false;
 }
 if (this.getKillerMoveCooldownRemaining(move.id)>0) return false;
 const moveRank=move.moveRank||(move.isImmortal?6 :1);
-const inReverseFlowStageKm=Boolean(this.game&&this.game.activeStage&&this.game.activeStage.id==="stage_21");
-if (inReverseFlowStageKm&&moveRank<9) {
-this.spawnFloatingText(this.player.x,this.player.y - 36,"🌊 Nghịch Lưu Hà cấm Sát Chiêu < 9 Chuyển!","#ff6b6b");
-if (this.ui) this.ui.addLog("🌊 [Luật Nghịch Lưu Hà] Không thể thúc giục Cổ Trùng hay Sát Chiêu dưới Cửu Chuyển trong Nghịch Lưu Hà! Hãy dùng Cổ 9 Chuyển hoặc Quyền Cước Ý Chí!","warning");
-return false;
-}
+
 if (!this.aperture.hasEnoughEssence(move.essenceCost,moveRank,move.path)) {
 this.spawnFloatingText(this.player.x,this.player.y - 24,"Không Đủ Chân Nguyên!","#ff6b6b");
 return false;

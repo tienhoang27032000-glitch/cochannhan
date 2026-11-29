@@ -50,7 +50,7 @@ bankCol:"#38181a",
 rippleCol:"rgba(255,135,145,0.72)"
 };
 }
-if (sid==="stage_11"||pat==="lava_cracks") {
+if (pat==="lava_cracks") {
 return {
 kind:"lava",
 deep:"#4a1004",

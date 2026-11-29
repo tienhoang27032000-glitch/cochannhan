@@ -301,6 +301,38 @@ this._executeBossKillerMoveImpact(boss,ts,player,combatSystem);
 }
 return;
 }
+const _rfBrawlStage=Boolean(global.vanCoTienDoGame&&global.vanCoTienDoGame.activeStage&&global.vanCoTienDoGame.activeStage.id==="stage_21");
+if (_rfBrawlStage) {
+// Luật Nghịch Lưu Hà: Boss & Cổ Tiên địch cũng KHÔNG được dùng Cổ — lao vào đấm đá cận chiến!
+const meleeReach=(boss.radius||20) + (player.radius||14) + 28;
+if (distToPlayer>meleeReach - 6) {
+this._moveEntity(boss,Math.cos(angleToPlayer)*effectiveSpd*1.08,Math.sin(angleToPlayer)*effectiveSpd*1.08,dt,mapManager);
+}
+if (boss.isStageBoss&&(boss.killerMoveCooldown||0)<=0&&distToPlayer<=145) {
+boss.killerMoveCooldown=5.2;
+boss.telegraphState={
+name:"🦵 Cú Đá Xoay Phá Lãng (Cận Chiến)",
+patternIndex:0,
+isMeleeBrawl:true,
+x:boss.x,
+y:boss.y,
+radius:135,
+timer:0.75,
+maxTimer:0.75,
+color:"#ffd700"
+};
+if (combatSystem) combatSystem.spawnFloatingText(boss.x,boss.y - 42,"🦵 Tụ Lực Đá Xoay!","#ffd700");
+return;
+}
+if (distToPlayer<=meleeReach&&(boss.attackCooldown||0)<=0&&combatSystem) {
+boss.attackCooldown=boss.isStageBoss?0.85 :1.15;
+const punchDmg=this._computeBossEffectiveDamage(boss,player,0.92,false);
+const actualDmg=player.takeDamage(punchDmg,"👊 Quyền Cước Nghịch Lưu");
+combatSystem.spawnFloatingText(player.x,player.y - 26,`👊 -${actualDmg}`,"#ff8a65");
+combatSystem.spawnAoEEffect({owner:"enemy",attackerRef:boss,name:"👊 Quyền Cước",skillRank:boss.rank,x:(boss.x + player.x)*0.5,y:(boss.y + player.y)*0.5,radius:36,damage:0,color:"#ffd700",duration:0.16});
+}
+return;
+}
 if (distToPlayer>(boss.aggroRange||560)*1.4&& !boss.isStageBoss) {
 boss.patrolTimer=(boss.patrolTimer||0) - dt;
 if (boss.patrolTimer<=0) {
@@ -490,6 +522,7 @@ duration:0.55
 });
 }
 }
+if (telegraph.isMeleeBrawl) return;
 if (boss.rank>=3) {
 const ringCount=isVen?12 :Math.min(12,4 + boss.rank);
 const ringProjDmg=this._computeBossEffectiveDamage(boss,player,isVen?0.78 :0.82,false);

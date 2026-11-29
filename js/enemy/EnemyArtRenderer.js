@@ -79,8 +79,9 @@ const dim=Math.max(84,Math.ceil(r0*5.2));
 const half=dim*0.5;
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=dim;spr.height=dim;
+spr.width=dim*2;spr.height=dim*2;
 const sctx=spr.getContext("2d");
+sctx.scale(2,2);
 sctx.translate(half,half);
 this._drawBeastArtDirect(sctx,b,animF===0?0.3 :1.85,fDir);
 if (this._beastSpriteCache.size>=96) {
@@ -92,7 +93,7 @@ this._beastSpriteCache.set(key,spr);
 this._beastSpriteCache.delete(key);
 this._beastSpriteCache.set(key,spr);
 }
-ctx.drawImage(spr,-half,-half);
+ctx.drawImage(spr,-half,-half,dim,dim);
 return;
 }
 const fDirBoss=(this.player&&this.player.x<b.x)? -1 :1;

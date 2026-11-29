@@ -595,7 +595,8 @@ ctx.strokeStyle="#ffffff";ctx.lineWidth=0.9;ctx.stroke();
 _renderComboAndDashUI(ctx) {
 const isMobile=document.body&&document.body.classList.contains("mobile-ui");
 ctx.save();
-ctx.setTransform(1,0,0,1,0,0);
+const _dpr=(this.game&&this.game.renderDpr)?this.game.renderDpr :1;
+ctx.setTransform(_dpr,0,0,_dpr,0,0);
 if (this.comboCount>=2) {
 const bonusPct=Math.min(30,Math.round(this.comboCount*1.0));
 const boxX=isMobile?10 :16;
