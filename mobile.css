@@ -87,6 +87,7 @@ body.mobile-ui .m-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 320;
+  pointer-events: auto !important;
   background: rgba(4, 7, 13, 0.82);
   align-items: center;
   justify-content: center;
@@ -96,6 +97,7 @@ body.mobile-ui .m-modal-backdrop.hidden {
   display: none !important;
 }
 .m-modal-card {
+  pointer-events: auto !important;
   width: min(360px, 92vw);
   max-height: 88dvh;
   overflow-y: auto;
@@ -792,6 +794,10 @@ body.mobile-ui .dream-stage-wrap {
   inset: 0 !important;
   width: 100vw !important;
   height: 100dvh !important;
+  z-index: auto !important;
+}
+body.mobile-ui .dream-stage-wrap > canvas {
+  position: relative;
   z-index: 1;
 }
 body.mobile-ui .dream-stage-wrap canvas {
@@ -915,6 +921,7 @@ body.mobile-ui .vjoy-lbl { display: none; }
    5. TAM VƯƠNG TRUYỀN THỪA ON MOBILE — ZERO OVERLAPPING TOP PANELS!
    ============================================================================== */
 body.mobile-ui .tk-mobile-only {
+  pointer-events: auto !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -972,6 +979,7 @@ body.mobile-ui .tk-top-btns {
 }
 body.mobile-ui .tk-top-btns.m-open {
   display: flex !important;
+  pointer-events: auto !important;
 }
 body.mobile-ui .tk-top-btns button {
   width: 100%;

@@ -320,6 +320,7 @@ d.inputName.value=skinInfo.name;
 }
 if (d.btnStartRitual) {
 d.btnStartRitual.addEventListener("click",()=>{
+if (global.vanCoMobileControls&&typeof global.vanCoMobileControls.requestAutoFullscreenOnEntry==="function") global.vanCoMobileControls.requestAutoFullscreenOnEntry();
 const origin=d.selectOrigin?d.selectOrigin.value :"righteous_clan";
 const stepData=this.aperture.startAwakeningRitual(origin);
 d.stepForm.classList.add("hidden");

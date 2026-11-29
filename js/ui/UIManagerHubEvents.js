@@ -553,28 +553,27 @@ const rankText=(global.GuSystem&&global.GuSystem.getRankName)?global.GuSystem.ge
 const clearedCnt=this.game.getStageClearCount("story_tam_vuong_dinh_tien_du");
 const isOpen=pRank>=4;
 tkBanner.innerHTML=`
-<div class="tk-featured-inner">
+<div class="tk-featured-inner tk-compact-banner">
 <div class="tk-featured-text">
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-<span class="badge" style="border-color:#38e8a8;color:#7ef7c4;background:rgba(20,75,58,0.5);">📖 MÀN CỐT TRUYỆN ĐỘC QUYỀN • KHÔNG FARM QUÁI</span>
-<span class="badge" style="border-color:${isOpen?"#ffd700" :"#ff9f43"};color:${isOpen?"#ffd700" :"#ff9f43"};">${isOpen?"🔓 ĐÃ MỞ KHÓA (TỨ CHUYỂN+)" :`🔒 MỞ KHÓA TẠI TỨ CHUYỂN (Hiện tại: ${rankText})`}</span>
-${clearedCnt>0?`<span class="badge" style="border-color:#5cc995;color:#7ef7c4;">✅ Đã hoàn thành ${clearedCnt} lần</span>` :""}
+<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+<strong style="color:#ffd700;font-size:15px;">🦋 TAM VƯƠNG TRUYỀN THỪA — ĐỊNH TIÊN DU</strong>
+<span class="badge" style="border-color:${isOpen?"#38e8a8" :"#ff9f43"};color:${isOpen?"#7ef7c4" :"#ff9f43"};">${isOpen?"🔓 Đã Mở (4C+)" :`🔒 Cần Tứ Chuyển (${rankText})`}</span>
+${clearedCnt>0?`<span class="badge" style="border-color:#5cc995;color:#7ef7c4;">✅ Đã vượt ${clearedCnt} lần</span>` :""}
 </div>
-<h3 style="margin:6px 0 4px 0;color:#ffd700;font-size:17px;">🦋 TAM VƯƠNG TRUYỀN THỪA — NGHỊCH THIÊN LUYỆN LỤC CHUYỂN ĐỊNH TIÊN DU!</h3>
-<p class="sub-text" style="color:#e6dfd5;"><strong>Trọn Bộ 5 Phần • 7 Thế Giới Mặt Đất Độc Lập + Không Gian Trên Cao (28 Nhân Vật Tách Riêng Hoàn Toàn)!</strong> <strong>Phần 1–3:</strong> Thanh Đồng Đại Điện, Độc Mù Trúc Lâm, Rừng Đá Khuyển Vương, Hoang Nguyên Bạo Vương, Cổ Tự Tín Vương, Chiến Trường Ngoại Vi Tam Xoa Sơn → <strong>Phần 4:</strong> Bóc trần Bạch Ngưng Băng & <strong>Không Gian Trên Cao Thiên Bộc Quang Hà</strong> luyện <strong>Định Tiên Du</strong> → <strong>Phần 5 (Hoàn Thiện Đại Kết Cục!):</strong> Ngâm trọn 4 câu thơ bất hủ, bỏ lại quần áo giữa <strong>Gió Đại Đồng</strong>, giáng lâm <strong>Thế Giới 7: Đỉnh Núi Đãng Hồn & Đãng Hồn Cung (Phúc Địa Hồ Tiên)</strong> thu phục <strong>Tiểu Hồ Tiên</strong> ngay trước mắt <strong>Phượng Kim Hoàng (Mộng Dực)</strong> & <strong>Cổ Nguyệt Phương Chính</strong> để nhận vĩnh viễn <strong>🦋 Lục Chuyển Định Tiên Du Tiên Cổ!</strong></p>
 </div>
-<div class="tk-featured-actions">
+<div class="tk-featured-actions" style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+<button id="btn-banner-info-tk" class="btn-info-q" title="Xem giới thiệu & chi tiết Tam Vương Truyền Thừa">?</button>
 ${isOpen
-?`<button id="btn-banner-enter-tk" class="btn-primary momentum-btn-ready" style="padding:10px 16px;font-size:13.5px;border-color:#38e8a8;">🦋 Bắt Đầu Luyện Định Tiên Du!</button>`
-:`<button id="btn-banner-preview-tk" class="btn-accent" style="padding:10px 14px;font-size:13px;">📜 Xem Trước Tam Vương Phúc Địa (Cần 4 Chuyển)</button>`}
+?`<button id="btn-banner-enter-tk" class="btn-primary momentum-btn-ready" style="padding:7px 14px;font-size:12.5px;border-color:#38e8a8;">🦋 Vào Cốt Truyện</button>`
+:`<button id="btn-banner-preview-tk" class="btn-secondary" disabled style="padding:7px 12px;font-size:12px;">🔒 Cần 4 Chuyển</button>`}
 </div>
-</div>
-`;
+</div>`;
+const bInfo=tkBanner.querySelector("#btn-banner-info-tk");
+if (bInfo) bInfo.addEventListener("click",()=>{if (this.game.threeKingsStory) this.game.threeKingsStory.openPreviewModal();});
 const bEnter=tkBanner.querySelector("#btn-banner-enter-tk");
 if (bEnter) bEnter.addEventListener("click",()=>{if (this.game.threeKingsStory) this.game.threeKingsStory.open();});
-const bPrev=tkBanner.querySelector("#btn-banner-preview-tk");
-if (bPrev) bPrev.addEventListener("click",()=>{if (this.game.threeKingsStory) this.game.threeKingsStory.openPreviewModal();});
 }
+
 const stages=this.game.getStageCatalog();
 const filtered=stages.filter(st=>{
 if (this.mapsUnlockedOnly&& !this.game.isStageUnlocked(st.id).unlocked) return false;
@@ -583,6 +582,7 @@ if (this.currentMapRankFilter==="story") return Boolean(st.isStoryStage);
 if (this.currentMapRankFilter==="special") return Boolean(st.isSpecialResourceStage);
 return!st.isSpecialResourceStage&&String(st.reqRank)===this.currentMapRankFilter;
 });
+
 d.stageMapsGrid.innerHTML=filtered.map(st=>{
 const unlockStatus=this.game.isStageUnlocked(st.id);
 const clearCount=this.game.getStageClearCount(st.id);
@@ -592,196 +592,61 @@ const isStory=Boolean(st.isStoryStage);
 const statusClass=(!unlockStatus.unlocked?"locked" :(!isFirstClear?"cleared" :"")) + (isStory?" story-stage-card" :(isSpecial?" special-resource-card" :""));
 const repeatFactor=(isFirstClear||isSpecial)
 ?1.0
-:(typeof this.game.getStageRepeatFactor==="function"
-?this.game.getStageRepeatFactor(st.id)
-:Math.max(0.08,Number((0.22 / (1 + (clearCount - 1)*0.15)).toFixed(2))));
-const repeatPct=Math.round(repeatFactor*100);
+:(typeof this.game.getStageRepeatFactor==="function"?this.game.getStageRepeatFactor(st.id) :0.22);
 const _stPassiveMult=(this.game&&this.game.questManager&&typeof this.game.questManager.getPassiveBonuses==="function")
 ?(1 + (this.game.questManager.getPassiveBonuses().stoneDropPct||0))
 :1.0;
-const _baseExpStones=(isFirstClear||isSpecial)
-?st.rewardStones
-:Math.max(1,Math.round(st.rewardStones*repeatFactor));
+const _baseExpStones=(isFirstClear||isSpecial)?st.rewardStones :Math.max(1,Math.round(st.rewardStones*repeatFactor));
 const expectedStones=Math.round(_baseExpStones*_stPassiveMult);
-const expectedMerit=(isFirstClear||isSpecial)
-?st.rewardMerit
-:Math.max(1,Math.round(st.rewardMerit*repeatFactor));
-const expectedHumanQiText=(isFirstClear||isSpecial)
-?`+${st.rewardHumanQi} Nhân Khí`
-:`+1 Nhân Khí (20% cơ hội)`;
-const rewardNote=isSpecial
-?"(⭐ Bí Cảnh Tài Nguyên — Luôn 100% Thưởng)"
-:(isFirstClear
-?"(Vượt lần đầu: 100% thưởng)"
-:`(Cày lại lần ${clearCount + 1}: ${repeatPct}% thưởng — Tối thiểu 8%)`);
 const rankBadgeLabel=global.GuSystem&&global.GuSystem.getRankName
-?`${global.GuSystem.getRankName(st.reqRank)}${st.reqRank>=9?" Tôn Giả" :(st.reqRank>=6?" Tiên Cảnh" :"")}`
+?`${global.GuSystem.getRankName(st.reqRank)}${st.reqRank>=9?" Tôn Giả" :(st.reqRank>=6?" Tiên" :"")}`
 :`${st.reqRank} Chuyển`;
-const mobNamesDisplay=(Array.isArray(st.mobPool)&&st.mobPool.length>0)
-?st.mobPool.map(m=>m.name).join(", ")
-:st.mobName;
-const multiBossArr=(Array.isArray(st.venerableBosses)&&st.venerableBosses.length>0)
-?st.venerableBosses
-:((Array.isArray(st.stageBosses)&&st.stageBosses.length>0)?st.stageBosses :null);
-const bossNamesDisplay=multiBossArr
-?multiBossArr.map(b=>b.name).join(", ")
-:st.bossName;
-let bossCombatNote="";
-if (Array.isArray(st.venerableBosses)&&st.venerableBosses.length>0) {
-const venListHtml=st.venerableBosses.map(vb=>
-`<div style="margin-top:3px;color:#7ef7f0;">• <strong>${vb.name}:</strong> ${vb.guLoadout.slice(0,2).join(", ")} | <span style="color:#ffd700">${vb.killerMoveList[0]}</span></div>`
-).join("");
-bossCombatNote=`
-<div style="margin-top:4px;padding:6px;background:rgba(20,12,34,0.85);border:1px solid #b75cff;">
-<strong style="color:#00e5ff;">👑 Độc Chiến Song Tôn Cửu Chuyển (2 Thực Thể Riêng):</strong>
-                            ${venListHtml}
-</div>
-                    `;
-} else if (Array.isArray(st.stageBosses)&&st.stageBosses.length>0) {
-const sbListHtml=st.stageBosses.map(sb=>
-`<div style="margin-top:2px;color:#ffd8a8;">• <strong>${sb.name}</strong> <span style="color:#9cc2cf">(${sb.rankBadge})</span> — <span style="color:#ffd700">${sb.killerMoveName}</span></div>`
-).join("");
-bossCombatNote=`
-<div style="margin-top:4px;padding:6px;background:rgba(26,18,16,0.85);border:1px solid #b89758;">
-<strong style="color:#ffd700;">⚔️ Tổ Hợp ${st.stageBosses.length} Thủ Lĩnh Xuất Trận Riêng Biệt:</strong>
-                            ${sbListHtml}
-</div>
-                    `;
-} else if (st.bossIsHuman) {
-bossCombatNote=`<div><strong>Tuyệt kỹ Boss:</strong> <span style="color:#ffd700">⚡ ${st.bossKillerMove||"Sát Chiêu"}</span> (${st.bossAttackGu||"Cổ Thuật"})</div>`;
-} else {
-bossCombatNote=`<div><strong>Loại Boss:</strong> Hung Thú / Hoang Thú Thượng Cổ</div>`;
-}
-if (isStory) {
-const storyStatusText=isFirstClear
-?"Chưa hoàn thành (Lần đầu nhận Lục Chuyển Định Tiên Du!)"
-:`Đã tái hiện ${clearCount} lần (Có thể chơi lại bất cứ lúc nào)`;
+
+const tagHtml=isStory
+?`<span class="map-rank-tag" style="border-color:#38e8a8;color:#7ef7c4;">📖 Cốt Truyện • ${rankBadgeLabel}</span>`
+:(isSpecial
+?`<span class="map-rank-tag" style="border-color:#7ef7c4;color:#7ef7c4;">⭐ Bí Cảnh • ${rankBadgeLabel}</span>`
+:`<span class="map-rank-tag">${rankBadgeLabel}</span>`);
+
+const quickMeta=isStory
+?`<span>📍 ${st.regionName}</span><span>${clearCount>0?`✅ ${clearCount} lần` :"🦋 Định Tiên Du 6C"}</span>`
+:(isSpecial
+?`<span>🌾 Farm Tự Do</span><span>📦 ${st.resourceFocus||"Cổ Tài"}</span>`
+:`<span>📍 ${st.regionName}</span><span>💎 +${expectedStones.toLocaleString("vi-VN")}</span><span>${clearCount>0?`✅ ${clearCount} lần` :"🆕 Lần đầu"}</span>`);
+
+const enterBtn=unlockStatus.unlocked
+?`<button class="${isSpecial?"btn-accent" :"btn-primary"} btn-enter-stage" data-stage-id="${st.id}" style="flex:1;padding:7px 10px;font-size:12.5px;">${isStory?"🦋 Bắt Đầu Cốt Truyện" :(isSpecial?"🌾 Vào Bí Cảnh" :"⚔️ Vào Chiến Trường")}</button>`
+:`<button class="btn-secondary" disabled style="flex:1;padding:7px 10px;font-size:12px;">🔒 ${unlockStatus.reason}</button>`;
+
 return `
-<div class="stage-map-card ${statusClass}">
-<div>
-<div class="map-card-header">
+<div class="stage-map-card compact-stage-card ${statusClass}">
+<div class="compact-stage-top">
+<div class="compact-stage-title-row">
 <span class="map-card-title">${st.icon} ${st.name}</span>
-<span class="map-rank-tag" style="border-color:#38e8a8;color:#7ef7c4;">📖 Cốt Truyện • ${rankBadgeLabel}</span>
+<button class="btn-info-q btn-stage-info" data-stage-id="${st.id}" title="Xem giới thiệu, cơ chế, Boss & phần thưởng">?</button>
 </div>
-<p class="sub-text" style="margin: 8px 0;">${st.description}</p>
-<div style="margin:6px 0;padding:6px 8px;border-left:3px solid #38e8a8;background:rgba(12,34,28,0.82);font-size:11.5px;">
-<strong style="color:#7ef7c4;">⚗️ Màn Luyện Cổ Độc Quyền (Không Farm Quái / Không Đánh Boss):</strong>
-<div class="sub-text" style="margin-top:2px;">Khởi Màn: Xuân Thu Thiền → Hồi I: Thuyết Phục Bá Quy → Hồi II: Đón Thái Cổ Chi Quang → Hồi III: Tự Cắt Huyết Nhục Luyện Định Tiên Du → Hồi IV: Khắc Ấn Đãng Hồn Sơn!</div>
-</div>
-<div class="map-card-meta">
-<div><strong>Địa điểm:</strong> ${st.regionName}</div>
-<div><strong>Trạng thái:</strong> <span style="color:#ffd700">${storyStatusText}</span></div>
+<div class="compact-stage-tags">
+${tagHtml}
+${(Array.isArray(st.venerableBosses)&&st.venerableBosses.length>0)?`<span class="badge" style="border-color:#00e5ff;color:#00e5ff;">👑 Song Tôn</span>` :""}
 </div>
 </div>
-<div>
-<div class="map-card-rewards" style="border-color:#38e8a8;">
-                                    🦋 <strong>Phần thưởng cốt truyện chuẩn nguyên tác:</strong><br>
-                                    ${st.dropPreview}
-</div>
-<div class="mt-10">
-                                    ${unlockStatus.unlocked
-?`<button class="btn-primary btn-enter-stage" data-stage-id="${st.id}" style="width:100%;border-color:#38e8a8;color:#7ef7c4;">
-                                               🦋 Tiến Vào Tam Vương Truyền Thừa — Luyện Định Tiên Du
-</button>`
-:`<button class="btn-accent btn-preview-story-stage" style="width:100%;">
-                                               🔒 ${unlockStatus.reason} — 📜 Xem Trước Cốt Truyện
-</button>`
-}
-</div>
-</div>
-</div>
-                    `;
-}
-if (isSpecial) {
-return `
-<div class="stage-map-card ${statusClass}">
-<div>
-<div class="map-card-header">
-<span class="map-card-title">${st.icon} ${st.name}</span>
-<span class="map-rank-tag">${rankBadgeLabel}</span>
-</div>
-<p class="sub-text" style="margin: 8px 0;">${st.description}</p>
-<div class="map-card-meta">
-<div><strong>Chế độ:</strong> <span style="color:#7ef7c4">🌾 Farm Tự Do — Không có Boss (Rút lui bất cứ lúc nào)</span></div>
-<div><strong>Quái tái sinh:</strong> ${mobNamesDisplay}${st.eliteName?` (+Tinh Anh: ${st.eliteName})` :" (+1 Tinh Anh)"}</div>
-<div><strong>Tài nguyên bản đồ:</strong> <span style="color:#ffd700">10 Mỏ Cổ Tài & Nguyên Mạch (1 lượt / hồi 75s)</span></div>
-</div>
-</div>
-
-<div>
-<div class="map-card-rewards">
-                                    🎁 <strong>Tài nguyên farm trực tiếp (${st.resourceFocus||"Đa Dạng"}):</strong><br>
-                                    📦 ${st.dropPreview}
-</div>
-
-<div class="mt-10">
-                                    ${unlockStatus.unlocked
-?`<button class="btn-accent btn-enter-stage" data-stage-id="${st.id}" style="width:100%;">
-                                               🌾 Vào Bí Cảnh Farm Tự Do (${rankBadgeLabel})
-</button>`
-:`<button class="btn-secondary" disabled style="width:100%;">
-                                               🔒 ${unlockStatus.reason}
-</button>`
-}
-</div>
-</div>
-</div>
-                    `;
-}
-return `
-<div class="stage-map-card ${statusClass}">
-<div>
-<div class="map-card-header">
-<span class="map-card-title">${st.icon} ${st.name}</span>
-<span class="map-rank-tag">${rankBadgeLabel}</span>
-</div>
-<p class="sub-text" style="margin: 8px 0;">${st.description}</p>
-                            ${(()=>{
-const mech=global.StageManager&&global.StageManager.getMechanicProfile?global.StageManager.getMechanicProfile(st.id) :null;
-return mech?`<div style="margin:6px 0;padding:6px 8px;border-left:3px solid ${mech.propColor||"#ffd700"};background:rgba(16,24,36,0.75);font-size:11.5px;"><strong style="color:${mech.propColor||"#ffd700"};">🧩 Cơ Chế Ải: ${escapeHtml(mech.badge)}</strong><div class="sub-text" style="margin-top:2px;">${escapeHtml(mech.summary)}</div></div>` :"";
-})()}
-<div class="map-card-meta">
-<div><strong>Vùng:</strong> ${st.regionName} | <strong>Đã vượt:</strong> ${clearCount} lần</div>
-<div><strong>Quái phân bố (${st.targetKills} mục tiêu):</strong> ${mobNamesDisplay}${st.eliteName?` • Tinh Anh: <span style="color:#c278ff">${st.eliteName}</span>` :""}</div>
-<div><strong>Thủ lĩnh ải:</strong> <span style="color:#ff8080">${bossNamesDisplay}</span> ${(!multiBossArr&&st.bossRankBadge)?`<span class="badge">[${st.bossRankBadge}]</span>` :""}</div>
-                                ${bossCombatNote}
-</div>
-</div>
-
-<div>
-<div class="map-card-rewards">
-                                🎁 <strong>Chiến lợi phẩm ${rewardNote}:</strong><br>
-                                💎 +${expectedStones.toLocaleString("vi-VN")} Nguyên Thạch | 🏅 +${expectedMerit.toLocaleString("vi-VN")} Cống Hiến | ☯ ${expectedHumanQiText}<br>
-                                🪲 Thưởng qua ải: <strong>0–2 Cổ Trùng ngẫu nhiên (${st.reqRank} Chuyển)</strong><br>
-                                📦 Rơi: ${st.dropPreview}${!isFirstClear?" <em>(Cày lại: 35% tỷ lệ rơi; Xá Lợi Cổ cố định 1%)</em>" :""}
-</div>
-
-<div class="mt-10">
-                                ${unlockStatus.unlocked
-?`<button class="btn-primary btn-enter-stage" data-stage-id="${st.id}" style="width:100%;">
-                                           ⚔️ Tiến Vào Chiến Trường (${rankBadgeLabel})
-</button>`
-:`<button class="btn-secondary" disabled style="width:100%;">
-                                           🔒 ${unlockStatus.reason}
-</button>`
-}
-</div>
-</div>
-</div>
-                `;
+<div class="compact-stage-meta">${quickMeta}</div>
+<div class="compact-stage-actions">${enterBtn}</div>
+</div>`;
 }).join("");
+
 d.stageMapsGrid.querySelectorAll(".btn-enter-stage").forEach(btn=>{
 btn.addEventListener("click",()=>{
 const stageId=btn.getAttribute("data-stage-id");
-if (this.game) {
-this.game.enterStageBattle(stageId);
-}
+if (this.game) this.game.enterStageBattle(stageId);
 });
 });
-d.stageMapsGrid.querySelectorAll(".btn-preview-story-stage").forEach(btn=>{
-btn.addEventListener("click",()=>{
-if (this.game&&this.game.threeKingsStory) {
-this.game.threeKingsStory.openPreviewModal();
+d.stageMapsGrid.querySelectorAll(".btn-stage-info").forEach(btn=>{
+btn.addEventListener("click",(e)=>{
+e.stopPropagation();
+const stageId=btn.getAttribute("data-stage-id");
+if (global.StageIntroModal&&this.game) {
+global.StageIntroModal.openForStage(stageId,this.game);
 }
 });
 });

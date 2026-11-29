@@ -590,7 +590,15 @@ scr.innerHTML=`
 <button id="ble-act-edge" class="btn-secondary dream-act-btn">🧭 Tới Khiếu Bích</button>
 <button id="ble-act-home" class="btn-secondary dream-act-btn">🏡 Trung Tâm (0m)</button>
 </div>
-<div id="ble-mobile-menu-modal" class="m-modal-backdrop hidden">
+`;
+document.body.appendChild(scr);
+}
+let bleMenuModal=document.getElementById("ble-mobile-menu-modal");
+if (!bleMenuModal) {
+bleMenuModal=document.createElement("div");
+bleMenuModal.id="ble-mobile-menu-modal";
+bleMenuModal.className="m-modal-backdrop hidden";
+bleMenuModal.innerHTML=`
 <div class="m-modal-card">
 <div class="m-modal-head">
 <strong>🏡 Menu Phúc Địa</strong>
@@ -613,10 +621,8 @@ scr.innerHTML=`
 <button id="ble-mm-home" class="btn-secondary">🏡 Về Trung Tâm</button>
 <button id="ble-mm-exit" class="btn-danger" style="grid-column:1/-1;">↩️ Rời Khỏi Phúc Địa</button>
 </div>
-</div>
-</div>
-`;
-document.body.appendChild(scr);
+</div>`;
+document.body.appendChild(bleMenuModal);
 }
 this._screen=scr;
 this._canvas=scr.querySelector("#blExplorerCanvas");
@@ -629,8 +635,8 @@ this._ctx=this._canvas.getContext("2d",{alpha:false})||this._canvas.getContext("
 if (!this._bound) {
 this._bound=true;
 scr.querySelector("#ble-btn-exit").addEventListener("click",()=>this.close());
-const mMenu=scr.querySelector("#ble-mobile-menu-modal");
-const mZLbl=scr.querySelector("#ble-mm-zrst");
+const mMenu=document.getElementById("ble-mobile-menu-modal");
+const mZLbl=mMenu?mMenu.querySelector("#ble-mm-zrst") :null;
 const closeMMenu=()=>{if (mMenu) mMenu.classList.add("hidden");};
 scr.querySelector("#ble-btn-m-menu").addEventListener("click",()=>{
 if (!mMenu) return;
@@ -641,20 +647,20 @@ scr.querySelector("#ble-btn-m-gu").addEventListener("click",()=>{
 const hb=scr.querySelector("#ble-gu-hotbar");
 if (hb) hb.classList.toggle("m-hb-open");
 });
-scr.querySelector("#ble-mm-close").addEventListener("click",closeMMenu);
+mMenu.querySelector("#ble-mm-close").addEventListener("click",closeMMenu);
 mMenu.addEventListener("click",(e)=>{if (e.target===mMenu) closeMMenu();});
-scr.querySelector("#ble-mm-zout").addEventListener("click",()=>{const z=this._adjustZoom(-0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
-scr.querySelector("#ble-mm-zrst").addEventListener("click",()=>{const z=this._setZoom(1.0);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
-scr.querySelector("#ble-mm-zin").addEventListener("click",()=>{const z=this._adjustZoom(0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
-scr.querySelector("#ble-mm-bag").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
-scr.querySelector("#ble-mm-ap").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
-scr.querySelector("#ble-mm-gh").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");});
-scr.querySelector("#ble-mm-collect").addEventListener("click",()=>{closeMMenu();this._interactOrHarvest();});
-scr.querySelector("#ble-mm-bestiary").addEventListener("click",()=>{closeMMenu();this._openBestiaryModal();});
-scr.querySelector("#ble-mm-reroll").addEventListener("click",()=>{closeMMenu();const rb=scr.querySelector("#ble-act-reroll");if (rb) rb.click();});
-scr.querySelector("#ble-mm-edge").addEventListener("click",()=>{closeMMenu();const eb=scr.querySelector("#ble-act-edge");if (eb) eb.click();});
-scr.querySelector("#ble-mm-home").addEventListener("click",()=>{closeMMenu();const hb=scr.querySelector("#ble-act-home");if (hb) hb.click();});
-scr.querySelector("#ble-mm-exit").addEventListener("click",()=>{closeMMenu();this.close();});
+mMenu.querySelector("#ble-mm-zout").addEventListener("click",()=>{const z=this._adjustZoom(-0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
+mMenu.querySelector("#ble-mm-zrst").addEventListener("click",()=>{const z=this._setZoom(1.0);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
+mMenu.querySelector("#ble-mm-zin").addEventListener("click",()=>{const z=this._adjustZoom(0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
+mMenu.querySelector("#ble-mm-bag").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
+mMenu.querySelector("#ble-mm-ap").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
+mMenu.querySelector("#ble-mm-gh").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");});
+mMenu.querySelector("#ble-mm-collect").addEventListener("click",()=>{closeMMenu();this._interactOrHarvest();});
+mMenu.querySelector("#ble-mm-bestiary").addEventListener("click",()=>{closeMMenu();this._openBestiaryModal();});
+mMenu.querySelector("#ble-mm-reroll").addEventListener("click",()=>{closeMMenu();const rb=scr.querySelector("#ble-act-reroll");if (rb) rb.click();});
+mMenu.querySelector("#ble-mm-edge").addEventListener("click",()=>{closeMMenu();const eb=scr.querySelector("#ble-act-edge");if (eb) eb.click();});
+mMenu.querySelector("#ble-mm-home").addEventListener("click",()=>{closeMMenu();const hb=scr.querySelector("#ble-act-home");if (hb) hb.click();});
+mMenu.querySelector("#ble-mm-exit").addEventListener("click",()=>{closeMMenu();this.close();});
 scr.querySelector("#ble-zoom-out").addEventListener("click",()=>{this._adjustZoom(-0.15);});
 scr.querySelector("#ble-zoom-lbl").addEventListener("click",()=>{this._setZoom(1.0);
 this._syncBestiaryBtn();
@@ -1910,6 +1916,7 @@ if (this._rafId) {cancelAnimationFrame(this._rafId);this._rafId=null;}
 this.keys={};
 if (this._joy&&this._joy.reset) this._joy.reset();
 if (this._screen) this._screen.classList.add("hidden");
+const _bm=document.getElementById("ble-mobile-menu-modal");if (_bm) _bm.classList.add("hidden");
 const g=this.sys&&this.sys.game;
 if (g&&g.ui) {
 g.ui.updateHubTopbar();

@@ -96,6 +96,7 @@ this._lastCooldownTickAt=0;
 this._resizeDebounceTimer=null;
 this._fsResizeTimer=null;
 this._triedAutoFs=false;
+this._userExitedFs=false;
 this._listeners=[];
 this.el={};
 this._guBtnRefs=[];
@@ -192,11 +193,30 @@ if (this.game&&typeof this.game._handleResize==="function") this.game._handleRes
 },220);
 }
 
+async requestAutoFullscreenOnEntry() {
+if (this._destroyed||this._userExitedFs) return;
+const isFs=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+if (isFs) return;
+try {
+const docEl=document.documentElement;
+const reqFs=docEl.requestFullscreen||docEl.webkitRequestFullscreen||docEl.mozRequestFullScreen||docEl.msRequestFullscreen;
+if (reqFs) await reqFs.call(docEl);
+} catch (e) {}
+if (this.isMobileActive) {
+try {
+if (screen.orientation&&typeof screen.orientation.lock==="function") {
+await screen.orientation.lock("landscape");
+}
+} catch (e) {}
+}
+}
 async toggleFullscreen() {
 const isFs=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
 if (!isFs) {
+this._userExitedFs=false;
 await this.enterFullscreenAndLandscape();
 } else {
+this._userExitedFs=true;
 try {
 const exitFs=document.exitFullscreen||document.webkitExitFullscreen;
 if (exitFs) await exitFs.call(document);
@@ -230,12 +250,16 @@ this._joystickMetrics=null;
 this.requestSync(true);
 }
 });
-this._on(document,"pointerdown",()=>{
-if (this.isMobileActive&&this.game&&this.game.currentScreen==="battle"&& !document.fullscreenElement&& !this._triedAutoFs) {
+const triggerEntryFs=()=>{
+if (this._triedAutoFs||this._userExitedFs) return;
+if (document.fullscreenElement||document.webkitFullscreenElement) {this._triedAutoFs=true;return;}
 this._triedAutoFs=true;
-this.enterFullscreenAndLandscape();
-}
-},{passive:true});
+this.requestAutoFullscreenOnEntry();
+};
+this._on(document,"pointerdown",triggerEntryFs,{passive:true,capture:true});
+this._on(document,"keydown",triggerEntryFs,{passive:true,capture:true});
+// Also attempt immediately on load (succeeds in standalone PWA / kiosk contexts)
+setTimeout(()=>{if (!this._userExitedFs&& !document.fullscreenElement) this.requestAutoFullscreenOnEntry();},120);
 }
 
 onScreenChange(screenName) {
@@ -543,8 +567,16 @@ ${ghBtnsHtml}
 </div>
 </div>
 
-<!-- 4. CENTERED MODAL BATTLE MENU (Zero overlap with any HUD or skill button!) -->
-<div id="m-battle-menu-modal" class="m-modal-backdrop hidden">
+`;
+battleScreen.appendChild(wrapper);
+}
+
+let bMenuModal=document.getElementById("m-battle-menu-modal");
+if (!bMenuModal) {
+bMenuModal=document.createElement("div");
+bMenuModal.id="m-battle-menu-modal";
+bMenuModal.className="m-modal-backdrop hidden";
+bMenuModal.innerHTML=`
 <div class="m-modal-card">
 <div class="m-modal-head">
 <strong>☰ Menu Chiến Trường</strong>
@@ -567,10 +599,8 @@ ${ghBtnsHtml}
 <button id="m-bmenu-fs" class="btn-secondary">⛶ Toàn Màn</button>
 <button id="m-bmenu-retreat" class="btn-danger" style="grid-column:1/-1;">🏃 Rút Lui Về Đại Bản Doanh</button>
 </div>
-</div>
-</div>
-`;
-battleScreen.appendChild(wrapper);
+</div>`;
+document.body.appendChild(bMenuModal);
 }
 
 this.el.wrapper=wrapper;
@@ -581,8 +611,8 @@ this.el.mBatEssFill=wrapper.querySelector("#m-bat-essfill");
 this.el.mBatObjTxt=wrapper.querySelector("#m-bat-objtxt");
 this.el.mBatProgFill=wrapper.querySelector("#m-bat-progfill");
 this.el.mobileMinimapBox=wrapper.querySelector("#m-bat-minimap-box");
-this.el.battleMenuModal=wrapper.querySelector("#m-battle-menu-modal");
-this.el.battleMenuZoomLbl=wrapper.querySelector("#m-bmenu-zrst");
+this.el.battleMenuModal=bMenuModal;
+this.el.battleMenuZoomLbl=bMenuModal.querySelector("#m-bmenu-zrst");
 
 this.el.joystickZone=wrapper.querySelector("#mobile-joystick-zone");
 this.el.joystickBase=wrapper.querySelector("#mobile-joystick-base");
@@ -632,26 +662,26 @@ this.el.battleMenuZoomLbl.textContent=`${Math.round((this.game.map.camera.zoom||
 }
 this.el.battleMenuModal.classList.remove("hidden");
 });
-this._on(wrapper.querySelector("#m-bmenu-close"),"click",closeBatMenu);
+this._on(bMenuModal.querySelector("#m-bmenu-close"),"click",closeBatMenu);
 this._on(this.el.battleMenuModal,"click",(e)=>{if (e.target===this.el.battleMenuModal) closeBatMenu();});
-this._on(wrapper.querySelector("#m-bmenu-zout"),"click",()=>{
+this._on(bMenuModal.querySelector("#m-bmenu-zout"),"click",()=>{
 if (this.game) {const z=this.game.adjustBattleZoom(-0.15);if (this.el.battleMenuZoomLbl) this.el.battleMenuZoomLbl.textContent=`${Math.round(z*100)}%`;}
 });
-this._on(wrapper.querySelector("#m-bmenu-zrst"),"click",()=>{
+this._on(bMenuModal.querySelector("#m-bmenu-zrst"),"click",()=>{
 if (this.game) {const z=this.game.setBattleZoom(1.0,true);if (this.el.battleMenuZoomLbl) this.el.battleMenuZoomLbl.textContent=`${Math.round(z*100)}%`;}
 });
-this._on(wrapper.querySelector("#m-bmenu-zin"),"click",()=>{
+this._on(bMenuModal.querySelector("#m-bmenu-zin"),"click",()=>{
 if (this.game) {const z=this.game.adjustBattleZoom(0.15);if (this.el.battleMenuZoomLbl) this.el.battleMenuZoomLbl.textContent=`${Math.round(z*100)}%`;}
 });
-this._on(wrapper.querySelector("#m-bmenu-bag"),"click",()=>{closeBatMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
-this._on(wrapper.querySelector("#m-bmenu-ap"),"click",()=>{closeBatMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
-this._on(wrapper.querySelector("#m-bmenu-gh"),"click",()=>{closeBatMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");});
-this._on(wrapper.querySelector("#m-bmenu-enslave"),"click",()=>{closeBatMenu();if (this.game&&this.game.beastArmy) this.game.beastArmy.attemptEnslaveNearestBeast();});
-this._on(wrapper.querySelector("#m-bmenu-form"),"click",()=>{closeBatMenu();if (this.game&&this.game.beastArmy) this.game.beastArmy.cycleFormation();});
-this._on(wrapper.querySelector("#m-bmenu-overdrive"),"click",()=>{closeBatMenu();if (this.game&&this.game.combat) this.game.combat.activateBattleOverdrive();});
-this._on(wrapper.querySelector("#m-bmenu-settings"),"click",()=>{closeBatMenu();if (global.vanCoSettings) global.vanCoSettings.open();});
-this._on(wrapper.querySelector("#m-bmenu-fs"),"click",()=>{closeBatMenu();this.toggleFullscreen();});
-this._on(wrapper.querySelector("#m-bmenu-retreat"),"click",()=>{closeBatMenu();if (this.game&&typeof this.game.retreatToHub==="function") this.game.retreatToHub();});
+this._on(bMenuModal.querySelector("#m-bmenu-bag"),"click",()=>{closeBatMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
+this._on(bMenuModal.querySelector("#m-bmenu-ap"),"click",()=>{closeBatMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
+this._on(bMenuModal.querySelector("#m-bmenu-gh"),"click",()=>{closeBatMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");});
+this._on(bMenuModal.querySelector("#m-bmenu-enslave"),"click",()=>{closeBatMenu();if (this.game&&this.game.beastArmy) this.game.beastArmy.attemptEnslaveNearestBeast();});
+this._on(bMenuModal.querySelector("#m-bmenu-form"),"click",()=>{closeBatMenu();if (this.game&&this.game.beastArmy) this.game.beastArmy.cycleFormation();});
+this._on(bMenuModal.querySelector("#m-bmenu-overdrive"),"click",()=>{closeBatMenu();if (this.game&&this.game.combat) this.game.combat.activateBattleOverdrive();});
+this._on(bMenuModal.querySelector("#m-bmenu-settings"),"click",()=>{closeBatMenu();if (global.vanCoSettings) global.vanCoSettings.open();});
+this._on(bMenuModal.querySelector("#m-bmenu-fs"),"click",()=>{closeBatMenu();this.toggleFullscreen();});
+this._on(bMenuModal.querySelector("#m-bmenu-retreat"),"click",()=>{closeBatMenu();if (this.game&&typeof this.game.retreatToHub==="function") this.game.retreatToHub();});
 
 // Deck Switcher (🪲 Cổ 1–8 <-> ⚡ Chiêu & 🏛️ Ốc)
 this.el.deckTabs.forEach(tab=>{

@@ -476,24 +476,28 @@ const quickBtn=cleared>0
 ?`<button class="btn-mini btn-secondary btn-quick-dream" data-dream-id="${dr.id}" title="Đã vượt qua: cho phép quét nhanh không cần chơi lại">⚡ Quét Nhanh</button>`
 :"";
 return `
-<div class="list-card" style="border-color:${tCfg?tCfg.badgeColor :"#3a3124"};">
-<div class="list-card-header" style="flex-wrap:wrap;gap:6px;">
-<span>🌙 <strong>${dr.name}</strong> [YC: ${dr.reqRank} Chuyển] ${modeBadge}</span>
-<span class="sub-text">Đã phá mộng: <strong style="color:#ffd700;">${cleared}</strong> lần</span>
+<div class="list-card compact-dream-card" style="border-color:${tCfg?tCfg.badgeColor :"#3a3124"};">
+<div class="list-card-header" style="gap:6px;">
+<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">🌙 <strong>${dr.name}</strong> ${modeBadge}</span>
+<button class="btn-info-q btn-dream-info" data-dream-id="${dr.id}" title="Xem giới thiệu & phần thưởng Mộng Cảnh">?</button>
 </div>
-<p class="sub-text">${dr.desc}</p>
-<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;flex-wrap:wrap;">
-<span style="font-size:12px;color:#5cc995;">Thưởng gốc (tới x150% khi Hạng SS): ${rewardLabel}</span>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:6px;flex-wrap:wrap;">
+<span class="sub-text">YC: <strong>${dr.reqRank}C</strong> • Đã phá: <strong style="color:#ffd700;">${cleared}</strong></span>
 <div style="display:flex;gap:6px;align-items:center;">
 ${quickBtn}
-<button class="btn-mini btn-primary btn-play-dream" data-dream-id="${dr.id}">
-🌙 Nhập Mộng Chơi (-${dr.mentalCost}🧠)
-</button>
+<button class="btn-mini btn-primary btn-play-dream" data-dream-id="${dr.id}">🌙 Nhập Mộng (-${dr.mentalCost}🧠)</button>
 </div>
 </div>
-</div>
-                `;
+</div>`;
 }).join("");
+d.dreamRealmList.querySelectorAll(".btn-dream-info").forEach(btn=>{
+btn.addEventListener("click",(e)=>{
+e.stopPropagation();
+const did=btn.getAttribute("data-dream-id");
+const drObj=dreams.find(x=>x.id===did);
+if (drObj&&global.StageIntroModal) global.StageIntroModal.openForDream(drObj,this.game);
+});
+});
 d.dreamRealmList.querySelectorAll(".btn-play-dream").forEach(btn=>{
 btn.addEventListener("click",()=>{
 const dreamId=btn.getAttribute("data-dream-id");
