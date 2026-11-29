@@ -5,29 +5,35 @@ ctx.save();
 ctx.translate(dx,dy);
 
 // Grounded contact shadow (scaled per prop size)
-const bigShadow=(type==="ancient_banyan"||type==="weeping_willow"||type==="peach_blossom_tree"||type==="crimson_maple"||type==="spirit_cypress"||type==="boulder_group"||type==="ruined_wall_seg"||type==="giant_mushroom_tree"||type==="crystal_tree"||type==="bone_rib_arch");
+const bigShadow=(type==="ancient_banyan"||type==="weeping_willow"||type==="peach_blossom_tree"||type==="crimson_maple"||type==="spirit_cypress"||type==="golden_ginkgo"||type==="wisteria_tree"||type==="plum_blossom_tree"||type==="spirit_osmanthus"||type==="jade_parasol_tree"||type==="blood_coral_tree"||type==="boulder_group"||type==="jade_vein_rock"||type==="spirit_stone_arch"||type==="ruined_wall_seg"||type==="giant_mushroom_tree"||type==="crystal_tree"||type==="bone_rib_arch");
 ctx.fillStyle="rgba(0,0,0,0.36)";
 ctx.beginPath();ctx.ellipse(3,5,bigShadow?22 :13,bigShadow?9 :5.5,0,0,Math.PI*2);ctx.fill();
 
 switch (type) {
 // ==================== NEW TREES & LUSH FOLIAGE ====================
 case "ancient_banyan":{
-// Towering gnarled ancient Xianxia banyan tree with aerial roots & layered emerald canopy
-ctx.strokeStyle="#3d2817";ctx.lineWidth=8;ctx.lineCap="round";
-ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-3,-14,1,-26);ctx.stroke();
-// Exposed surface roots gripping the earth
-ctx.lineWidth=3;
-ctx.beginPath();ctx.moveTo(-2,2);ctx.quadraticCurveTo(-11,5,-15,8);ctx.moveTo(2,2);ctx.quadraticCurveTo(10,5,14,7);ctx.stroke();
-// Hanging aerial vines
-ctx.strokeStyle="#2d6e46";ctx.lineWidth=1.1;
-for (const vx of [-14,-7,8,15]) {ctx.beginPath();ctx.moveTo(vx,-20);ctx.lineTo(vx - 1,-5);ctx.stroke();}
-// Lush 4-lobe shaded canopy
-for (const [cx,cy,rx,ry,col] of [[-14,-24,14,10,"#14422a"],[14,-24,14,10,"#14422a"],[0,-30,19,13,"#1f633e"],[-4,-34,13,9,"#2e8c58"],[6,-32,11,8,"#27784b"]]) {
-ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();
+// Ultra-crisp gnarled Xianxia banyan with bark ridges, roots, hanging vines & layered rim-lit emerald canopy
+ctx.strokeStyle="#21140a";ctx.lineWidth=10;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-3,-14,1,-27);ctx.stroke();
+ctx.strokeStyle="#543822";ctx.lineWidth=6.8;
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-3,-14,1,-27);ctx.stroke();
+ctx.strokeStyle="#785334";ctx.lineWidth=1.6;
+ctx.beginPath();ctx.moveTo(-1.5,3);ctx.quadraticCurveTo(-3.8,-12,-0.5,-24);ctx.stroke();
+ctx.strokeStyle="#3b2514";ctx.lineWidth=3.2;
+ctx.beginPath();ctx.moveTo(-2,2);ctx.quadraticCurveTo(-11,5,-16,8);ctx.moveTo(2,2);ctx.quadraticCurveTo(10,5,15,7);ctx.moveTo(0,4);ctx.lineTo(-4,8.5);ctx.stroke();
+ctx.strokeStyle="#2d7a4c";ctx.lineWidth=1.2;
+for (const vx of [-15,-8,8,15]) {ctx.beginPath();ctx.moveTo(vx,-19);ctx.quadraticCurveTo(vx - 1.5,-11,vx - 0.5,-3);ctx.stroke();}
+for (const [cx,cy,rx,ry,col,stk] of [[-15,-24,14,10,"#113b25","#082114"],[15,-24,14,10,"#113b25","#082114"],[0,-30,19.5,13.5,"#1c5e3a","#0b2b19"],[-6,-35,13,9,"#2b8a55","#134227"],[7,-32,11.5,8,"#247849","#103821"]]) {
+ctx.fillStyle=col;ctx.strokeStyle=stk;ctx.lineWidth=1.2;
+ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
 }
-// Sunlit foliage speckles
-ctx.fillStyle="rgba(126,247,196,0.32)";
-ctx.beginPath();ctx.arc(-8,-35,3,0,Math.PI*2);ctx.arc(4,-37,2.6,0,Math.PI*2);ctx.arc(10,-28,2.2,0,Math.PI*2);ctx.fill();
+// Crisp sunlit leaf cluster highlights
+ctx.fillStyle="#5ce096";
+for (const [lx,ly,r] of [[-10,-37,2.8],[-4,-40,2.5],[4,-38,2.6],[11,-34,2.2],[-16,-27,2.0],[15,-27,2.0]]) {
+ctx.beginPath();ctx.arc(lx,ly,r,0,Math.PI*2);ctx.fill();
+}
+ctx.fillStyle="rgba(205,255,230,0.65)";
+ctx.beginPath();ctx.arc(-8,-39,1.4,0,Math.PI*2);ctx.arc(3,-39,1.2,0,Math.PI*2);ctx.fill();
 break;
 }
 case "weeping_willow":{
@@ -196,29 +202,53 @@ break;
 
 // ==================== NEW EARTH, ROCKS & RUIN DETAILS ====================
 case "boulder_group":{
-// Layered cluster of 3 faceted mountain boulders with grass & moss at base
-for (const [bx,by,rw,rh,c0,c1] of [[-11,2,11,13,"#6b7370","#262c29"],[11,3,10,11,"#5f6865","#212624"],[0,1,15,21,"#838c88","#2f3633"]]) {
+// Ultra-crisp sculpted 3-boulder cluster with sharp chiseled facets, sunlit ridges, moss & base grass
+for (const [bx,by,rw,rh,c0,c1,cHi] of [
+[-12,2,11.5,14,"#747e7a","#242b28","rgba(220,235,230,0.34)"],
+[12,3,10.5,12,"#68736f","#1e2422","rgba(210,225,220,0.28)"],
+[0,1,16,23,"#8f9c97","#2a3330","rgba(240,250,245,0.42)"]
+]) {
 const rg=ctx.createLinearGradient(bx - rw,by - rh,bx + rw,by + 4);
-rg.addColorStop(0,c0);rg.addColorStop(1,c1);
-ctx.fillStyle=rg;ctx.strokeStyle="#161a18";ctx.lineWidth=1.2;
+rg.addColorStop(0,c0);rg.addColorStop(0.55,"#4a5450");rg.addColorStop(1,c1);
+ctx.fillStyle=rg;ctx.strokeStyle="#121715";ctx.lineWidth=1.4;ctx.lineJoin="round";
 ctx.beginPath();
-ctx.moveTo(bx - rw,by + 3);ctx.lineTo(bx - rw*0.78,by - rh*0.72);ctx.lineTo(bx - rw*0.1,by - rh);
-ctx.lineTo(bx + rw*0.65,by - rh*0.75);ctx.lineTo(bx + rw,by + 3);ctx.closePath();
+ctx.moveTo(bx - rw,by + 3);ctx.lineTo(bx - rw*0.82,by - rh*0.68);ctx.lineTo(bx - rw*0.15,by - rh);
+ctx.lineTo(bx + rw*0.58,by - rh*0.78);ctx.lineTo(bx + rw,by + 3);ctx.closePath();
 ctx.fill();ctx.stroke();
+// Sharp sunlit upper-left facet plane
+ctx.fillStyle=cHi;
+ctx.beginPath();
+ctx.moveTo(bx - rw*0.82,by - rh*0.68);ctx.lineTo(bx - rw*0.15,by - rh);ctx.lineTo(bx + rw*0.08,by - rh*0.36);ctx.lineTo(bx - rw*0.45,by - rh*0.15);ctx.closePath();
+ctx.fill();
+// Crisp mineral fracture ridge
+ctx.strokeStyle="rgba(16,22,20,0.55)";ctx.lineWidth=1.0;
+ctx.beginPath();ctx.moveTo(bx - rw*0.15,by - rh);ctx.lineTo(bx + rw*0.08,by - rh*0.36);ctx.lineTo(bx + rw*0.42,by + 2);ctx.stroke();
 }
-ctx.fillStyle="#2d7047";ctx.beginPath();ctx.ellipse(-2,-13,8,3.2,-0.15,0,Math.PI*2);ctx.fill();
+// Lush emerald moss cap & crisp grass blades at rock base
+ctx.fillStyle="#2e8550";ctx.strokeStyle="#133d24";ctx.lineWidth=0.9;
+ctx.beginPath();ctx.ellipse(-2,-14.5,8.5,3.4,-0.16,0,Math.PI*2);ctx.fill();ctx.stroke();
+ctx.fillStyle="#5ce096";ctx.beginPath();ctx.ellipse(-4,-15.5,4.2,1.5,-0.16,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#35a864";ctx.lineWidth=1.3;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(-14,5);ctx.lineTo(-17,-2);ctx.moveTo(-12,5);ctx.lineTo(-11,-1);ctx.moveTo(11,6);ctx.lineTo(14,-1);ctx.stroke();
 break;
 }
 case "craggy_spire":{
-// Tall jagged slate mountain rock spire
-const rg=ctx.createLinearGradient(-12,-38,12,4);
-rg.addColorStop(0,"#8c969e");rg.addColorStop(0.5,"#4a535c");rg.addColorStop(1,"#1c2126");
-ctx.fillStyle=rg;ctx.strokeStyle="#14181c";ctx.lineWidth=1.3;
+// Sharp chiseled alpine slate spire with sunlit left face, dark shadowed right face & side outcrop
+const rg=ctx.createLinearGradient(-13,-40,13,5);
+rg.addColorStop(0,"#9eb0bd");rg.addColorStop(0.5,"#4c5863");rg.addColorStop(1,"#171c21");
+ctx.fillStyle=rg;ctx.strokeStyle="#0f1317";ctx.lineWidth=1.5;ctx.lineJoin="round";
 ctx.beginPath();
-ctx.moveTo(-12,4);ctx.lineTo(-8,-24);ctx.lineTo(-1,-38);ctx.lineTo(7,-26);ctx.lineTo(12,4);ctx.closePath();
+ctx.moveTo(-14,5);ctx.lineTo(-9,-25);ctx.lineTo(-1,-42);ctx.lineTo(8,-26);ctx.lineTo(14,5);ctx.closePath();
 ctx.fill();ctx.stroke();
-ctx.strokeStyle="rgba(255,255,255,0.22)";ctx.lineWidth=1.1;
-ctx.beginPath();ctx.moveTo(-1,-38);ctx.lineTo(-3,-8);ctx.stroke();
+// Lit left face
+ctx.fillStyle="rgba(225,242,255,0.28)";
+ctx.beginPath();ctx.moveTo(-14,5);ctx.lineTo(-9,-25);ctx.lineTo(-1,-42);ctx.lineTo(-3,-6);ctx.closePath();ctx.fill();
+// Shadowed right bevel & side spur
+ctx.fillStyle="rgba(10,14,18,0.42)";
+ctx.beginPath();ctx.moveTo(-1,-42);ctx.lineTo(8,-26);ctx.lineTo(14,5);ctx.lineTo(-3,-6);ctx.closePath();ctx.fill();
+ctx.fillStyle="#5d6b75";ctx.beginPath();ctx.moveTo(6,5);ctx.lineTo(12,-14);ctx.lineTo(18,5);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.strokeStyle="rgba(245,252,255,0.52)";ctx.lineWidth=1.2;
+ctx.beginPath();ctx.moveTo(-1,-42);ctx.lineTo(-3,-8);ctx.stroke();
 break;
 }
 case "earth_mound":{
@@ -552,6 +582,273 @@ ctx.beginPath();ctx.moveTo(0,-38);ctx.lineTo(9,-26);ctx.lineTo(7,-4);ctx.lineTo(
 ctx.strokeStyle="#ffd700";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-7,-18);ctx.lineTo(7,-14);ctx.moveTo(-7,-10);ctx.lineTo(7,-22);ctx.stroke();
 break;
 }
+
+// ==================== 6 NEW HD LIVING XIANXIA TREES (v80) ====================
+case "golden_ginkgo":{
+// Ngân Hạnh Hoàng Kim — Radiant ancient golden ginkgo tree with fallen golden fan-leaves
+ctx.fillStyle="rgba(255,215,64,0.42)";
+for (const [px,py] of [[-16,6],[-8,8],[10,7],[17,4],[2,9]]) {ctx.beginPath();ctx.ellipse(px,py,2.8,1.5,px*0.1,0,Math.PI*2);ctx.fill();}
+ctx.strokeStyle="#26170b";ctx.lineWidth=9.2;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(3,-14,-1,-28);ctx.stroke();
+ctx.strokeStyle="#5e3e22";ctx.lineWidth=6.2;
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(3,-14,-1,-28);ctx.stroke();
+ctx.strokeStyle="#855a34";ctx.lineWidth=1.5;
+ctx.beginPath();ctx.moveTo(-1,3);ctx.quadraticCurveTo(1.5,-13,-1.5,-25);ctx.stroke();
+for (const [cx,cy,rx,ry,col,stk] of [
+[-15,-25,13,9.5,"#c47c0e","#633c04"],[15,-25,13,9.5,"#c47c0e","#633c04"],
+[0,-32,19,13,"#e8a817","#7a4b06"],[-6,-37,13,9,"#ffd53d","#9e670b"],[7,-34,11.5,8,"#f5bd1f","#8a5608"]
+]) {
+ctx.fillStyle=col;ctx.strokeStyle=stk;ctx.lineWidth=1.2;
+ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+ctx.fillStyle="#fff3a8";
+for (const [hx,hy,r] of [[-9,-39,2.6],[2,-41,2.4],[10,-35,2.2],[-15,-28,1.8]]) {ctx.beginPath();ctx.arc(hx,hy,r,0,Math.PI*2);ctx.fill();}
+break;
+}
+case "wisteria_tree":{
+// Tử Đằng Cổ Thụ — Gnarled ancient violet wisteria with cascading lavender blossom curtains
+ctx.fillStyle="rgba(196,138,255,0.34)";
+for (const [px,py] of [[-14,6],[12,7],[0,9]]) {ctx.beginPath();ctx.arc(px,py,2.2,0,Math.PI*2);ctx.fill();}
+ctx.strokeStyle="#241521";ctx.lineWidth=8.5;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-5,-14,2,-28);ctx.stroke();
+ctx.strokeStyle="#4d3247";ctx.lineWidth=5.6;
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-5,-14,2,-28);ctx.stroke();
+// Cascading lavender-violet blossom tassels!
+for (const [tx,ty,len,col] of [[-17,-22,19,"#9b59b6"],[-11,-24,22,"#c278ff"],[-4,-25,18,"#e0aaff"],[5,-24,21,"#c278ff"],[12,-23,20,"#9b59b6"],[18,-21,16,"#d29eff"]]) {
+ctx.strokeStyle=col;ctx.lineWidth=3.2;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(tx,ty);ctx.quadraticCurveTo(tx + 1.5,ty + len*0.5,tx,ty + len);ctx.stroke();
+ctx.fillStyle="#f3d9ff";ctx.beginPath();ctx.arc(tx,ty + len,1.9,0,Math.PI*2);ctx.fill();
+}
+for (const [cx,cy,rx,ry,col,stk] of [[-12,-28,13,9,"#6c3483","#3a154a"],[12,-28,13,9,"#6c3483","#3a154a"],[0,-34,18,11,"#9b59b6","#4a1d5e"],[-3,-37,12,7.5,"#d29eff","#6c3483"]]) {
+ctx.fillStyle=col;ctx.strokeStyle=stk;ctx.lineWidth=1.1;
+ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+break;
+}
+case "plum_blossom_tree":{
+// Hàn Mai Tuyết Thụ — Ink-black winter plum branches with ruby-crimson plum blossoms & snow dust!
+ctx.strokeStyle="#171416";ctx.lineWidth=7.5;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-8,-10,-2,-23);ctx.quadraticCurveTo(4,-31,14,-35);ctx.stroke();
+ctx.lineWidth=3.6;
+ctx.beginPath();ctx.moveTo(-3,-15);ctx.quadraticCurveTo(-14,-20,-21,-28);ctx.moveTo(1,-24);ctx.quadraticCurveTo(-6,-33,-12,-39);ctx.moveTo(4,-26);ctx.lineTo(19,-25);ctx.stroke();
+// Snow dusting along top of branches
+ctx.strokeStyle="rgba(230,248,255,0.75)";ctx.lineWidth=1.5;
+ctx.beginPath();ctx.moveTo(-19,-28);ctx.quadraticCurveTo(-12,-21,-4,-16);ctx.moveTo(4,-27);ctx.lineTo(18,-26);ctx.stroke();
+// Vibrant crimson & rose plum blossom clusters!
+for (const [bx,by,r,col] of [
+[-19,-29,4.2,"#e02448"],[-13,-23,3.8,"#ff4d6d"],[-11,-39,4.4,"#e02448"],[-4,-34,4.6,"#ff5c8a"],
+[5,-35,4.2,"#e02448"],[14,-36,4.5,"#ff4d6d"],[18,-25,4.0,"#ff7597"],[8,-28,3.6,"#ff85a2"],[-7,-27,3.5,"#ff4d6d"]
+]) {
+ctx.fillStyle=col;ctx.strokeStyle="#6e0e22";ctx.lineWidth=0.8;
+ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+ctx.fillStyle="#ffeaa7";ctx.beginPath();ctx.arc(bx,by,1.2,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "spirit_osmanthus":{
+// Quế Hoa Tiên Thụ — Deep jade-green osmanthus canopy sparkling with golden-honey blossom clusters
+ctx.strokeStyle="#24160c";ctx.lineWidth=8.5;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(2,-13,0,-26);ctx.stroke();
+ctx.strokeStyle="#4d321c";ctx.lineWidth=5.6;
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(2,-13,0,-26);ctx.stroke();
+for (const [cx,cy,rx,ry,col,stk] of [[-14,-24,13,9.5,"#12422c","#072115"],[14,-24,13,9.5,"#12422c","#072115"],[0,-31,18.5,12.5,"#1b5c3d","#0a2b1c"],[-4,-35,12,8,"#247850","#0f3b26"]]) {
+ctx.fillStyle=col;ctx.strokeStyle=stk;ctx.lineWidth=1.2;
+ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+// Golden-honey osmanthus flower constellations!
+for (const [ox,oy] of [[-14,-26],[-8,-34],[-2,-38],[5,-36],[12,-30],[16,-23],[-10,-22],[2,-28],[9,-24]]) {
+ctx.fillStyle="#ffb830";ctx.beginPath();ctx.arc(ox,oy,2.6,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#fff5b8";ctx.beginPath();ctx.arc(ox - 0.6,oy - 0.6,1.1,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "jade_parasol_tree":{
+// Ngô Đồng Linh Thụ — Noble Phoenix Parasol tree with smooth emerald-green trunk & broad gold-rimmed canopy
+ctx.strokeStyle="#0f3d28";ctx.lineWidth=8;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-30);ctx.stroke();
+ctx.strokeStyle="#2f8f5e";ctx.lineWidth=5.2;
+ctx.beginPath();ctx.moveTo(0,5);ctx.lineTo(0,-30);ctx.stroke();
+ctx.strokeStyle="#7ef7c4";ctx.lineWidth=1.1;
+ctx.beginPath();ctx.moveTo(-1,2);ctx.lineTo(-1,-27);ctx.stroke();
+for (const [cx,cy,rx,ry,col] of [[-16,-28,13,8,"#186642"],[16,-28,13,8,"#186642"],[0,-35,20,11,"#268c5a"],[-5,-39,13,7.5,"#42b878"],[7,-37,11,7,"#34a368"]]) {
+ctx.fillStyle=col;ctx.strokeStyle="#0c3622";ctx.lineWidth=1.2;
+ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+ctx.strokeStyle="rgba(255,224,102,0.55)";ctx.lineWidth=1.3;
+ctx.beginPath();ctx.arc(0,-36,16,Math.PI*1.12,Math.PI*1.88);ctx.stroke();
+break;
+}
+case "blood_coral_tree":{
+// Huyết San Hô Cổ Thụ — Luminous crimson-gold Dao coral tree for demonic/crystal/autumn lands
+const gl=ctx.createRadialGradient(0,-22,3,0,-22,26);
+gl.addColorStop(0,"rgba(255,75,75,0.34)");gl.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,-22,26,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#590a14";ctx.lineWidth=7.5;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-2,-12,0,-24);ctx.stroke();
+ctx.strokeStyle="#c91e32";ctx.lineWidth=4.6;
+ctx.beginPath();ctx.moveTo(0,5);ctx.quadraticCurveTo(-2,-12,0,-24);ctx.moveTo(-1,-14);ctx.quadraticCurveTo(-11,-20,-16,-31);ctx.moveTo(1,-16);ctx.quadraticCurveTo(11,-21,16,-32);ctx.moveTo(0,-22);ctx.lineTo(-6,-36);ctx.moveTo(0,-22);ctx.lineTo(7,-37);ctx.stroke();
+for (const [cx,cy] of [[-16,-31],[16,-32],[-6,-36],[7,-37],[0,-27]]) {
+ctx.fillStyle="#ff5733";ctx.strokeStyle="#ffd700";ctx.lineWidth=1.0;
+ctx.beginPath();ctx.arc(cx,cy,3.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+break;
+}
+
+// ==================== 8 NEW HD SWAYING FLOWERS & SPIRIT FLORA (v80) ====================
+case "celestial_peony":{
+// Tiên Mẫu Đơn — Lush royal crimson & rose-gold peonies with notched jade leaves
+for (const [lx,ly,rot] of [[-10,1,-0.5],[10,1,0.5],[-6,-4,-0.9],[6,-4,0.9]]) {
+ctx.fillStyle="#1b6b3e";ctx.strokeStyle="#0b301b";ctx.lineWidth=0.9;
+ctx.beginPath();ctx.ellipse(lx,ly,6.5,3.2,rot,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+for (const [fx,fy,r,cOut,cIn] of [[-7,-6,5.5,"#c91e4a","#ff7597"],[7,-5,5.0,"#b81840","#ff85a2"],[0,-11,6.5,"#e02454","#ffb3c6"]]) {
+for (let p=0;p<6;p++) {
+const a=(p*Math.PI)/3;
+ctx.fillStyle=cOut;ctx.beginPath();ctx.arc(fx + Math.cos(a)*r*0.52,fy + Math.sin(a)*r*0.52,r*0.48,0,Math.PI*2);ctx.fill();
+}
+ctx.fillStyle=cIn;ctx.beginPath();ctx.arc(fx,fy,r*0.55,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(fx,fy,1.8,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "jade_orchid_clump":{
+// U Lan Bích Ngọc — Graceful arching jade blades + pearl-white immortal orchids
+for (let i=-2;i<=2;i++) {
+ctx.strokeStyle=(i % 2===0)?"#2ecc71" :"#1b7a43";ctx.lineWidth=2.1;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(i*1.5,4);ctx.quadraticCurveTo(i*6,-7,i*8.5,-13 + Math.abs(i)*2);ctx.stroke();
+}
+for (const [ox,oy] of [[-7,-12],[0,-16],[7,-11]]) {
+for (let p=0;p<5;p++) {
+const a=(p*Math.PI*2)/5 - Math.PI/2;
+ctx.fillStyle="#e8fff5";ctx.strokeStyle="#5cc995";ctx.lineWidth=0.7;
+ctx.beginPath();ctx.ellipse(ox + Math.cos(a)*3.5,oy + Math.sin(a)*3.5,2.6,1.5,a,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(ox,oy,1.5,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "spider_lily":{
+// Bỉ Ngạn Hoa — Vivid scarlet Red Spider Lily with delicate radiating stamens
+ctx.strokeStyle="#1e6e3e";ctx.lineWidth=1.8;ctx.lineCap="round";
+for (const [sx,sy] of [[-7,-11],[0,-15],[7,-10]]) {
+ctx.beginPath();ctx.moveTo(sx*0.4,4);ctx.lineTo(sx,sy);ctx.stroke();
+ctx.strokeStyle="#ff2a2a";ctx.lineWidth=1.4;
+for (let k=0;k<7;k++) {
+const a=(k*Math.PI*2)/7;
+ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(sx + Math.cos(a)*5,sy + Math.sin(a)*5 - 2,sx + Math.cos(a)*7.5,sy + Math.sin(a)*6.5);ctx.stroke();
+}
+ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(sx,sy,1.8,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#1e6e3e";ctx.lineWidth=1.8;
+}
+break;
+}
+case "golden_chrysanthemum":{
+// Kim Cúc Linh Hoa — Radiant multi-ray golden autumn chrysanthemums
+for (const [lx,ly] of [[-8,1],[8,1],[0,2]]) {
+ctx.fillStyle="#1b5e38";ctx.beginPath();ctx.ellipse(lx,ly,5.5,2.8,lx*0.05,0,Math.PI*2);ctx.fill();
+}
+for (const [fx,fy,r] of [[-6,-7,5.2],[6,-6,4.8],[0,-12,6.0]]) {
+for (let p=0;p<10;p++) {
+const a=(p*Math.PI*2)/10;
+ctx.fillStyle=(p % 2===0)?"#ffd700" :"#ff9f43";
+ctx.beginPath();ctx.ellipse(fx + Math.cos(a)*r*0.58,fy + Math.sin(a)*r*0.58,r*0.48,1.5,a,0,Math.PI*2);ctx.fill();
+}
+ctx.fillStyle="#d47000";ctx.beginPath();ctx.arc(fx,fy,2.1,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "frost_lotus_flower":{
+// Thiên Sơn Tuyết Liên — Translucent ice-blue & pearl-white Snow Lotus with glowing core
+const gl=ctx.createRadialGradient(0,-6,2,0,-6,16);
+gl.addColorStop(0,"rgba(155,240,255,0.42)");gl.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,-6,16,0,Math.PI*2);ctx.fill();
+for (let p=0;p<8;p++) {
+const a=(p*Math.PI)/4;
+ctx.fillStyle=(p % 2===0)?"#8ee4ff" :"#e8faff";
+ctx.strokeStyle="#3fa8cc";ctx.lineWidth=0.8;
+ctx.beginPath();ctx.ellipse(Math.cos(a)*6.5,-5 + Math.sin(a)*4.5,5.5,2.6,a,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+for (let p=0;p<6;p++) {
+const a=(p*Math.PI)/3 + 0.25;
+ctx.fillStyle="#ffffff";
+ctx.beginPath();ctx.ellipse(Math.cos(a)*3.5,-6 + Math.sin(a)*2.5,3.2,1.6,a,0,Math.PI*2);ctx.fill();
+}
+ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(0,-6,2.4,0,Math.PI*2);ctx.fill();
+break;
+}
+case "sun_hibiscus":{
+// Phù Dung Nhật Quang — Vibrant sunset coral-pink hibiscus blossoms
+for (const [lx,ly] of [[-8,0],[8,0]]) {
+ctx.fillStyle="#227545";ctx.beginPath();ctx.ellipse(lx,ly,6,3.2,lx*0.06,0,Math.PI*2);ctx.fill();
+}
+for (const [fx,fy,r] of [[-5,-7,5.2],[6,-6,4.8],[1,-12,5.8]]) {
+for (let p=0;p<5;p++) {
+const a=(p*Math.PI*2)/5 - Math.PI/2;
+ctx.fillStyle="#ff6b81";ctx.strokeStyle="#a81c36";ctx.lineWidth=0.7;
+ctx.beginPath();ctx.arc(fx + Math.cos(a)*r*0.54,fy + Math.sin(a)*r*0.54,r*0.48,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+ctx.fillStyle="#ffe066";ctx.beginPath();ctx.arc(fx,fy,2.0,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "starlight_bellflower":{
+// Tinh Quang Phong Linh — Bioluminescent cyan-violet hanging bellflowers
+const gl=ctx.createRadialGradient(0,-10,2,0,-10,16);
+gl.addColorStop(0,"rgba(183,92,255,0.38)");gl.addColorStop(1,"rgba(0,0,0,0)");
+ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,-10,16,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#3fa878";ctx.lineWidth=1.8;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(0,4);ctx.quadraticCurveTo(-8,-10,-2,-17);ctx.quadraticCurveTo(5,-19,8,-13);ctx.stroke();
+for (const [bx,by,col] of [[-5,-11,"#c278ff"],[1,-16,"#7ef7f0"],[8,-12,"#e0aaff"]]) {
+ctx.fillStyle=col;ctx.strokeStyle="#ffffff";ctx.lineWidth=0.8;
+ctx.beginPath();ctx.moveTo(bx,by - 3);ctx.lineTo(bx + 3.8,by + 3);ctx.lineTo(bx - 3.8,by + 3);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(bx,by + 3.5,1.2,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+case "violet_meadow_flowers":{
+// Hoa Tử La Lan — Dense colorful meadow flowerbed (violet, sky-blue, rose & gold)
+ctx.fillStyle="#1f6e40";ctx.beginPath();ctx.ellipse(0,1,12,4.5,0,0,Math.PI*2);ctx.fill();
+for (const [fx,fy,col] of [[-9,-5,"#c278ff"],[-4,-10,"#4ce6ff"],[2,-8,"#ff85c2"],[8,-6,"#ffd700"],[-1,-4,"#a8e6ff"],[5,-2,"#e0aaff"],[-6,-2,"#ffe066"]]) {
+ctx.strokeStyle="#2ecc71";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(fx*0.7,2);ctx.lineTo(fx,fy);ctx.stroke();
+ctx.fillStyle=col;ctx.beginPath();ctx.arc(fx,fy,2.8,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(fx,fy,1.0,0,Math.PI*2);ctx.fill();
+}
+break;
+}
+
+// ==================== 2 NEW HD SCULPTED ROCKS (v80) ====================
+case "jade_vein_rock":{
+// Tảng Đá Mạch Ngọc — Sharp dark basalt-granite split by glowing emerald-gold spirit jade veins!
+const rg=ctx.createLinearGradient(-15,-24,15,5);
+rg.addColorStop(0,"#5c6e6a");rg.addColorStop(0.5,"#2c3836");rg.addColorStop(1,"#131a19");
+ctx.fillStyle=rg;ctx.strokeStyle="#0a0f0e";ctx.lineWidth=1.5;ctx.lineJoin="round";
+ctx.beginPath();
+ctx.moveTo(-16,4);ctx.lineTo(-13,-14);ctx.lineTo(-4,-24);ctx.lineTo(7,-21);ctx.lineTo(15,-10);ctx.lineTo(16,4);ctx.closePath();
+ctx.fill();ctx.stroke();
+ctx.fillStyle="rgba(210,245,235,0.22)";
+ctx.beginPath();ctx.moveTo(-13,-14);ctx.lineTo(-4,-24);ctx.lineTo(2,-11);ctx.lineTo(-8,-6);ctx.closePath();ctx.fill();
+// Glowing Spirit Jade Veins!
+ctx.strokeStyle="#38e8a8";ctx.lineWidth=2.2;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(-7,-20);ctx.lineTo(-1,-11);ctx.lineTo(6,-5);ctx.moveTo(-1,-11);ctx.lineTo(-8,-2);ctx.stroke();
+ctx.strokeStyle="#d8fff0";ctx.lineWidth=0.9;
+ctx.beginPath();ctx.moveTo(-7,-20);ctx.lineTo(-1,-11);ctx.lineTo(6,-5);ctx.stroke();
+break;
+}
+case "spirit_stone_arch":{
+// Thạch Môn Cổ Đạo — Ancient moss-carved Xianxia stone stele/mini-arch with wildflowers at base
+ctx.fillStyle="#525c58";ctx.strokeStyle="#141a18";ctx.lineWidth=1.4;ctx.lineJoin="round";
+ctx.fillRect(-13,-24,6,28);ctx.strokeRect(-13,-24,6,28);
+ctx.fillRect(7,-24,6,28);ctx.strokeRect(7,-24,6,28);
+ctx.fillStyle="#6c7873";
+ctx.beginPath();ctx.moveTo(-18,-23);ctx.lineTo(-14,-31);ctx.lineTo(14,-31);ctx.lineTo(18,-23);ctx.closePath();ctx.fill();ctx.stroke();
+// Moss & carved golden Dao sigil
+ctx.fillStyle="#2e8550";ctx.beginPath();ctx.ellipse(-6,-31,7,2.4,0,0,Math.PI*2);ctx.ellipse(9,-30,5,2,0,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#ffd700";ctx.lineWidth=1.2;
+ctx.beginPath();ctx.arc(0,-27,2.6,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle="#ff85a2";ctx.beginPath();ctx.arc(-14,4,2.2,0,Math.PI*2);ctx.arc(14,4,2.2,0,Math.PI*2);ctx.fill();
+break;
+}
+
 default:{
 ctx.fillStyle="#3a403d";ctx.beginPath();ctx.ellipse(0,-4,11,8,0,0,Math.PI*2);ctx.fill();
 ctx.strokeStyle="#6a756f";ctx.lineWidth=1.2;ctx.stroke();
@@ -568,64 +865,91 @@ const LIVING_TREE_TYPES=new Set([
 "ancient_banyan","weeping_willow","peach_blossom_tree","crimson_maple",
 "spirit_cypress","bamboo_clump_tall","bamboo_stalk","pine_tree",
 "frozen_pine","crystal_tree","giant_mushroom_tree","desert_palm",
-"dead_gnarled_oak","charred_tree"
+"dead_gnarled_oak","charred_tree",
+"golden_ginkgo","wisteria_tree","plum_blossom_tree","spirit_osmanthus",
+"jade_parasol_tree","blood_coral_tree"
+]);
+
+const LIVING_FLOWER_TYPES=new Set([
+"wildflowers","moon_flower","glowing_shroom","fern_cluster","wild_bush",
+"celestial_peony","jade_orchid_clump","spider_lily","golden_chrysanthemum",
+"frost_lotus_flower","sun_hibiscus","starlight_bellflower","violet_meadow_flowers"
 ]);
 
 const INTERACTIVE_ROCK_TYPES=new Set([
 "boulder_group","craggy_spire","moss_rock","rock_pillar",
-"stalagmite","ruined_wall_seg","ice_crystal","blood_crystal","pink_soul_crystal"
+"stalagmite","ruined_wall_seg","ice_crystal","blood_crystal","pink_soul_crystal",
+"jade_vein_rock","spirit_stone_arch"
 ]);
 
 function isLivingTree(type) {return LIVING_TREE_TYPES.has(type);}
+function isLivingFlower(type) {return LIVING_FLOWER_TYPES.has(type);}
 function isInteractiveRock(type) {return INTERACTIVE_ROCK_TYPES.has(type);}
 
 function getPropLeafColor(type) {
-if (type==="peach_blossom_tree") return "#ff9be0";
-if (type==="crimson_maple") return "#ff5733";
-if (type==="frozen_pine") return "#bff0ff";
+if (type==="peach_blossom_tree"||type==="celestial_peony"||type==="sun_hibiscus") return "#ff9be0";
+if (type==="crimson_maple"||type==="plum_blossom_tree"||type==="spider_lily"||type==="blood_coral_tree") return "#ff4d5a";
+if (type==="golden_ginkgo"||type==="spirit_osmanthus"||type==="golden_chrysanthemum") return "#ffd53d";
+if (type==="wisteria_tree"||type==="starlight_bellflower"||type==="violet_meadow_flowers") return "#d29eff";
+if (type==="frozen_pine"||type==="frost_lotus_flower") return "#bff0ff";
 if (type==="crystal_tree") return "#ff85d5";
-if (type==="giant_mushroom_tree") return "#52e3a8";
+if (type==="giant_mushroom_tree"||type==="jade_parasol_tree"||type==="jade_orchid_clump") return "#7ef7c4";
 if (type==="dead_gnarled_oak"||type==="charred_tree") return "#9e8b76";
 return "#5cc995";
 }
 
+// 2x HiDPI Supersampled Offscreen Sprite Cache (192x224px -> drawn at 96x112 world units = 4x sharper!)
 const _PROP_SPRITE_CACHE=new Map();
+const _PROP_W=96;
+const _PROP_H=112;
+const _PROP_AX=48;
+const _PROP_AY=80;
+
 function drawCachedProp(ctx,x,y,type) {
 let spr=_PROP_SPRITE_CACHE.get(type);
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=96;
-spr.height=112;
+spr.width=_PROP_W*2;
+spr.height=_PROP_H*2;
 const sctx=spr.getContext("2d");
-// Soft directional Xianxia sunlight ground shadow
+sctx.scale(2,2);
+if (!LIVING_FLOWER_TYPES.has(type)) {
 sctx.fillStyle="rgba(0,0,0,0.22)";
-sctx.beginPath();sctx.ellipse(54,84,22,8,0.18,0,Math.PI*2);sctx.fill();
-renderProp(sctx,48,80,type,0);
-if (_PROP_SPRITE_CACHE.size>64) _PROP_SPRITE_CACHE.clear();
+sctx.beginPath();sctx.ellipse(_PROP_AX + 6,_PROP_AY + 4,22,8,0.18,0,Math.PI*2);sctx.fill();
+}
+renderProp(sctx,_PROP_AX,_PROP_AY,type,0);
+if (_PROP_SPRITE_CACHE.size>96) _PROP_SPRITE_CACHE.clear();
 _PROP_SPRITE_CACHE.set(type,spr);
 }
-ctx.drawImage(spr,x - 48,y - 80);
+ctx.drawImage(spr,x - _PROP_AX,y - _PROP_AY,_PROP_W,_PROP_H);
 }
 
-function drawDynamicProp(ctx,dec,camX,camY,t,player) {
+function drawDynamicProp(ctx,dec,camX,camY,t,player,zoom=1.0) {
 if (!dec||dec.broken) return;
 const sx=dec.x - camX;
 const sy=dec.y - camY;
+const useLiveVector=(zoom>=1.35);
 ctx.save();
 if (dec.isTree) {
-// Semi-transparent canopy fade when player walks behind the tree canopy!
 const behind=Boolean(player&&player.y<dec.y&&player.y>dec.y - 54&&Math.abs(player.x - dec.x)<32);
 if (behind) ctx.globalAlpha=0.46;
-// Gentle living wind sway + extra rustle when player brushes past!
 const rustle=dec.rustleTimer>0?Math.sin(t*24)*0.08*(dec.rustleTimer/0.45) :0;
 const sway=Math.sin(t*1.9 + (dec.swayPhase||0))*0.042 + rustle;
 ctx.translate(sx,sy);
 ctx.transform(1,0,sway,1,0,0);
-drawCachedProp(ctx,0,0,dec.type);
+if (useLiveVector) renderProp(ctx,0,0,dec.type,t);
+else drawCachedProp(ctx,0,0,dec.type);
+} else if (dec.isFlower) {
+const rustle=dec.rustleTimer>0?Math.sin(t*26)*0.11*(dec.rustleTimer/0.40) :0;
+const sway=Math.sin(t*2.4 + (dec.swayPhase||0))*0.055 + rustle;
+ctx.translate(sx,sy);
+ctx.transform(1,0,sway,1,0,0);
+if (useLiveVector) renderProp(ctx,0,0,dec.type,t);
+else drawCachedProp(ctx,0,0,dec.type);
 } else {
-// 2.5D Interactive Rock with damage shake & glowing fracture cracks!
 const sh=dec.hitFlash>0?(Math.random() - 0.5)*4 :0;
-drawCachedProp(ctx,sx + sh,sy,dec.type);
+if (useLiveVector) renderProp(ctx,sx + sh,sy,dec.type,t);
+else drawCachedProp(ctx,sx + sh,sy,dec.type);
 if (dec.cracked) {
 ctx.strokeStyle=dec.type==="ice_crystal"?"#bff0ff" :(dec.type==="blood_crystal"?"#ff5252" :"#ffd700");
 ctx.lineWidth=1.8;
@@ -643,6 +967,7 @@ global.MapArtRenderer.renderProp=renderProp;
 global.MapArtRenderer.drawCachedProp=drawCachedProp;
 global.MapArtRenderer.drawDynamicProp=drawDynamicProp;
 global.MapArtRenderer.isLivingTree=isLivingTree;
+global.MapArtRenderer.isLivingFlower=isLivingFlower;
 global.MapArtRenderer.isInteractiveRock=isInteractiveRock;
 global.MapArtRenderer.getPropLeafColor=getPropLeafColor;
 })(window);

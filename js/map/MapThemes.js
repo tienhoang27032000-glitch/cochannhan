@@ -25,7 +25,7 @@ cSpirit:"#1b3d2b",
 cShallow:"#123542",
 cWall:"#263329",
 gridPattern:"bamboo_grove",
-propTypes:["bamboo_stalk","moon_flower","moss_rock"],
+propTypes:["bamboo_clump_tall","jade_parasol_tree","jade_orchid_clump","violet_meadow_flowers","jade_vein_rock"],
 stageResources:["moon_orchid","spirit_herb","primeval_stone","wild_gu"]
 },
 stage_2:{

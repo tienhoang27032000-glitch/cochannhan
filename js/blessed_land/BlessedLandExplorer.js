@@ -295,6 +295,11 @@ octx.fillStyle="rgba(120,128,124,0.52)";octx.beginPath();octx.ellipse(lx + 16,ly
 }
 
 // Organic Fractal Forest Groves, Rocky Hills, Ground Cover & Wildlife (ZERO periodic waves!)
+if (distC>310&&distC<=450&&n1>0.915&&Math.abs(wx)>52&&Math.abs(wy)>52) {
+const gardenFl=["celestial_peony","jade_orchid_clump","violet_meadow_flowers","sun_hibiscus","golden_chrysanthemum"];
+const gFl=gardenFl[Math.floor(n3*gardenFl.length) % gardenFl.length];
+props.push({x:wx,y:wy,type:gFl,isTree:false,isFlower:true,isRock:false,swayPhase:n2*6.28,rustleTimer:0,leafCd:0});
+}
 if (distC>450&&Math.abs(wx)<this.halfExtent - 48&&Math.abs(wy)<this.halfExtent - 48) {
 const nearWater=sampleAt(lc + 1,lr).isWater||sampleAt(lc - 1,lr).isWater||sampleAt(lc,lr + 1).isWater||sampleAt(lc,lr - 1).isWater;
 const fDens=wg.sampleForestDensity(wx,wy);
@@ -310,7 +315,11 @@ props.push({x:wx + (n2 - 0.5)*16,y:wy + (n1 - 0.5)*14,type:tType,isTree:true,isR
 const rPool=bm.rocks;
 const rType=rPool[Math.floor(n3*rPool.length) % rPool.length];
 props.push({x:wx + (n1 - 0.5)*10,y:wy + (n2 - 0.5)*10,type:rType,isTree:false,isRock:true,radius:18,hp:60,maxHp:60,cracked:false,hitFlash:0,broken:false});
-} else if (n1>0.78&&n1<=0.835) {
+} else if (!s.isBeach&&n1>0.75&&n1<=0.825&&Array.isArray(bm.flowers)&&bm.flowers.length>0) {
+const flPool=bm.flowers;
+const flType=flPool[Math.floor(n3*flPool.length) % flPool.length];
+props.push({x:wx + (n2 - 0.5)*14,y:wy + (n1 - 0.5)*12,type:flType,isTree:false,isFlower:true,isRock:false,swayPhase:n2*6.28,rustleTimer:0,leafCd:0});
+} else if (n1>0.825&&n1<=0.855) {
 const gPool=bm.ground;
 const gType=gPool[Math.floor(n3*gPool.length) % gPool.length];
 if (global.MapArtRenderer&&typeof global.MapArtRenderer.renderProp==="function") {
@@ -1425,9 +1434,10 @@ if (curProps) {
 for (const pr of curProps) {
 if (pr.rustleTimer>0) pr.rustleTimer=Math.max(0,pr.rustleTimer - dt);
 if (pr.hitFlash>0) pr.hitFlash=Math.max(0,pr.hitFlash - dt);
-if (!pr.isTree) continue;
+if (!pr.isTree&& !pr.isFlower) continue;
 if (pr.leafCd>0) pr.leafCd -=dt;
-if (pl.isMoving&&pr.leafCd<=0&&Math.hypot(pl.x - pr.x,pl.y - pr.y)<48) {
+const trigR=pr.isFlower?28 :48;
+if (pl.isMoving&&pr.leafCd<=0&&Math.hypot(pl.x - pr.x,pl.y - pr.y)<trigR) {
 pr.rustleTimer=0.45;pr.leafCd=0.85;
 const lCol=(global.MapArtRenderer&&global.MapArtRenderer.getPropLeafColor)?global.MapArtRenderer.getPropLeafColor(pr.type) :"#5cc995";
 if (this.leaves.length<36) {
@@ -1796,7 +1806,7 @@ const mcSkin=(plObj&&typeof plObj.getSkinConfig==="function")?plObj.getSkinConfi
 for (const item of renderables) {
 if (item.kind==="prop") {
 if (global.MapArtRenderer&&typeof global.MapArtRenderer.drawDynamicProp==="function") {
-global.MapArtRenderer.drawDynamicProp(ctx,item.pr,0,0,t,this.pl);
+global.MapArtRenderer.drawDynamicProp(ctx,item.pr,0,0,t,this.pl,z);
 }
 } else if (item.kind==="creature") {
 const cr=item.cr;

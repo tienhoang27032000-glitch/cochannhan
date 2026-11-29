@@ -97,6 +97,7 @@ this._resizeDebounceTimer=null;
 this._fsResizeTimer=null;
 this._triedAutoFs=false;
 this._userExitedFs=false;
+this._dismissedFsOverlay=false;
 this._listeners=[];
 this.el={};
 this._guBtnRefs=[];
@@ -154,6 +155,39 @@ this.game._handleResize();
 }
 if (this.game&&this.game.blessedLand&&this.game.blessedLand.explorer&&this.game.blessedLand.explorer.active) {
 this.game.blessedLand.explorer._handleResize();
+}
+this._syncRotateAndFullscreenPrompt();
+}
+_syncRotateAndFullscreenPrompt() {
+const ov=document.getElementById("mobile-rotate-overlay");
+if (!ov) return;
+if (!this.isMobileActive) {
+ov.classList.remove("is-visible");
+return;
+}
+const isPortrait=window.innerHeight>window.innerWidth;
+const isFs=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+const ignorePortrait=document.body.classList.contains("ignore-portrait-lock");
+const needPortraitFix=isPortrait&& !ignorePortrait;
+const needFsFix= !isFs&& !this._dismissedFsOverlay&& !this._userExitedFs;
+const shouldShow=needPortraitFix||needFsFix;
+
+if (shouldShow) {
+const titleEl=ov.querySelector("#m-rot-title");
+const descEl=ov.querySelector("#m-rot-desc");
+const btnMain=ov.querySelector("#btn-mobile-enter-landscape");
+if (isPortrait) {
+if (titleEl) titleEl.textContent="📱 Xoay Ngang & Bật Toàn Màn Hình";
+if (descEl) descEl.textContent="Trên điện thoại, hãy bật Toàn Màn Hình và xoay ngang thiết bị ngay khi vào game để hiển thị đủ nút chiến đấu và tầm nhìn rộng nhất.";
+if (btnMain) btnMain.textContent="⛶ Bật Toàn Màn Hình & Xoay Ngang";
+} else {
+if (titleEl) titleEl.textContent="⛶ Bật Chế Độ Toàn Màn Hình";
+if (descEl) descEl.textContent="Chạm nút bên dưới để vào chế độ Toàn Màn Hình & khóa xoay ngang ngay lập tức!";
+if (btnMain) btnMain.textContent="⛶ Vào Toàn Màn Hình Ngay";
+}
+ov.classList.add("is-visible");
+} else {
+ov.classList.remove("is-visible");
 }
 }
 
@@ -282,21 +316,30 @@ if (!overlay) {
 overlay=document.createElement("div");
 overlay.id="mobile-rotate-overlay";
 overlay.innerHTML=`
-<div class="rotate-phone-icon">📱</div>
-<h2>VẠN CỔ TIÊN ĐỒ</h2>
-<p>Gợi ý xoay ngang hoặc dùng trực tiếp ở chế độ dọc (giao diện mới đã tối ưu thoáng rộng cho cả 2 chiều).</p>
+<div class="rotate-phone-icon">📱↻</div>
+<h2 id="m-rot-title">📱 Xoay Ngang &amp; Bật Toàn Màn Hình</h2>
+<p id="m-rot-desc">Trên điện thoại, hãy bật Toàn Màn Hình và xoay ngang thiết bị ngay khi vào game để hiển thị đủ nút chiến đấu và tầm nhìn rộng nhất.</p>
 <div class="rotate-actions">
-<button id="btn-mobile-enter-landscape" class="btn-primary">⛶ Toàn Màn Hình &amp; Xoay Ngang</button>
-<button id="btn-mobile-bypass-portrait" class="btn-secondary">Tiếp Tục Chơi Ngay</button>
+<button id="btn-mobile-enter-landscape" class="btn-primary" style="padding:11px 16px;font-size:14px;">⛶ Bật Toàn Màn Hình &amp; Xoay Ngang</button>
+<button id="btn-mobile-bypass-portrait" class="btn-secondary" style="padding:8px 12px;font-size:12px;">Tạm bỏ qua (nếu máy không hỗ trợ)</button>
 </div>`;
 document.body.appendChild(overlay);
 }
-this._on(overlay.querySelector("#btn-mobile-enter-landscape"),"click",()=>{
-document.body.classList.add("ignore-portrait-lock");
-this.enterFullscreenAndLandscape();
+this._on(overlay.querySelector("#btn-mobile-enter-landscape"),"click",async ()=>{
+this._userExitedFs=false;
+await this.enterFullscreenAndLandscape();
+// If fullscreen succeeded (or browser is iOS Safari lacking Fullscreen API while already landscape), hide overlay!
+const isFs=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+const isLand=window.innerWidth>=window.innerHeight;
+if (isFs||isLand) {
+this._dismissedFsOverlay=true;
+}
+this._syncRotateAndFullscreenPrompt();
 });
 this._on(overlay.querySelector("#btn-mobile-bypass-portrait"),"click",()=>{
 document.body.classList.add("ignore-portrait-lock");
+this._dismissedFsOverlay=true;
+this._syncRotateAndFullscreenPrompt();
 });
 }
 

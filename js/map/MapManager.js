@@ -250,12 +250,13 @@ const jx=(noise2 - 0.5)*16;
 const jy=(noise - 0.5)*14;
 const maRef=global.MapArtRenderer;
 const isTree=Boolean(maRef&&typeof maRef.isLivingTree==="function"&&maRef.isLivingTree(chosenProp));
+const isFlower=Boolean(maRef&&typeof maRef.isLivingFlower==="function"&&maRef.isLivingFlower(chosenProp));
 const isRock=Boolean(maRef&&typeof maRef.isInteractiveRock==="function"&&maRef.isInteractiveRock(chosenProp));
 const ck=`${Math.floor(c / this._chunkSizeTiles)}_${Math.floor(r / this._chunkSizeTiles)}`;
-if (isTree||isRock) {
+if (isTree||isFlower||isRock) {
 const dynItem={
 x:wx + jx,y:wy + jy,type:chosenProp,
-isTree,isRock,
+isTree,isFlower,isRock,
 radius:isRock?16 :12,
 swayPhase:noise2*6.28,
 rustleTimer:0,leafCd:0,
@@ -517,7 +518,7 @@ if (pr.broken) continue;
 if (pr.rustleTimer>0) pr.rustleTimer=Math.max(0,pr.rustleTimer - dt);
 if (pr.leafCd>0) pr.leafCd=Math.max(0,pr.leafCd - dt);
 if (pr.hitFlash>0) pr.hitFlash=Math.max(0,pr.hitFlash - dt);
-if (pr.isTree&&player.isMoving&&pr.leafCd<=0&&Math.hypot(player.x - pr.x,player.y - pr.y)<44) {
+if ((pr.isTree||pr.isFlower)&&player.isMoving&&pr.leafCd<=0&&Math.hypot(player.x - pr.x,player.y - pr.y)<(pr.isFlower?26 :44)) {
 pr.rustleTimer=0.45;pr.leafCd=1.0;
 const col=(global.MapArtRenderer&&global.MapArtRenderer.getPropLeafColor)?global.MapArtRenderer.getPropLeafColor(pr.type) :"#5cc995";
 const _lowQ=global.vanCoSettings&&global.vanCoSettings.get("graphicsQuality")==="low";
@@ -929,7 +930,7 @@ if (sx< -64||sy< -74||sx>viewW + 64||sy>viewH + 64) continue;
 if (fastStaticLod&&drawFast&& !dec.cracked) {
 drawFast(ctx,sx,sy,dec.type);
 } else {
-global.MapArtRenderer.drawDynamicProp(ctx,dec,camX,camY,t,player);
+global.MapArtRenderer.drawDynamicProp(ctx,dec,camX,camY,t,player,curZoom);
 }
 }
 }

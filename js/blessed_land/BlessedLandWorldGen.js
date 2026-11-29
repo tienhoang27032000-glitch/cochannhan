@@ -6,62 +6,70 @@ water:{
 id:"water",name:"🌊 Hồ & Sông Linh Thủy",
 baseCol:"#14536e",altCol:"#0d3c52",mapCol:"#1a6d8f",
 treeCol:"#2d8a68",rockCol:"#4e615d",
-trees:["weeping_willow"],rocks:["moss_rock"],ground:["stone_lotus"]
+trees:["weeping_willow"],rocks:["moss_rock","jade_vein_rock"],
+flowers:["stone_lotus","lotus_pad"],ground:["stone_lotus"]
 },
 jade_meadow:{
 id:"jade_meadow",name:"🌿 Thảo Nguyên Ngọc",
 baseCol:"#132d21",altCol:"#1a3d2c",mapCol:"#23593e",
 treeCol:"#287a4e",rockCol:"#69736e",
-trees:["ancient_banyan","pine_tree","spirit_cypress","bamboo_clump_tall"],
-rocks:["boulder_group","moss_rock","earth_mound"],
-ground:["wild_bush","fern_cluster","wildflowers","fallen_log","pebble_cluster"]
+trees:["ancient_banyan","spirit_osmanthus","jade_parasol_tree","golden_ginkgo","pine_tree","spirit_cypress"],
+rocks:["boulder_group","moss_rock","jade_vein_rock","spirit_stone_arch"],
+flowers:["violet_meadow_flowers","celestial_peony","jade_orchid_clump","sun_hibiscus","wildflowers"],
+ground:["wild_bush","fern_cluster","fallen_log","pebble_cluster"]
 },
 peach_valley:{
 id:"peach_valley",name:"🌸 Thung Lũng Đào Tiên",
 baseCol:"#1a2e22",altCol:"#28362a",mapCol:"#4d6b47",
 treeCol:"#e07eb8",rockCol:"#707872",
-trees:["peach_blossom_tree","ancient_banyan","weeping_willow"],
-rocks:["moss_rock","boulder_group","mossy_steps"],
-ground:["wildflowers","moon_flower","wild_bush","pebble_cluster"]
+trees:["peach_blossom_tree","wisteria_tree","spirit_osmanthus","weeping_willow","jade_parasol_tree"],
+rocks:["moss_rock","boulder_group","jade_vein_rock","spirit_stone_arch"],
+flowers:["celestial_peony","sun_hibiscus","violet_meadow_flowers","moon_flower","jade_orchid_clump"],
+ground:["wild_bush","mossy_steps","pebble_cluster"]
 },
 bamboo_highland:{
 id:"bamboo_highland",name:"🎋 Rừng Trúc Cao Nguyên",
 baseCol:"#0d261c",altCol:"#153829",mapCol:"#184a36",
 treeCol:"#38a86b",rockCol:"#5a6961",
-trees:["bamboo_clump_tall","bamboo_stalk","spirit_cypress","ancient_banyan"],
-rocks:["moss_rock","boulder_group","craggy_spire"],
+trees:["bamboo_clump_tall","bamboo_stalk","jade_parasol_tree","spirit_cypress","ancient_banyan"],
+rocks:["moss_rock","jade_vein_rock","boulder_group","craggy_spire"],
+flowers:["jade_orchid_clump","violet_meadow_flowers","fern_cluster","moon_flower"],
 ground:["fern_cluster","wild_bush","fallen_log","pebble_cluster"]
 },
 crimson_autumn:{
 id:"crimson_autumn",name:"🍁 Rừng Phong Huyết",
 baseCol:"#261d15",altCol:"#332419",mapCol:"#6e3824",
 treeCol:"#c94a28",rockCol:"#756657",
-trees:["crimson_maple","dead_gnarled_oak","pine_tree"],
-rocks:["boulder_group","earth_mound","ruined_wall_seg"],
-ground:["fallen_log","pebble_cluster","wild_bush","earth_mound"]
+trees:["crimson_maple","golden_ginkgo","blood_coral_tree","plum_blossom_tree","pine_tree"],
+rocks:["boulder_group","ruined_wall_seg","craggy_spire","spirit_stone_arch"],
+flowers:["spider_lily","golden_chrysanthemum","celestial_peony","sun_hibiscus"],
+ground:["fallen_log","pebble_cluster","earth_mound"]
 },
 frost_peak:{
 id:"frost_peak",name:"❄️ Hàn Ngọc Tuyết Sơn",
 baseCol:"#25333d",altCol:"#324552",mapCol:"#6b8ca3",
 treeCol:"#89c8e0",rockCol:"#a8dcf0",
-trees:["frozen_pine","spirit_cypress"],
-rocks:["ice_crystal","craggy_spire","boulder_group"],
+trees:["frozen_pine","plum_blossom_tree","spirit_cypress"],
+rocks:["ice_crystal","craggy_spire","boulder_group","jade_vein_rock"],
+flowers:["frost_lotus_flower","moon_flower","starlight_bellflower"],
 ground:["pebble_cluster","mossy_steps","ice_crystal"]
 },
 crystal_glade:{
 id:"crystal_glade",name:"🔮 Rừng Pha Lê Linh Mạch",
 baseCol:"#1a152b",altCol:"#271d3d",mapCol:"#56367a",
 treeCol:"#a862e8",rockCol:"#e078c8",
-trees:["crystal_tree","peach_blossom_tree","giant_mushroom_tree"],
-rocks:["pink_soul_crystal","craggy_spire","boulder_group"],
-ground:["moon_flower","glowing_shroom","wildflowers","pebble_cluster"]
+trees:["crystal_tree","wisteria_tree","blood_coral_tree","giant_mushroom_tree","peach_blossom_tree"],
+rocks:["pink_soul_crystal","jade_vein_rock","craggy_spire","spirit_stone_arch"],
+flowers:["starlight_bellflower","frost_lotus_flower","moon_flower","violet_meadow_flowers"],
+ground:["glowing_shroom","pebble_cluster"]
 },
 rocky_badlands:{
 id:"rocky_badlands",name:"🪨 Đồi Đá Cổ Thạch",
 baseCol:"#24211c",altCol:"#302b24",mapCol:"#595043",
 treeCol:"#6e5d47",rockCol:"#857a6c",
-trees:["dead_gnarled_oak","charred_tree","pine_tree"],
-rocks:["craggy_spire","boulder_group","ruined_wall_seg","earth_mound"],
+trees:["dead_gnarled_oak","golden_ginkgo","charred_tree","blood_coral_tree","pine_tree"],
+rocks:["craggy_spire","boulder_group","jade_vein_rock","ruined_wall_seg","spirit_stone_arch"],
+flowers:["spider_lily","golden_chrysanthemum","wildflowers"],
 ground:["pebble_cluster","earth_mound","fallen_log","mossy_steps"]
 }
 };

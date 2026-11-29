@@ -78,6 +78,7 @@ body.mobile-ui #vanco-fps-badge {
 #mobile-rotate-overlay h2 { margin: 0; color: #ffd700; font-size: 20px; }
 #mobile-rotate-overlay p { max-width: 320px; color: #cfc9bc; font-size: 13px; margin: 0; line-height: 1.45; }
 #mobile-rotate-overlay .rotate-actions { display: flex; flex-direction: column; gap: 8px; width: min(260px, 84vw); }
+#mobile-rotate-overlay.is-visible { display: flex !important; pointer-events: auto !important; }
 
 /* ==============================================================================
    1. SHARED CENTERED MODAL MENU (Battle / Blessed Land) — NEVER OVERLAPS HUD!
