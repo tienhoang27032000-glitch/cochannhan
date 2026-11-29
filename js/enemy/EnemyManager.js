@@ -1093,7 +1093,8 @@ const w=camera?camera.width :1280;
 const h=camera?camera.height :720;
 const zoom=(camera&&camera.zoom)?camera.zoom :1.0;
 const isMobUI=Boolean(document.body&&document.body.classList.contains("mobile-ui"));
-const useCharCache=(zoom<0.80||isMobUI);
+const _detRank=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
+const useCharCache=(zoom<0.85||isMobUI||_detRank<=2||this.beasts.length>8);
 const compactLabels=(zoom<0.72||isMobUI);
 const t=performance.now()*0.005;
 
@@ -1246,8 +1247,8 @@ const skinCfg=this._getHumanEnemyVisualSkin(b);
 const scale=b.isVenerable?(b.enraged?1.72 :1.58) :(b.isBoss?1.38 :(b.isElite?1.18 :1.05));
 ctx.save();
 ctx.scale(scale,scale);
-const faceH=(this.player&&Math.abs(this.player.x - b.x)>Math.abs(this.player.y - b.y))
-?(this.player.x<b.x?"left" :"right")
+const faceH=(this.player&&global.CharacterArtRenderer)
+?global.CharacterArtRenderer.facingFromVector(this.player.x - b.x,this.player.y - b.y,"down")
 :"down";
 global.PlayerManager.drawSkinPixelSprite(ctx,skinCfg,{
 bobY:Math.sin(t*2 + (b.x||0)*0.02)*1.6,

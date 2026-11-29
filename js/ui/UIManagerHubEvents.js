@@ -670,7 +670,76 @@ if (d.hubSkinDesc&&skinCfg) {
 d.hubSkinDesc.textContent=`[${skinCfg.title}] ${skinCfg.desc}`;
 }
 if (d.hubSkinCanvas&&global.PlayerManager) {
-global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),pl.skinId);
+if (!this._skinPreviewDir) this._skinPreviewDir="down";
+if (this._skinPreviewWalk===undefined) this._skinPreviewWalk=true;
+const dirBar=document.getElementById("hub-skin-dir-bar");
+if (dirBar&& !dirBar._bound8Dir) {
+dirBar._bound8Dir=true;
+dirBar.querySelectorAll(".hub-sdir-btn").forEach(btn=>{
+btn.addEventListener("click",()=>{
+this._skinPreviewDir=btn.getAttribute("data-sdir")||"down";
+dirBar.querySelectorAll(".hub-sdir-btn").forEach(b=>{
+const act=(b===btn);
+b.classList.toggle("active",act);
+b.style.borderColor=act?"#ffd700" :"";
+b.style.color=act?"#ffd700" :"";
+});
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,{facing:this._skinPreviewDir,isMoving:this._skinPreviewWalk,walkPhase:performance.now()*0.01});
+});
+});
+const wBtn=document.getElementById("hub-skin-walk-toggle");
+if (wBtn) {
+wBtn.addEventListener("click",()=>{
+this._skinPreviewWalk= !this._skinPreviewWalk;
+wBtn.textContent=this._skinPreviewWalk?"🚶 Đi lại: BẬT" :"🧍 Đứng yên";
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,{facing:this._skinPreviewDir,isMoving:this._skinPreviewWalk,walkPhase:performance.now()*0.01});
+});
+}
+}
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),pl.skinId,{facing:this._skinPreviewDir,isMoving:this._skinPreviewWalk,walkPhase:performance.now()*0.01});
+if (!this._skinPreviewRaf) {
+const stepSkinPrev=()=>{
+const apPanel=document.getElementById("tab-aperture");
+const isVis=Boolean(apPanel&&apPanel.classList.contains("active")&&this.game&&this.game.currentScreen==="hub"&&this._skinPreviewWalk);
+if (!isVis) {this._skinPreviewRaf=null;return;}
+if (this.dom&&this.dom.hubSkinCanvas&&this.player&&global.PlayerManager) {
+global.PlayerManager.renderSkinPreview(this.dom.hubSkinCanvas.getContext("2d"),this.player.skinId,{facing:this._skinPreviewDir||"down",isMoving:true,walkPhase:performance.now()*0.01});
+}
+this._skinPreviewRaf=requestAnimationFrame(stepSkinPrev);
+};
+this._skinPreviewRaf=requestAnimationFrame(stepSkinPrev);
+}
+}
+const tGrid=document.getElementById("hub-titles-grid");
+const TS=global.VanCoTitleSystem;
+if (tGrid&&TS) {
+TS.evaluateAndUnlock(this.game,false);
+const unlockedSet=new Set(Array.isArray(pl.unlockedTitles)?pl.unlockedTitles :["so_nhap_co_do"]);
+const eqId=pl.equippedTitleId||"so_nhap_co_do";
+tGrid.innerHTML=TS.JIANGHU_TITLES.map(t=>{
+const isUnl=unlockedSet.has(t.id);
+const isEq=(t.id===eqId);
+const bonStr=TS.formatTitleBonuses(t);
+return `
+<div class="list-card" style="border-color:${isEq?"#ffd700" :(isUnl?t.color :"#333842")};opacity:${isUnl?1 :0.64};">
+<div class="list-card-header" style="gap:6px;flex-wrap:wrap;">
+<strong style="color:${isUnl?t.color :"#9aa2ac"};font-size:13px;">${escapeHtml(t.name)}</strong>
+<span class="badge" style="border-color:${isEq?"#ffd700" :(isUnl?"#5cc995" :"#555")};color:${isEq?"#ffd700" :(isUnl?"#7ef7c4" :"#888")};">${isEq?"✅ Đang Đeo" :(isUnl?"🔓 Đã Mở" :"🔒 Chưa Đạt")}</span>
+</div>
+<div class="sub-text" style="font-size:11px;margin-top:2px;">Điều kiện: ${escapeHtml(t.reqText)}</div>
+<div style="font-size:11.5px;color:#7ef7c4;margin-top:3px;">✨ Cộng chỉ số: <strong>${escapeHtml(bonStr)}</strong></div>
+${isUnl&& !isEq?`<button class="btn-mini btn-primary btn-equip-title mt-5" data-tid="${escapeHtml(t.id)}">🏅 Trang Bị Danh Hiệu</button>` :""}
+</div>`;
+}).join("");
+tGrid.querySelectorAll(".btn-equip-title").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const res=pl.equipTitle(btn.getAttribute("data-tid"));
+this.addLog(res.message,res.success?"loot" :"warning");
+this.updateHubTopbar();
+this.renderApertureTab();
+if (this.game) this.game.autoSaveNow("equip_title");
+});
+});
 }
 d.apTypeText.textContent=ap.isImmortal
 ?`${ap.immortalAperture.gradeName} (${ap.immortalAperture.spaceAcres} mẫu)`

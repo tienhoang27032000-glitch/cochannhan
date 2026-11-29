@@ -35,6 +35,7 @@ this.isSprinting=false;
 this.animState="idle";
 this.animTimer=0;
 this.animFrame=0;
+this.walkPhase=0;
 this.attackAnimCooldown=0;
 this.baseMaxHp=110;
 this.hp=110;
@@ -69,6 +70,10 @@ this.pathAttainmentExp[pathName]=0;
 }
 this.dreamClears={};
 this.inventory=[];
+this.unlockedTitles=["so_nhap_co_do"];
+this.equippedTitleId="so_nhap_co_do";
+this._appliedTitleTrade=0;
+this._appliedTitleRefine=0;
 }
 initializeNewCharacter(name,originKey="righteous_clan",regionKey="nam_cuong",skinKey="phuong_nguyen") {
 this.reset();
@@ -327,7 +332,31 @@ if (buff.statMods.spd) calcSpd +=buff.statMods.spd;
 if (buff.statMods.vision) calcVision +=buff.statMods.vision;
 if (buff.statMods.spdMult) calcSpd=Math.round(calcSpd*buff.statMods.spdMult);
 }
-const qm=global.vanCoTienDoGame&&global.vanCoTienDoGame.questManager;
+const gRef=global.vanCoTienDoGame;
+const TS=global.VanCoTitleSystem;
+if (TS&&gRef&&gRef.aperture&&gRef.aperture.isAwakened) {
+TS.evaluateAndUnlock(gRef,true);
+}
+const eqTitle=this.getEquippedTitle();
+const tBon=(eqTitle&&eqTitle.bonuses)||{};
+if (tBon.hp) calcMaxHp +=tBon.hp;
+if (tBon.atk) calcAtk +=tBon.atk;
+if (tBon.def) calcDef +=tBon.def;
+if (tBon.spd) calcSpd +=tBon.spd;
+if (tBon.mental) calcMaxMental +=tBon.mental;
+const nextTTrade=tBon.tradeDiscount||0;
+const nextTRefine=tBon.refinementBonus||0;
+const prevTTrade=this._appliedTitleTrade||0;
+const prevTRefine=this._appliedTitleRefine||0;
+if (nextTTrade!==prevTTrade) {
+this.tradeDiscount=Math.max(0,Math.min(0.5,Number(((this.tradeDiscount||0) - prevTTrade + nextTTrade).toFixed(3))));
+this._appliedTitleTrade=nextTTrade;
+}
+if (nextTRefine!==prevTRefine) {
+this.refinementBonus=Math.max(0,Math.min(0.5,Number(((this.refinementBonus||0) - prevTRefine + nextTRefine).toFixed(3))));
+this._appliedTitleRefine=nextTRefine;
+}
+const qm=gRef&&gRef.questManager;
 if (qm&&typeof qm.getPassiveBonuses==="function") {
 const pb=qm.getPassiveBonuses();
 if (pb.hpPct) calcMaxHp=Math.round(calcMaxHp*(1 + pb.hpPct));
@@ -562,11 +591,10 @@ if (this.isMoving) {
 const len=Math.hypot(moveX,moveY);
 moveX /=len;
 moveY /=len;
-if (Math.abs(moveX)>Math.abs(moveY)) {
-this.facing=moveX>0?"right" :"left";
-} else {
-this.facing=moveY>0?"down" :"up";
-}
+this.facing=global.CharacterArtRenderer
+?global.CharacterArtRenderer.facingFromVector(moveX,moveY,this.facing)
+:(Math.abs(moveX)>Math.abs(moveY)?(moveX>0?"right" :"left") :(moveY>0?"down" :"up"));
+this.walkPhase=(this.walkPhase||0) + dt*(this.isSprinting?13.2 :9.6);
 // Wading in water slightly slows walking (0.84x) — jumping leaps cleanly over water at 1.08x speed!
 const terrainMult=this.z>4?1.08 :(this.isInWater?0.84 :1.0);
 this.vx=moveX*this.spd*terrainMult;
@@ -831,6 +859,22 @@ if (this.alignment<= -50) return `Đại Ma Đầu (${this.alignment})`;
 if (this.alignment<= -15) return `Ma Đạo Cổ Sư (${this.alignment})`;
 return `Tán Tu Trung Lập (${this.alignment})`;
 }
+getEquippedTitle() {
+const TS=global.VanCoTitleSystem;
+if (!TS) return {id:"so_nhap_co_do",name:"🌱 Sơ Nhập Cổ Đồ",color:"#b8d4c8",bonuses:{}};
+return TS.getTitleById(this.equippedTitleId||"so_nhap_co_do");
+}
+equipTitle(titleId) {
+const TS=global.VanCoTitleSystem;
+if (!TS) return {success:false,message:"Hệ thống danh hiệu chưa sẵn sàng."};
+if (!Array.isArray(this.unlockedTitles)|| !this.unlockedTitles.includes(titleId)) {
+return {success:false,message:"Ngươi chưa mở khóa danh hiệu này!"};
+}
+this.equippedTitleId=titleId;
+this.recalculateStats();
+const t=TS.getTitleById(titleId);
+return {success:true,title:t,message:`🏅 Đã trang bị danh hiệu 【${t.name}】 (${TS.formatTitleBonuses(t)})!`};
+}
 static _drawRoundedRect(ctx,x,y,w,h,r) {
 const rr=Math.min(r,w/2,h/2);
 ctx.beginPath();
@@ -854,11 +898,11 @@ global.CharacterArtRenderer.drawCharacterCached(ctx,skin,state);
 global.CharacterArtRenderer.drawCharacter(ctx,skin,state);
 }
 }
-static renderSkinPreview(ctx,skinKey) {
+static renderSkinPreview(ctx,skinKey,opts={}) {
 if (!ctx) return;
 const skin=CHARACTER_SKINS[skinKey]||CHARACTER_SKINS.phuong_nguyen;
 if (global.CharacterArtRenderer&&typeof global.CharacterArtRenderer.renderPortraitPreview==="function") {
-global.CharacterArtRenderer.renderPortraitPreview(ctx,skin);
+global.CharacterArtRenderer.renderPortraitPreview(ctx,skin,opts);
 }
 }
 render(ctx,camera) {
@@ -988,17 +1032,14 @@ break;
 }
 }
 
-let bobY=0;
-let legOffset=0;
-if (this.animState==="walk"||this.animState==="run") {
-bobY=(this.animFrame % 2===0)? -2.2 :0;
-legOffset=(this.animFrame===1)?3.2 :(this.animFrame===3? -3.2 :0);
-}
-const armSwing=(this.animState==="attack")? -6 :(legOffset*0.8);
+const wp=this.walkPhase||0;
+const legOffset=this.isMoving?Math.sin(wp)*3.2 :0;
+const armSwing=(this.animState==="attack")? -6.5 :(legOffset*0.85);
 PlayerManager.drawSkinPixelSprite(ctx,skin,{
-bobY:bobY,
+bobY:0,
 legOffset:legOffset,
 armSwing:armSwing,
+walkPhase:wp,
 facing:this.facing,
 isMoving:this.isMoving
 });
@@ -1040,6 +1081,15 @@ ctx.ellipse(0,12,12.5 + wPulse,4.8,0,0,Math.PI*2);
 ctx.stroke();
 ctx.restore();
 }
+const eqT=this.getEquippedTitle();
+if (eqT&&eqT.name) {
+ctx.font="bold 9.5px Georgia";
+ctx.textAlign="center";
+ctx.fillStyle="rgba(0,0,0,0.75)";
+ctx.fillText(eqT.name,1,24);
+ctx.fillStyle=eqT.color||"#ffd700";
+ctx.fillText(eqT.name,0,23);
+}
 ctx.restore();
 }
 toSaveData() {
@@ -1063,14 +1113,16 @@ stamina:this.stamina,
 primevalStones:this.primevalStones,
 meritPoints:this.meritPoints,
 immortalStones:this.immortalStones,
-refinementBonus:this.refinementBonus,
-tradeDiscount:this.tradeDiscount,
+refinementBonus:Math.max(0,Number(((this.refinementBonus||0) - (this._appliedTitleRefine||0)).toFixed(3))),
+tradeDiscount:Math.max(0,Number(((this.tradeDiscount||0) - (this._appliedTitleTrade||0)).toFixed(3))),
 mainPath:this.mainPath,
 daoMarks:this.daoMarks,
 pathAttainment:this.pathAttainment,
 pathAttainmentExp:this.pathAttainmentExp,
 dreamClears:this.dreamClears,
-inventory:this.inventory
+inventory:this.inventory,
+unlockedTitles:Array.isArray(this.unlockedTitles)?[...this.unlockedTitles] :["so_nhap_co_do"],
+equippedTitleId:this.equippedTitleId||"so_nhap_co_do"
 };
 }
 fromSaveData(data) {
@@ -1133,6 +1185,13 @@ if (Array.isArray(data.inventory)) {
 this.inventory=data.inventory
 .filter(s=>s&&typeof s==="object"&&typeof s.id==="string"&&ITEM_DATABASE[s.id])
 .map(s=>({id:s.id,count:Math.max(1,Math.floor(safeNum(s.count,1,1,9999999)))}));
+}
+if (Array.isArray(data.unlockedTitles)) {
+this.unlockedTitles=data.unlockedTitles.filter(x=>typeof x==="string");
+if (!this.unlockedTitles.includes("so_nhap_co_do")) this.unlockedTitles.unshift("so_nhap_co_do");
+}
+if (typeof data.equippedTitleId==="string"&&this.unlockedTitles.includes(data.equippedTitleId)) {
+this.equippedTitleId=data.equippedTitleId;
 }
 this.recalculateStats();
 this.hp=Math.min(this.maxHp,safeNum(data.hp,this.maxHp,1,this.maxHp));

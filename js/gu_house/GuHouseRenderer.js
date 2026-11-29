@@ -186,8 +186,8 @@ if (!ctx|| !houseSys|| !houseSys.isBoarded|| !player) return;
 const cfg=houseSys.getEquippedConfig();
 if (!cfg) return;
 const {tpl}=cfg;
-const sx=Math.round(player.x - (camera?camera.x :0));
-const sy=Math.round(player.y - (camera?camera.y :0));
+const sx=player.x - (camera?camera.x :0);
+const sy=player.y - (camera?camera.y :0);
 const zH=Math.max(0,player.z||0);
 const t=performance.now()*0.004;
 const hover=Math.sin(t*2.4)*3.5;
@@ -212,6 +212,26 @@ ctx.restore();
 // Draw Pre-Cached Fortress Base Sprite (instant 144 FPS drawImage!)
 const spr=getFortressSprite(tpl.id);
 ctx.drawImage(spr,-80,-86 - zH + hover,160,160);
+if (typeof houseSys.getReserveSlotConfigs==="function") {
+const reserves=houseSys.getReserveSlotConfigs();
+const resInfo=typeof houseSys.getResonanceInfo==="function"?houseSys.getResonanceInfo() :{active:false,color:"#7ef7c4"};
+reserves.forEach((rc,idx)=>{
+const side=idx===0? -1 :1;
+const wx=side*66;
+const wy=-44 - zH + Math.sin(t*1.6 + idx*2.2)*5;
+ctx.save();
+ctx.strokeStyle=resInfo.color||rc.tpl.color;
+ctx.globalAlpha=houseSys.resonanceFlashTimer>0?0.92 :0.44;
+ctx.lineWidth=houseSys.resonanceFlashTimer>0?3.2 :1.6;
+ctx.beginPath();ctx.moveTo(0,-14 - zH);ctx.quadraticCurveTo(wx*0.5,wy - 12,wx,wy);ctx.stroke();
+ctx.globalAlpha=0.92;
+ctx.translate(wx,wy);
+ctx.scale(0.50,0.50);
+const wSpr=getFortressSprite(rc.tpl.id);
+ctx.drawImage(wSpr,-80,-80,160,160);
+ctx.restore();
+});
+}
 ctx.restore();
 }
 
@@ -220,8 +240,8 @@ if (!ctx|| !houseSys|| !houseSys.isBoarded|| !player) return;
 const cfg=houseSys.getEquippedConfig();
 if (!cfg) return;
 const {tpl}=cfg;
-const sx=Math.round(player.x - (camera?camera.x :0));
-const sy=Math.round(player.y - (camera?camera.y :0));
+const sx=player.x - (camera?camera.x :0);
+const sy=player.y - (camera?camera.y :0);
 const zH=Math.max(0,player.z||0);
 const t=performance.now()*0.004;
 

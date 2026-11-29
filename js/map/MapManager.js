@@ -467,8 +467,11 @@ this.camera.height=canvasHeight / z;
 if (player) {
 const targetX=player.x - this.camera.width / 2;
 const targetY=player.y - this.camera.height / 2;
-this.camera.x +=(targetX - this.camera.x)*Math.min(1,dt*8);
-this.camera.y +=(targetY - this.camera.y)*Math.min(1,dt*8);
+const camA=Math.min(1,dt*11);
+this.camera.x +=(targetX - this.camera.x)*camA;
+this.camera.y +=(targetY - this.camera.y)*camA;
+if (Math.abs(targetX - this.camera.x)<0.35) this.camera.x=targetX;
+if (Math.abs(targetY - this.camera.y)<0.35) this.camera.y=targetY;
 if (this.camera.width>=this.worldWidth) {
 this.camera.x=(this.worldWidth - this.camera.width)*0.5;
 } else {
@@ -860,7 +863,7 @@ const drawY=cy*chunkPx - camY;
 for (let cx=cStartX;cx<=cEndX;cx++) {
 const chunkCanvas=this._getOrBuildTerrainChunk(cx,cy,false,dynamicCap);
 if (chunkCanvas) {
-ctx.drawImage(chunkCanvas,cx*chunkPx - camX,drawY,chunkPx,chunkPx);
+ctx.drawImage(chunkCanvas,cx*chunkPx - camX,drawY,chunkPx + 0.6,chunkPx + 0.6);
 } else {
 missingList.push({cx,cy,drawX:cx*chunkPx - camX,drawY,d2:(cx + 0.5 - centerCX)*(cx + 0.5 - centerCX) + (cy + 0.5 - centerCY)*(cy + 0.5 - centerCY)});
 }
@@ -874,7 +877,7 @@ for (let i=0;i<missingList.length;i++) {
 const m=missingList[i];
 if (i<maxNewBuildsPerFrame) {
 const built=this._getOrBuildTerrainChunk(m.cx,m.cy,true,dynamicCap);
-if (built) ctx.drawImage(built,m.drawX,m.drawY,chunkPx,chunkPx);
+if (built) ctx.drawImage(built,m.drawX,m.drawY,chunkPx + 0.6,chunkPx + 0.6);
 } else {
 // Instant biome base fill for 1–3 frames until progressive baker finishes this chunk
 ctx.fillStyle=th.cPrimary||"#102118";

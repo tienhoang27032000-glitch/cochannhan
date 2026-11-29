@@ -42,34 +42,65 @@ const resolved=this._resolveSpec(guOrId);
 const rank=overrideRank!==null?overrideRank :resolved.rank;
 const sp=resolved.spec;
 const bodyMarkup=_buildShapeMarkup(sp);
-const detailMarkup=_buildDetailOverlay(sp.detail,sp.glow,sp.accent);
-const rankFrame=_buildRankFrame(rank);
+const detailMarkup=_buildDetailOverlay(sp.detail,sp.glow,sp.accent,sp.c1,sp.c2);
+const rankFrame=_buildRankFrame(rank,sp.c2,sp.accent);
 
-return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">
 <defs>
+  <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="1.35" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <radialGradient id="bgDisc" cx="50%" cy="42%" r="54%">
+    <stop offset="0%" stop-color="${sp.c2}" stop-opacity="0.28"/>
+    <stop offset="55%" stop-color="${sp.c3}" stop-opacity="0.52"/>
+    <stop offset="100%" stop-color="#06090f" stop-opacity="0.88"/>
+  </radialGradient>
   <radialGradient id="aura" cx="50%" cy="50%" r="50%">
-    <stop offset="0%" stop-color="${sp.c2}" stop-opacity="0.45"/>
-    <stop offset="65%" stop-color="${sp.c2}" stop-opacity="0.14"/>
+    <stop offset="0%" stop-color="${sp.glow}" stop-opacity="0.55"/>
+    <stop offset="42%" stop-color="${sp.c2}" stop-opacity="0.34"/>
+    <stop offset="78%" stop-color="${sp.c3}" stop-opacity="0.12"/>
     <stop offset="100%" stop-color="${sp.c3}" stop-opacity="0"/>
   </radialGradient>
-  <linearGradient id="body" x1="15%" y1="10%" x2="85%" y2="90%">
-    <stop offset="0%" stop-color="${sp.c1}"/>
-    <stop offset="52%" stop-color="${sp.c2}"/>
+  <linearGradient id="body" x1="12%" y1="8%" x2="88%" y2="92%">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+    <stop offset="18%" stop-color="${sp.c1}"/>
+    <stop offset="58%" stop-color="${sp.c2}"/>
     <stop offset="100%" stop-color="${sp.c3}"/>
   </linearGradient>
-  <linearGradient id="wing" x1="0%" y1="0%" x2="100%" y2="100%">
-    <stop offset="0%" stop-color="${sp.c1}" stop-opacity="0.92"/>
-    <stop offset="60%" stop-color="${sp.c2}" stop-opacity="0.78"/>
-    <stop offset="100%" stop-color="${sp.c3}" stop-opacity="0.88"/>
+  <linearGradient id="bodyDark" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="${sp.c2}"/>
+    <stop offset="65%" stop-color="${sp.c3}"/>
+    <stop offset="100%" stop-color="#070a10"/>
   </linearGradient>
-  <radialGradient id="core" cx="38%" cy="35%" r="60%">
+  <linearGradient id="shellSpec" x1="0%" y1="0%" x2="0%" y2="100%">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+    <stop offset="45%" stop-color="${sp.glow}" stop-opacity="0.22"/>
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="wing" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="${sp.glow}" stop-opacity="0.88"/>
+    <stop offset="35%" stop-color="${sp.c1}" stop-opacity="0.84"/>
+    <stop offset="75%" stop-color="${sp.c2}" stop-opacity="0.68"/>
+    <stop offset="100%" stop-color="${sp.c3}" stop-opacity="0.86"/>
+  </linearGradient>
+  <radialGradient id="core" cx="35%" cy="30%" r="65%">
     <stop offset="0%" stop-color="#ffffff"/>
-    <stop offset="45%" stop-color="${sp.glow}"/>
-    <stop offset="100%" stop-color="${sp.c2}"/>
+    <stop offset="35%" stop-color="${sp.glow}"/>
+    <stop offset="75%" stop-color="${sp.c1}"/>
+    <stop offset="100%" stop-color="${sp.c3}"/>
   </radialGradient>
+  <linearGradient id="metalGold" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#fff8cc"/>
+    <stop offset="45%" stop-color="#ffd700"/>
+    <stop offset="100%" stop-color="#9e6d0b"/>
+  </linearGradient>
 </defs>
+<circle cx="32" cy="32" r="29" fill="url(#bgDisc)"/>
+<circle cx="32" cy="32" r="25" fill="none" stroke="${sp.c1}" stroke-width="0.45" opacity="0.22"/>
+<path d="M32 7 L32 57 M7 32 L57 32" stroke="${sp.c1}" stroke-width="0.35" opacity="0.12"/>
 ${rankFrame}
-${bodyMarkup}
+<g transform="translate(0,0.5)">${bodyMarkup}</g>
 ${detailMarkup}
 </svg>`;
 }
@@ -77,7 +108,7 @@ ${detailMarkup}
 getDataUri(guOrId,overrideRank=null) {
 const resolved=this._resolveSpec(guOrId);
 const rank=overrideRank!==null?overrideRank :resolved.rank;
-const tier=rank>=9?9 :(rank>=8?8 :(rank>=7?7 :(rank>=6?6 :1)));
+const tier=Math.max(1,Math.min(9,Math.floor(Number(rank)||1)));
 const key=`${resolved.id}_${tier}`;
 const cached=this._uriCache.get(key);
 if (cached) return cached;

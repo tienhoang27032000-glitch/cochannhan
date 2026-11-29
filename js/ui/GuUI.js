@@ -118,12 +118,34 @@ wildRefineBoxHtml=`
 let upgradeBoxHtml="";
 if (gu.isRefined) {
 if (upReq.canUpgrade) {
-const immStoneText=upReq.immortalStoneCost>0?` + 🌟 ${upReq.immortalStoneCost} Tiên Thạch` :"";
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+const costParts=[];
+const hasStones=this.player.primevalStones>=upReq.stoneCost;
+costParts.push(`<span style="color:${hasStones?"#ffd700" :"#ff7b7b"};">💎 ${upReq.stoneCost.toLocaleString("vi-VN")} Nguyên Thạch</span>`);
+if (upReq.immortalStoneCost>0) {
+const hasImm=(this.player.immortalStones||0)>=upReq.immortalStoneCost;
+costParts.push(`<span style="color:${hasImm?"#7ef7f0" :"#ff7b7b"};">🌟 ${upReq.immortalStoneCost} Tiên Thạch</span>`);
+}
+if (upReq.foodCount>0) {
+const fOwned=this.player.getItemCount(upReq.foodItemId);
+costParts.push(`<span style="color:${fOwned>=upReq.foodCount?"#7ef7c4" :"#ff7b7b"};">${upReq.foodCount}x ${foodMeta.name} (${fOwned}/${upReq.foodCount})</span>`);
+}
+if (upReq.catalystItemId&&upReq.catalystCount>0) {
+const cMeta=itemDb[upReq.catalystItemId]||{icon:"🔮",name:upReq.catalystItemId};
+const cOwned=this.player.getItemCount(upReq.catalystItemId);
+costParts.push(`<span style="color:${cOwned>=upReq.catalystCount?"#e0aaff" :"#ff7b7b"};">${upReq.catalystCount}x ${cMeta.icon||""} ${cMeta.name} (${cOwned}/${upReq.catalystCount})</span>`);
+}
+if (upReq.mentalCost>0) {
+const hasMent=this.player.mental>=upReq.mentalCost;
+costParts.push(`<span style="color:${hasMent?"#85e3ff" :"#ff7b7b"};">🧠 ${upReq.mentalCost} Tinh Thần</span>`);
+}
+const rankOk=this.aperture&&(this.aperture.rank>=upReq.reqCultivationRank&&(!upReq.requiresImmortal||this.aperture.isImmortal));
+const hungerOk=(gu.hunger||0)>=(upReq.minHunger||80);
 upgradeBoxHtml=`
-<div class="recipe-preview-box mt-10" style="margin-bottom:4px;">
+<div class="recipe-preview-box mt-10" style="margin-bottom:4px;border-color:${rankOk?"#d4af37" :"#b84a4a"};">
 <p><strong class="highlight-gold">⬆️ Thăng Cấp Lên 【${gu.name} ${upReq.nextRankName}】:</strong></p>
-<p>Chi phí: <strong>💎 ${upReq.stoneCost} Nguyên Thạch${immStoneText} + 1x ${foodMeta.name}</strong></p>
-<p>Tỷ lệ thành công: <strong style="color:#5cc995">${Math.round(upReq.successChance*100)}%</strong> (Yêu cầu tu vi: ${G.getRankName(upReq.reqCultivationRank)})</p>
+<p style="font-size:12px;line-height:1.45;">Chi phí: <strong>${costParts.join(" + ")}</strong></p>
+<p style="font-size:12px;">Tỷ lệ thành công: <strong style="color:#5cc995">${Math.round(upReq.successChance*100)}%</strong> (Trần ${Math.round((upReq.maxChance||0.88)*100)}%) • Tu vi: <strong style="color:${rankOk?"#7ef7c4" :"#ff7b7b"};">${G.getRankName(upReq.reqCultivationRank)}${upReq.requiresImmortal?" (Cổ Tiên)" :""}</strong> • Độ no: <strong style="color:${hungerOk?"#7ef7c4" :"#ff7b7b"};">${Math.round(gu.hunger||0)}%/${upReq.minHunger||80}%</strong></p>
 <button id="btn-upgrade-gu-rank" class="btn-primary mt-5" style="width:100%;">
                                 🔥 Thăng Lên ${upReq.nextRankName} Ngay
 </button>
@@ -172,6 +194,17 @@ ${!gu.isRefined?`<span class="badge" style="border-color:#e05252;color:#ff9c9c;"
 <div class="info-row"><span>Tiêu hao / Hồi chiêu:</span> <strong>${gu.rank>=6?gu.essenceCost + " viên Tiên Nguyên" :gu.essenceCost + "% Chân Nguyên"} | ${gu.cooldown}s</strong></div>
 <div class="info-row"><span>Uy lực (${G.getRankName(gu.rank)}):</span> <strong>${gu.power} (Thực chiến Đạo Ngân: <span class="highlight-gold">${effectivePower}</span>)</strong></div>
 <div class="info-row"><span>Đặc tính ghép Sát Chiêu:</span> <strong style="color:#5cc995">${traitDesc}</strong></div>
+${(()=>{
+const TF=global.VanCoGuTraitFusion;
+const trList=Array.isArray(gu.inheritedTraits)?gu.inheritedTraits :[];
+if (!TF||trList.length===0) return "";
+const chips=trList.map(tr=>{
+const base=TF.getTraitById(tr.id);
+const col=base?base.color :"#ffd700";
+return `<span class="badge" style="border-color:${col};color:${col};" title="${escapeHtml(TF.formatTraitDesc(tr))}">${escapeHtml(TF.formatTraitBadge(tr))}</span>`;
+}).join(" ");
+return `<div class="info-row" style="flex-wrap:wrap;gap:4px;"><span>🐉 Đặc Tính Thôn Phệ (${trList.length}/2):</span> <span>${chips}</span></div>`;
+})()}
 </div>
 
                 ${wildRefineBoxHtml}
@@ -275,9 +308,102 @@ this.renderGuStorageTab();
 });
 });
 }
+function _openGuEncyclopediaModal() {
+const db=(global.GuSystem&&global.GuSystem.GU_DATABASE)||{};
+const allGus=Object.values(db).filter(Boolean);
+const ownedIds=new Set((this.guSystem&&Array.isArray(this.guSystem.ownedGuList))?this.guSystem.ownedGuList.map(g=>g.id) :[]);
+
+let modal=document.getElementById("gu-encyclopedia-modal");
+if (!modal) {
+modal=document.createElement("div");
+modal.id="gu-encyclopedia-modal";
+modal.className="modal-backdrop hidden";
+modal.style.position="fixed";
+modal.style.zIndex="295";
+modal.innerHTML=`
+<div class="modal-window" style="max-width:960px;width:96vw;max-height:90dvh;display:flex;flex-direction:column;border-color:#ffd700;">
+<div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+<div>
+<h2 id="gu-enc-title" style="margin:0;color:#ffd700;font-size:17px;">📖 Cổ Trùng Đại Toàn Đồ Giám</h2>
+<span class="sub-text" style="color:#7ef7c4;">Toàn bộ 212 Cổ Trùng Phàm Đạo, Linh Cổ &amp; Tiên Cổ được vẽ mới hoàn toàn bằng Vector Ngọc Bích HD!</span>
+</div>
+<button id="gu-enc-close" class="btn-mini btn-danger">✕ Đóng</button>
+</div>
+<div style="padding:8px 14px;border-bottom:1px solid #3a3124;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+<input id="gu-enc-search" type="text" placeholder="🔍 Tìm tên Cổ Trùng hoặc Lưu Phái..." style="flex:1;min-width:180px;">
+<select id="gu-enc-cat" style="width:auto;">
+<option value="all">Tất Cả Phân Loại (212)</option>
+<option value="mortal_only">Phàm Cổ (1–5 Chuyển)</option>
+<option value="ascendable">Linh Cổ (1–9 Chuyển)</option>
+<option value="immortal_only">Tiên Cổ (6–9 Chuyển)</option>
+<option value="owned">Chỉ Cổ Đang Sở Hữu</option>
+</select>
+<select id="gu-enc-path" style="width:auto;"></select>
+</div>
+<div id="gu-enc-grid" style="overflow-y:auto;padding:12px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px;"></div>
+</div>`;
+document.body.appendChild(modal);
+modal.querySelector("#gu-enc-close").addEventListener("click",()=>modal.classList.add("hidden"));
+modal.addEventListener("click",(e)=>{if (e.target===modal) modal.classList.add("hidden");});
+}
+
+const pSel=modal.querySelector("#gu-enc-path");
+const paths=[...new Set(allGus.map(g=>g.path).filter(Boolean))].sort();
+pSel.innerHTML=`<option value="all">Tất Cả 22 Lưu Phái</option>` + paths.map(p=>`<option value="${global.UIManager.escapeHtml(p)}">${global.UIManager.escapeHtml(p)}</option>`).join("");
+
+const renderGrid=()=>{
+const q=(modal.querySelector("#gu-enc-search").value||"").trim().toLowerCase();
+const cat=modal.querySelector("#gu-enc-cat").value||"all";
+const pFilter=pSel.value||"all";
+const filtered=allGus.filter(g=>{
+if (cat==="owned"&& !ownedIds.has(g.id)) return false;
+if (cat!=="all"&&cat!=="owned"&&g.realmCategory!==cat) return false;
+if (pFilter!=="all"&&g.path!==pFilter) return false;
+if (q&& !(g.name||"").toLowerCase().includes(q)&& !(g.path||"").toLowerCase().includes(q)) return false;
+return true;
+}).sort((a,b)=>(a.defaultRank - b.defaultRank)||(a.path||"").localeCompare(b.path||""));
+
+modal.querySelector("#gu-enc-title").textContent=`📖 Cổ Trùng Đại Toàn Đồ Giám (${ownedIds.size} / ${allGus.length} Đã Sở Hữu • Hiển Thị: ${filtered.length})`;
+const grid=modal.querySelector("#gu-enc-grid");
+grid.innerHTML=filtered.map(g=>{
+const has=ownedIds.has(g.id);
+const artHtml=global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(g,64,"gu-enc-art",g.defaultRank) :g.icon;
+const catLbl=g.realmCategory==="immortal_only"?"Tiên Cổ 6–9C" :(g.realmCategory==="ascendable"?"Linh Cổ 1–9C" :"Phàm Cổ 1–5C");
+const catCol=g.realmCategory==="immortal_only"?"#ffd700" :(g.realmCategory==="ascendable"?"#7ef7c4" :"#a8c4d9");
+return `
+<div class="list-card" style="border-color:${has?"#ffd700" :catCol};flex-direction:row;align-items:center;gap:10px;padding:8px 10px;">
+<div style="flex-shrink:0;">${artHtml}</div>
+<div style="flex:1;min-width:0;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+<strong style="color:${catCol};font-size:12.5px;">${global.UIManager.escapeHtml(g.name)}</strong>
+${has?`<span class="badge" style="border-color:#5cc995;color:#7ef7c4;font-size:9px;">✓ Có</span>` :""}
+</div>
+<div style="font-size:10.5px;color:#ffd700;margin-top:1px;">${global.UIManager.escapeHtml(g.path)} • ${catLbl}</div>
+<div class="sub-text" style="font-size:10.5px;margin-top:2px;line-height:1.3;">${global.UIManager.escapeHtml(g.description||"")}</div>
+</div>
+</div>`;
+}).join("");
+};
+
+modal.querySelector("#gu-enc-search").oninput=renderGrid;
+modal.querySelector("#gu-enc-cat").onchange=renderGrid;
+pSel.onchange=renderGrid;
+renderGrid();
+modal.classList.remove("hidden");
+}
+
 class GuUI {
 constructor(uiManager) {this.ui=uiManager||null;}
-render() {if (this.ui) _renderGuStorage.call(this.ui);}
+render() {
+if (this.ui) {
+_renderGuStorage.call(this.ui);
+const bEnc=document.getElementById("btn-gu-encyclopedia");
+if (bEnc&& !bEnc._encBound) {
+bEnc._encBound=true;
+bEnc.addEventListener("click",()=>_openGuEncyclopediaModal.call(this.ui));
+}
+}
+}
 }
 global.GuUI=GuUI;
 })(window);

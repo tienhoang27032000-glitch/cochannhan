@@ -15,6 +15,12 @@ const d=this.dom;
 const pl=this.player;
 const ap=this.aperture;
 d.battlePlayerName.textContent=pl.name;
+const btBadge=document.getElementById("battle-title-badge");
+if (btBadge&&typeof pl.getEquippedTitle==="function") {
+const eqT=pl.getEquippedTitle();
+btBadge.textContent=eqT.name;
+btBadge.style.color=eqT.color||"#ffd700";
+}
 d.battleRealmBadge.textContent=ap.getRealmDisplayName();
 const hpPct=Math.max(0,Math.min(100,(pl.hp / pl.maxHp)*100));
 d.battleHpText.textContent=`${Math.ceil(pl.hp)} / ${pl.maxHp}`;
@@ -103,8 +109,10 @@ strongObj.textContent=isVenBattle
 ?`👑 ĐỘC CHIẾN SONG TÔN (Còn ${st.bossesRemaining}/${st.bossTotalCount}): ${bossStatusStr}`
 :`⚔️ THỦ LĨNH XUẤT TRẬN (Còn ${st.bossesRemaining}/${st.bossTotalCount}): ${bossStatusStr}`;
 } else {
+const bEntity=(this.enemies&&Array.isArray(this.enemies.beasts))?this.enemies.beasts.find(b=>b.isStageBoss&& !b.isDead) :null;
+const bPath=(bEntity&&global.VanCoDaoMatrix)?global.VanCoDaoMatrix.resolveTargetDaoPath(bEntity) :"";
 strongObj.style.color="#ff6b6b";
-strongObj.textContent=`⚠️ THỦ LĨNH XUẤT HIỆN: Hãy trảm sát 【${st.bossName}】!`;
+strongObj.textContent=`⚠️ THỦ LĨNH: 【${st.bossName}】${bPath?` [${bPath}]` :""}!`;
 }
 d.battleStageObjective.appendChild(strongObj);
 d.battleStageProgressFill.style.width="100%";
@@ -396,10 +404,15 @@ mRow.innerHTML=`
 </div>
 </div>
 <button id="btn-battle-overdrive" class="btn-mini" style="padding:2px 7px;font-size:10.5px;">🔥 Chiến Ý 0%</button>
+<button id="btn-battle-autobattle" class="btn-mini" style="padding:2px 7px;font-size:10.5px;" title="Bật/Tắt Tự Đánh Chiến Thuật (Phím H)">🤖 Tự Đánh: TẮT [H]</button>
                 `;
 buffsHost.parentElement.insertBefore(mRow,buffsHost);
 mRow.querySelector("#btn-battle-overdrive").addEventListener("click",()=>{
 combat.activateBattleOverdrive();
+});
+const abBtn=mRow.querySelector("#btn-battle-autobattle");
+if (abBtn) abBtn.addEventListener("click",()=>{
+if (ui&&ui.game&&ui.game.autoBattle) ui.game.autoBattle.toggle();
 });
 }
 const fill=mRow.querySelector("#battle-momentum-fill");
@@ -419,6 +432,7 @@ btn.textContent=`🔥 Chiến Ý ${pct}%`;
 btn.classList.remove("momentum-btn-ready");
 }
 }
+if (ui&&ui.game&&ui.game.autoBattle) ui.game.autoBattle._syncButtons();
 }
 openTacticalBlessingModal(triggerTitle="Cơ Duyên Giữa Trận") {
 const ui=this.ui;

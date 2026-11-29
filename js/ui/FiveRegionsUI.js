@@ -24,8 +24,9 @@ return `
 <button class="btn-info-q fr-btn-info" data-rid="${rid}" title="Xem giới thiệu địa hình, sinh cảnh & thành thị ${_esc(rc.name)}">?</button>
 </div>
 <div class="compact-stage-tags">
-<span class="badge" style="border-color:${rc.accent};color:${rc.accent};">∞ Render Vô Hạn Mọi Phía</span>
-<span class="badge" style="border-color:#ffd700;color:#ffd700;">🏘️ Đã khám phá: ${foundCnt}</span>
+<span class="badge" style="border-color:${rc.accent};color:${rc.accent};">∞ Vô Hạn Mọi Phía</span>
+<span class="badge" style="border-color:#ffd700;color:#ffd700;">🏘️ Làng/Thành: ${foundCnt}</span>
+${sys.getNotoriety(rid)>0?`<span class="badge" style="border-color:#ff5252;color:#ff8a8a;">⚠️ Truy Nã: ${sys.getNotoriety(rid)}</span>` :""}
 </div>
 </div>
 <div class="compact-stage-meta">
@@ -46,7 +47,10 @@ host.innerHTML=`
 <div>
 <strong style="color:#ffd700;font-size:15.5px;">🌍 BẢN ĐỒ MỞ RỘNG VÔ HẠN NGŨ VỰC (5 ĐẠI VỰC KHÔNG LẶP ĐỊA HÌNH)</strong>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-<span class="badge" style="border-color:#7ef7c4;color:#7ef7c4;">🏘️ Tổng Làng / Thành Đã Khám Phá: ${sys.totalSettlementsFound}</span>
+<span class="badge" style="border-color:#7ef7c4;color:#7ef7c4;">🏘️ Làng/Thành: ${sys.totalSettlementsFound}</span>
+<span class="badge" style="border-color:#c278ff;color:#e0aaff;">☄️ Dị Tượng: ${sys.totalAnomaliesClaimed||0}</span>
+<span class="badge" style="border-color:#ff9f43;color:#ffd8a8;">⚔️ Đấu Pháp: ${sys.brawlsWon||0}</span>
+<span class="badge" style="border-color:#ffd700;color:#ffd700;">🏛️ Đấu Giá Thắng: ${sys.auctionsWon||0}</span>
 <span class="badge" style="border-color:#4ce6ff;color:#4ce6ff;">🧭 [F] Đổi tốc độ bay x1/x4/x14 • [E] Vào Quán Trọ &amp; Chợ Làng</span>
 </div>
 </div>

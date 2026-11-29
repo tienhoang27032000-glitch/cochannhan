@@ -40,6 +40,7 @@ return `
 </div>
 <div style="font-size:26px;line-height:1.1;">${tpl.icon}</div>
 <strong style="color:${tpl.color};font-size:12.5px;">${_esc(tpl.name)}</strong>
+<span class="badge" style="font-size:9.5px;border-color:${tpl.color};color:${tpl.color};">${_esc(tpl.roleLabel||"⚔️ Công Kích")}</span>
 <div class="sub-text" style="font-size:10.5px;">🛡️ ${stats.maxShield.toLocaleString("vi-VN")} • ⚔️ ${stats.turretDmg.toLocaleString("vi-VN")}x${tpl.turretShots}</div>
 </div>`;
 }).join("");
@@ -53,6 +54,17 @@ const slotsPanel=`
 </div>
 </div>
 <div class="gh-slots-row">${slotsHtml}</div>
+${(()=>{
+const rInfo=typeof sys.getResonanceInfo==="function"?sys.getResonanceInfo() :null;
+if (!rInfo) return "";
+return `<div class="sim-box mt-10" style="border-color:${rInfo.color};background:rgba(12,18,28,0.88);padding:8px 10px;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+<strong style="color:${rInfo.color};font-size:13px;">${_esc(rInfo.name)}</strong>
+<span class="badge" style="border-color:${rInfo.color};color:${rInfo.color};">${rInfo.active?"✅ Đang Kích Hoạt (Phím [Y])" :"🔒 Cần 2–3 Tòa"}</span>
+</div>
+<div class="sub-text" style="font-size:11.5px;margin-top:3px;">${_esc(rInfo.desc)}</div>
+</div>`;
+})()}
 </div>`;
 
 const cardsHtml=D.GU_HOUSES.map(h=>{
@@ -94,7 +106,7 @@ return `
 <div>
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
 <strong style="font-size:15px;color:${h.color};">${h.icon} ${_esc(h.name)} ${owned?`<span style="color:#ffd700;">(Lv.${lv})</span>` :""}</strong>
-<span class="badge" style="border-color:${h.color};color:${h.color};">${_esc(h.tierLabel)}</span>
+<div style="display:flex;gap:4px;flex-wrap:wrap;"><span class="badge" style="border-color:${h.color};color:${h.color};">${_esc(h.roleLabel||"⚔️ Công Kích")}</span><span class="badge" style="border-color:${h.color};color:${h.color};">${_esc(h.tierLabel)}</span></div>
 </div>
 <p class="sub-text mt-5">${_esc(h.desc)}</p>
 <div class="info-list mt-5">
@@ -164,7 +176,9 @@ const kBoard=st?st.getKeyLabel("guHouseBoard") :"N";
 const kUlt=st?st.getKeyLabel("guHouseUlt") :"U";
 
 // Build signature across all 3 slots
-const sigParts=[sys.isBoarded?1 :0,sys.activeSlotIdx,kBoard,kUlt];
+const resCdNow=Number(sys.resonanceCooldown||0);
+const resInfoNow=typeof sys.getResonanceInfo==="function"?sys.getResonanceInfo() :{active:false};
+const sigParts=[sys.isBoarded?1 :0,sys.activeSlotIdx,kBoard,kUlt,resInfoNow.active?1 :0,resCdNow.toFixed(1)];
 for (let i=0;i<3;i++) {
 const c=sys.getSlotConfig(i);
 if (!c) {sigParts.push("_");continue;}
@@ -201,7 +215,14 @@ const ultBtnHtml=`<div class="skill-slot gh-quick-ult ${sys.isBoarded&&ultCd<=0?
 <span class="slot-cost">${ultCd>0?`${ultCd.toFixed(1)}s` :"Đại Chiêu"}</span>
 </div>`;
 
-hotbarGrid.innerHTML=slotsHtml + ultBtnHtml;
+const resBtnHtml=resInfoNow.active
+?`<div class="skill-slot gh-quick-ult ${sys.isBoarded&&resCdNow<=0?"ready" :""}" id="gh-quick-res-slot" style="border-color:${resInfoNow.color};" title="${_esc(resInfoNow.name)} (Phím Y)">
+<span class="slot-key">Y</span>
+<div class="slot-icon" style="font-size:18px;">🌟</div>
+<span class="slot-cost" style="color:${resInfoNow.color};">${resCdNow>0?`${resCdNow.toFixed(1)}s` :"Cộng Hưởng"}</span>
+</div>`
+:"";
+hotbarGrid.innerHTML=slotsHtml + ultBtnHtml + resBtnHtml;
 hotbarGrid.querySelectorAll("[data-ghs]").forEach(el=>{
 el.addEventListener("click",(e)=>{
 e.stopPropagation();
@@ -212,6 +233,8 @@ else if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");
 });
 const uEl=hotbarGrid.querySelector("#gh-quick-ult-slot");
 if (uEl) uEl.addEventListener("click",(e)=>{e.stopPropagation();sys.triggerUltimate();});
+const rEl=hotbarGrid.querySelector("#gh-quick-res-slot");
+if (rEl) rEl.addEventListener("click",(e)=>{e.stopPropagation();sys.triggerHouseResonance();});
 }
 
 // 2. Keep legacy #battle-gu-house-bar hidden on desktop/mobile (replaced by the clean dedicated 3-slot bar!)

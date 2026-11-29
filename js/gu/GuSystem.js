@@ -133,6 +133,7 @@ gu.radius=stats.radius;
 gu.tradeValue=stats.tradeValue;
 gu.killerTrait=tpl.killerTrait||gu.killerTrait;
 gu.description=tpl.description;
+if (!Array.isArray(gu.inheritedTraits)) gu.inheritedTraits=[];
 return gu;
 }
 initializeStartingGu(vitalGuTemplateId,originType="righteous_clan") {
@@ -224,7 +225,8 @@ isRefined:isRefined,
 refinementProgress:isRefined?100 :(options.refinementProgress||15),
 isVital:Boolean(options.isVital),
 hunger:options.hunger!==undefined?options.hunger :100,
-equippedSlot:null
+equippedSlot:null,
+inheritedTraits:Array.isArray(options.inheritedTraits)?options.inheritedTraits.map(t=>({...t})) :[]
 };
 this.ownedGuList.push(guInstance);
 this._recalculateSavedKillerMoves();
@@ -601,6 +603,8 @@ move.essenceCost=built.finalEssenceCost;
 move.cooldown=built.cooldown;
 move.combatProfile=built.combatProfile;
 move.typeLabel=`${built.moveRank>=6?"Tiên Đạo" :"Phàm Đạo"} Sát Chiêu (${GuSystem.getRankName(built.moveRank)} - ${coreGu.path})`;
+if (!Number.isFinite(Number(move.masteryExp))) move.masteryExp=0;
+if (!Number.isFinite(Number(move.castCount))) move.castCount=0;
 }
 }
 previewKillerMoveDeduction(coreId,sub1Id,sub2Id,player) {
@@ -644,6 +648,8 @@ valid:true,
 isPreset:false,
 customData:{
 id:`km_custom_${coreGu.id}_${subGus.map(s=>s.id).join("_")}`,
+masteryExp:0,
+castCount:0,
 name:moveName,
 icon:isImmortalMove?"🌟" :coreGu.icon,
 moveRank:built.moveRank,
@@ -712,6 +718,18 @@ success:true,
 move:moveObj,
 message:`⚡ Thôi diễn thành công 【${moveObj.name} (${GuSystem.getRankName(moveObj.moveRank)})】 (Uy lực gốc: ${moveObj.power})!`
 };
+}
+addKillerMoveMasteryExp(moveId,gain=12,countCast=false) {
+const move=this.savedKillerMoves.find(m=>m&&m.id===moveId);
+if (!move) return null;
+const M=global.VanCoDaoMatrix;
+const prevExp=Math.max(0,Math.floor(Number(move.masteryExp)||0));
+const prevInfo=M?M.getKillerMoveMasteryInfo(prevExp) :null;
+move.masteryExp=prevExp + Math.max(1,Math.round(Number(gain)||0));
+if (countCast) move.castCount=(Math.floor(Number(move.castCount)||0)) + 1;
+const nextInfo=M?M.getKillerMoveMasteryInfo(move.masteryExp) :null;
+const tierUp=Boolean(prevInfo&&nextInfo&&nextInfo.tier>prevInfo.tier);
+return {move,prevInfo,nextInfo,tierUp};
 }
 getSavedKillerMoves() {
 this._recalculateSavedKillerMoves();

@@ -55,9 +55,9 @@ ctx.beginPath();ctx.moveTo(-span - 22,-6);ctx.quadraticCurveTo(0,-38,span + 22,-
 ctx.restore();
 }
 
-function renderSettlementGround(ctx,st,t) {
+function renderSettlementGround(ctx,st,t,ox=0,oy=0) {
 const pal=ARCH_PALETTES[st.archStyle]||ARCH_PALETTES.southern_mountain;
-const cx=st.x;const cy=st.y;const R=st.radius;
+const cx=st.x - ox;const cy=st.y - oy;const R=st.radius;
 
 ctx.save();
 ctx.translate(cx,cy);
@@ -170,13 +170,13 @@ ctx.fillStyle=pal.lantern;ctx.beginPath();ctx.arc(gx - 32,gy - 10,5,0,Math.PI*2)
 ctx.restore();
 }
 
-function renderBuilding25D(ctx,b,archStyle,t) {
+function renderBuilding25D(ctx,b,archStyle,t,ox=0,oy=0) {
 const pal=ARCH_PALETTES[archStyle]||ARCH_PALETTES.southern_mountain;
 const w=b.w||92;const h=b.h||70;
 const hw=w*0.5;const hh=h*0.5;
 
 ctx.save();
-ctx.translate(b.x,b.y);
+ctx.translate(b.x - ox,b.y - oy);
 
 // Grounded contact shadow
 ctx.fillStyle="rgba(0,0,0,0.40)";
@@ -296,10 +296,10 @@ ctx.fillText(signMap[b.kind],0,isGrand? -hh*1.74 : -hh*1.32);
 ctx.restore();
 }
 
-function renderCenterLandmark(ctx,st,t) {
+function renderCenterLandmark(ctx,st,t,ox=0,oy=0) {
 const pal=ARCH_PALETTES[st.archStyle]||ARCH_PALETTES.southern_mountain;
 ctx.save();
-ctx.translate(st.x,st.y);
+ctx.translate(st.x - ox,st.y - oy);
 
 if (st.isTown) {
 // GRAND 3-TIER IMPERIAL PAGODA / DESERT CITADEL TOWER AT TOWN PLAZA!

@@ -29,12 +29,17 @@ const sub=this.currentRefinementSubtab||"furnace";
 if (d.refinePanelFurnace) d.refinePanelFurnace.classList.toggle("hidden",sub!=="furnace");
 if (d.refinePanelSynthesis) d.refinePanelSynthesis.classList.toggle("hidden",sub!=="synthesis");
 if (d.refinePanelSalvage) d.refinePanelSalvage.classList.toggle("hidden",sub!=="salvage");
+if (d.refinePanelFusion) d.refinePanelFusion.classList.toggle("hidden",sub!=="fusion");
 if (sub==="synthesis") {
 this._renderMaterialSynthesisPanel();
 return;
 }
 if (sub==="salvage") {
 this._renderSalvageAndWildPanel();
+return;
+}
+if (sub==="fusion") {
+this._renderTraitFusionPanel();
 return;
 }
 const slotEls=[d.refineSlot1,d.refineSlot2,d.refineSlot3];
@@ -320,6 +325,105 @@ this.updateHubTopbar();
 }
 }
 },
+_renderTraitFusionPanel() {
+const host=this.dom&&this.dom.refinePanelFusion;
+const TF=global.VanCoGuTraitFusion;
+const G=global.GuSystem;
+if (!host|| !TF|| !this.guSystem|| !this.player) return;
+
+const refined=this.guSystem.ownedGuList.filter(g=>g&&g.isRefined).sort((a,b)=>(b.rank - a.rank)||(b.power - a.power));
+const foods=this.guSystem.ownedGuList.filter(g=>g&& !g.isVital&&(g.equippedSlot===null||g.equippedSlot===undefined)).sort((a,b)=>(a.rank - b.rank)||(a.power - b.power));
+
+if (!this._fusionHostId|| !refined.some(g=>g.instanceId===this._fusionHostId)) {
+this._fusionHostId=refined[0]?refined[0].instanceId :"";
+}
+if (!this._fusionFoodId||this._fusionFoodId===this._fusionHostId|| !foods.some(g=>g.instanceId===this._fusionFoodId)) {
+const alt=foods.find(g=>g.instanceId!==this._fusionHostId);
+this._fusionFoodId=alt?alt.instanceId :"";
+}
+
+const fmtGu=(g)=>G&&G.formatGuNameWithRank?G.formatGuNameWithRank(g) :`${g.name} (${g.rank}C)`;
+const hostOpts=refined.map(g=>{
+const trCnt=(Array.isArray(g.inheritedTraits)?g.inheritedTraits.length :0);
+return `<option value="${escapeHtml(g.instanceId)}" ${g.instanceId===this._fusionHostId?"selected" :""}>${escapeHtml(g.icon)} ${escapeHtml(fmtGu(g))} — ${escapeHtml(g.path)} [${trCnt}/2 đặc tính]</option>`;
+}).join("");
+
+const foodOpts=foods.filter(g=>g.instanceId!==this._fusionHostId).map(g=>{
+const tr=TF.getTraitForPath(g.path);
+return `<option value="${escapeHtml(g.instanceId)}" ${g.instanceId===this._fusionFoodId?"selected" :""}>${escapeHtml(g.icon)} ${escapeHtml(fmtGu(g))} (${escapeHtml(g.path)}) → ${tr.icon} ${escapeHtml(tr.name)}</option>`;
+}).join("");
+
+const prev=TF.previewPredatoryFusion(this.guSystem,this._fusionHostId,this._fusionFoodId);
+const hostObj=this.guSystem.getGuByInstanceId(this._fusionHostId);
+const existingTraits=(hostObj&&Array.isArray(hostObj.inheritedTraits))?hostObj.inheritedTraits :[];
+const existingHtml=existingTraits.length>0
+?existingTraits.map(tr=>{
+const base=TF.getTraitById(tr.id);
+const col=base?base.color :"#ffd700";
+return `<div style="padding:5px 8px;border:1px solid ${col};border-radius:6px;background:rgba(12,18,28,0.85);font-size:11.5px;"><strong style="color:${col};">${escapeHtml(TF.formatTraitBadge(tr))}</strong><div class="sub-text" style="font-size:10.5px;">${escapeHtml(TF.formatTraitDesc(tr))}</div></div>`;
+}).join("")
+:`<p class="sub-text">Cổ Chủ Lực chưa kế thừa đặc tính phụ nào (0/2).</p>`;
+
+const previewBoxHtml=prev.valid
+?`<div class="recipe-preview-box mt-10" style="border-color:${prev.traitTpl.color};">
+<strong style="color:${prev.traitTpl.color};font-size:13.5px;">${prev.traitTpl.icon} Đặc Tính Sẽ Kế Thừa: ${escapeHtml(prev.traitTpl.name)} ${prev.nextTier>=2?"(Đột Phá Bậc Tinh Hoa x1.35!)" :"(Bậc 1)"}</strong>
+<p class="sub-text mt-5">${escapeHtml(prev.traitTpl.desc)}</p>
+${prev.mode==="replace_oldest"?`<p style="color:#ff9f43;font-size:11.5px;margin-top:4px;">⚠️ Cổ Chủ Lực đã đủ 2 đặc tính — thôn phệ sẽ thay thế đặc tính cũ nhất!</p>` :""}
+${prev.isFoodImmortal?`<p style="color:#ff5252;font-size:11.5px;margin-top:4px;">🚨 CẢNH BÁO: Cổ Thức Ăn là Tiên Cổ (Lục Chuyển+), hãy cân nhắc kỹ trước khi hiến tế!</p>` :""}
+<div style="font-size:12px;color:#ffd700;margin-top:6px;">Chi phí: <strong>💎 ${prev.stoneCost.toLocaleString("vi-VN")} Nguyên Thạch</strong> • <strong>${prev.mentalCost}🧠 Tinh Thần</strong> • Tiêu hao vĩnh viễn <strong>${escapeHtml(fmtGu(prev.food))}</strong></div>
+</div>`
+:`<div class="recipe-preview-box mt-10" style="border-color:#ff9f43;"><p class="sub-text">${escapeHtml(prev.reason||"Hãy chọn đủ Cổ Chủ Lực và Cổ Thức Ăn.")}</p></div>`;
+
+const catalogHtml=Object.values(TF.TRAIT_CATALOG).map(tr=>`
+<div class="list-card" style="border-color:${tr.color};padding:7px 9px;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+<strong style="color:${tr.color};font-size:12.5px;">${tr.icon} ${escapeHtml(tr.name)}</strong>
+<span class="badge" style="font-size:10px;">${escapeHtml(tr.paths.join(" / "))}</span>
+</div>
+<div class="sub-text" style="font-size:11px;margin-top:2px;">${escapeHtml(tr.desc)}</div>
+</div>`).join("");
+
+host.innerHTML=`
+<div class="split-2">
+<div class="card-box" style="border-color:#c278ff;">
+<h3>🐉 Tế Đàn Thôn Phệ Kế Thừa Đặc Tính Cổ</h3>
+<p class="sub-text">Dùng 1 con Cổ Trùng khác làm thức ăn để Cổ Chủ Lực hấp thụ vĩnh viễn <strong>1 dòng Đặc Tính Phụ</strong> theo lưu phái của Cổ bị thôn phệ (tối đa 2 dòng/con; thôn phệ trùng dòng để đột phá lên bậc <strong>Tinh Hoa x1.35</strong>).</p>
+<div class="form-group mt-10">
+<label for="fusion-host-select">1. Chọn Cổ Chủ Lực (Đã luyện hóa):</label>
+<select id="fusion-host-select">${hostOpts||`<option value="">Chưa có Cổ đã luyện hóa</option>`}</select>
+</div>
+<div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px;">${existingHtml}</div>
+<div class="form-group">
+<label for="fusion-food-select">2. Chọn Cổ Thức Ăn (Sẽ bị tiêu hao — trừ Cổ Bản Mệnh &amp; Cổ đang lắp):</label>
+<select id="fusion-food-select">${foodOpts||`<option value="">Không có Cổ dư nào để hiến tế</option>`}</select>
+</div>
+${previewBoxHtml}
+<button id="btn-execute-trait-fusion" class="btn-primary mt-10" style="width:100%;" ${prev.valid?"" :"disabled"}>🐉 Tiến Hành Thôn Phệ Kế Thừa</button>
+</div>
+<div class="card-box">
+<h3>📖 Bảng 12 Đặc Tính Kế Thừa Theo 21 Lưu Phái</h3>
+<div class="scroll-list" style="max-height:470px;display:flex;flex-direction:column;gap:6px;">${catalogHtml}</div>
+</div>
+</div>`;
+
+const selHost=host.querySelector("#fusion-host-select");
+if (selHost) selHost.addEventListener("change",()=>{this._fusionHostId=selHost.value;this._renderTraitFusionPanel();});
+const selFood=host.querySelector("#fusion-food-select");
+if (selFood) selFood.addEventListener("change",()=>{this._fusionFoodId=selFood.value;this._renderTraitFusionPanel();});
+const btnExec=host.querySelector("#btn-execute-trait-fusion");
+if (btnExec) btnExec.addEventListener("click",()=>{
+if (!prev.valid) return;
+if (prev.isFoodImmortal&& !confirm(`Xác nhận hiến tế Tiên Cổ 【${prev.food.name}】 làm thức ăn cho 【${prev.host.name}】?`)) return;
+const res=TF.executePredatoryFusion(this.guSystem,this._fusionHostId,this._fusionFoodId,this.player);
+this.addLog(res.message,res.success?"loot" :"warning");
+if (res.success) {
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+if (this.game) this.game.autoSaveNow("gu_trait_fusion");
+}
+this.updateHubTopbar();
+this._renderTraitFusionPanel();
+});
+},
 renderKillerMovesTab() {
 if (!this.guSystem) return;
 const d=this.dom;
@@ -358,21 +462,36 @@ _setEmptyHint(d.savedKillerList,"Chưa nắm giữ Sát Chiêu nào. Hãy chọn
 d.savedKillerList.innerHTML=savedMoves.map(move=>{
 const mRank=move.moveRank||1;
 const rankName=G.getRankName?G.getRankName(mRank) :`${mRank} Chuyển`;
+const M=global.VanCoDaoMatrix;
+const mInfo=M?M.getKillerMoveMasteryInfo(move.masteryExp||0) :{tier:1,name:"Sơ Nhập",color:"#b8b0a2",dmgMult:1.0,cdMult:1.0,costMult:1.0,progressPct:0,exp:0,nextExp:100,isMax:false,perk:""};
+const cInfo=M?M.getCounterInfoForPath(move.path) :{counters:[]};
 const daoAmp=this.player?this.player.calculateDaoAmplification(move.path,[]) :{multiplier:1.0};
-const realPower=Math.round(move.power*daoAmp.multiplier);
+const realPower=Math.round(move.power*daoAmp.multiplier*mInfo.dmgMult);
+const effCd=Number(((move.cooldown||5.5)*mInfo.cdMult).toFixed(1));
 const compNames=(move.requiredGuIds||[]).map(id=>{
 const inst=this.guSystem._getHighestOwnedGuOrTemplate?this.guSystem._getHighestOwnedGuOrTemplate(id) :null;
 return inst&&G.formatGuNameWithRank?G.formatGuNameWithRank(inst) :id;
 }).join(" + ");
 return `
-<div class="list-card">
-<div class="list-card-header">
-<span>${escapeHtml(move.icon||"⚡")} ${escapeHtml(move.name)}</span>
+<div class="list-card" style="border-color:${mInfo.tier>=3?mInfo.color :"#3a3124"};">
+<div class="list-card-header" style="flex-wrap:wrap;gap:6px;">
+<span>${escapeHtml(move.icon||"⚡")} <strong>${escapeHtml(move.name)}</strong></span>
+<div style="display:flex;gap:5px;flex-wrap:wrap;">
+<span class="badge" style="border-color:${mInfo.color};color:${mInfo.color};">🔥 Thuần Thục: ${escapeHtml(mInfo.name)} (${move.castCount||0} lần)</span>
 <span class="badge">${escapeHtml(rankName)} — ${escapeHtml(move.path)}</span>
 </div>
-<div style="font-size:12px;color:#5cc995;margin-top:2px;">
-                                ⚔️ Uy lực gốc Cổ: <strong>${Number(move.power)||0}</strong> | Khuếch đại Đạo Ngân (x${daoAmp.multiplier}): <strong class="highlight-gold">${realPower}</strong> | Tiêu hao: <strong>${mRank>=6?move.essenceCost + " Tiên Nguyên" :move.essenceCost + "%"}</strong>
 </div>
+<div style="margin:4px 0;">
+<div style="display:flex;justify-content:space-between;font-size:11px;color:${mInfo.color};margin-bottom:2px;">
+<span>${escapeHtml(mInfo.perk)}</span>
+<strong>${mInfo.isMax?"MAX" :`${mInfo.exp}/${mInfo.nextExp}`}</strong>
+</div>
+<div class="progress-track" style="height:5px;"><div class="progress-fill" style="width:${mInfo.progressPct}%;background:${mInfo.color};"></div></div>
+</div>
+<div style="font-size:12px;color:#5cc995;margin-top:2px;">
+                                ⚔️ Uy lực thực chiến: <strong class="highlight-gold">${realPower}</strong> | Hồi chiêu: <strong>${effCd}s</strong> | Tiêu hao: <strong>${mRank>=6?Number((move.essenceCost*mInfo.costMult).toFixed(2)) + " Tiên Nguyên" :Math.max(2,Math.round(move.essenceCost*mInfo.costMult)) + "%"}</strong>
+</div>
+${cInfo.counters.length>0?`<div style="font-size:11px;color:#00e5ff;margin-top:2px;">💥 Khắc chế (+35% Phá Khí): <strong>${escapeHtml(cInfo.counters.join(", "))}</strong></div>` :""}
 <div style="font-size:11.5px;color:#e6dfd5;">
                                 🧩 Cổ thành phần: ${escapeHtml(compNames)}
 </div>
@@ -453,7 +572,9 @@ const rightInfo=isImmortal
 ?`${marks.toLocaleString("vi-VN")}${mainGoalNote} ĐN (x${amp.multiplier} | ${attain})`
 :`0 ĐN (Phàm nhân) | ${attain} (${attainExp}đ)`;
 const pfObj=(global.PlayerManager&&global.PlayerManager.DAO_PATH_PASSIVES&&global.PlayerManager.DAO_PATH_PASSIVES[pathName])||null;
-const pfLabel=pfObj?`<small class="sub-text" style="display:block;font-size:10.5px;color:#8fa69d;">${pfObj.label}</small>` :"";
+const cRule=(global.VanCoDaoMatrix&&global.VanCoDaoMatrix.getCounterInfoForPath)?global.VanCoDaoMatrix.getCounterInfoForPath(pathName) :{counters:[],counteredBy:[]};
+const counterTxt=cRule.counters.length>0?` • 💥 Khắc: ${cRule.counters.join(", ")}` :"";
+const pfLabel=`<small class="sub-text" style="display:block;font-size:10.5px;color:#8fa69d;">${pfObj?pfObj.label :""}${counterTxt}</small>`;
 return `
 <div class="dao-mark-card" style="${isLord?"border-color:#ffd700;background:rgba(55,40,12,0.5);" :(isMain?"border-color:#67b7d1;" :"")}" title="${meta.desc}">
 <div><span>${meta.icon} <strong>${pathName}${tag}</strong></span>${pfLabel}</div>

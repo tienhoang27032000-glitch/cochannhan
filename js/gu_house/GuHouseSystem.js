@@ -24,6 +24,9 @@ this.ultimateCooldown=0;
 this.repairCooldown=0;
 this.hitFlashTimer=0;
 this.ultFlashTimer=0;
+this.wingmanTimer=0;
+this.resonanceCooldown=0;
+this.resonanceFlashTimer=0;
 this.selectedUiSlot=0;
 }
 
@@ -31,7 +34,10 @@ _ensureHouseState(houseId) {
 const tpl=D.getGuHouseById(houseId);
 const rec=this.ownedHouses[houseId];
 if (!tpl|| !rec) return null;
-const stats=D.computeGuHouseStats(tpl,rec.level||1,this.game?this.game.player :null);
+const baseStats=D.computeGuHouseStats(tpl,rec.level||1,this.game?this.game.player :null);
+const rCnt=this.equippedHouseSlots.filter(h=>h&&this.ownedHouses[h]).length;
+const resShieldMult=rCnt>=3?1.24 :(rCnt===2?1.12 :1.0);
+const stats={...baseStats,maxShield:Math.round(baseStats.maxShield*resShieldMult)};
 let st=this.houseStates[houseId];
 if (!st) {
 st={shieldHp:stats.maxShield,maxShieldHp:stats.maxShield,ultimateCooldown:0,repairCooldown:0};
@@ -105,6 +111,145 @@ return {slotIdx:idx,tpl,rec,stats,state};
 getEquippedConfig() {
 this._autoFillSlotsIfEmpty();
 return this.getSlotConfig(this.activeSlotIdx);
+}
+
+getReserveSlotConfigs() {
+const list=[];
+for (let i=0;i<MAX_SLOTS;i++) {
+if (i===this.activeSlotIdx) continue;
+const c=this.getSlotConfig(i);
+if (c) list.push(c);
+}
+return list;
+}
+
+getResonanceInfo() {
+const equipped=[];
+for (let i=0;i<MAX_SLOTS;i++) {
+const c=this.getSlotConfig(i);
+if (c) equipped.push(c);
+}
+const count=equipped.length;
+if (count<2) {
+return {
+active:false,count,tier:0,isTriad:false,
+name:"Chưa Kích Hoạt Cộng Hưởng",
+color:"#8fa0ab",
+shieldMult:1.0,dmgMult:1.0,wingmanInterval:0,
+desc:"Lắp từ 2 tòa Tiên Cổ Ốc trở lên để mở khóa Yểm Trợ Trên Không & Trận Pháp Cộng Hưởng (đủ 3 vai trò Công–Thủ–Phụ Trợ đạt Tam Tài Đại Trận!)."
+};
+}
+const roles=new Set(equipped.map(c=>c.tpl.role||"attack"));
+const isTriad=(count>=3&&roles.has("attack")&&roles.has("defense")&&roles.has("support"));
+if (isTriad) {
+return {
+active:true,count,tier:3,isTriad:true,
+name:"🌟 Tam Tài Vạn Cổ Đại Trận (Công • Thủ • Phụ Trợ)",
+color:"#ffd700",
+shieldMult:1.28,dmgMult:1.22,wingmanInterval:1.75,
+desc:"2 tòa dự bị bay hộ vệ 2 cánh tự bắn yểm trợ mỗi 1.75s • +28% Hộ Thuẫn • +22% Sát thương • Mở khóa 【⚡ Cộng Hưởng [Y]】!"
+};
+}
+if (count>=3) {
+return {
+active:true,count,tier:2,isTriad:false,
+name:"🏛️ Tam Ốc Liên Hoàn Trận (3 Tòa Xuất Chiến)",
+color:"#7ef7f0",
+shieldMult:1.20,dmgMult:1.16,wingmanInterval:2.05,
+desc:"2 tòa dự bị bay hộ vệ 2 cánh tự bắn yểm trợ mỗi 2.05s • +20% Hộ Thuẫn • +16% Sát thương • Mở khóa 【⚡ Cộng Hưởng [Y]】!"
+};
+}
+return {
+active:true,count,tier:1,isTriad:false,
+name:"⚔️ Song Ốc Hộ Pháp Trận (2 Tòa Xuất Chiến)",
+color:"#7ef7c4",
+shieldMult:1.12,dmgMult:1.10,wingmanInterval:2.45,
+desc:"1 tòa dự bị bay hộ vệ trên không tự bắn yểm trợ mỗi 2.45s • +12% Hộ Thuẫn • +10% Sát thương • Mở khóa 【⚡ Cộng Hưởng [Y]】!"
+};
+}
+
+triggerHouseResonance() {
+const g=this.game;
+if (!g|| !g.player|| !this._isInPlayableWorld()) return false;
+if (g.isBattlePaused||g.isPermadead||g.player.hp<=0) return false;
+const res=this.getResonanceInfo();
+if (!res.active) {
+this._spawnWorldNotice("Cần lắp ít nhất 2 tòa Tiên Cổ Ốc để phát động Cộng Hưởng!","#ff9f43");
+return false;
+}
+if (this.resonanceCooldown>0) return false;
+if (!this.isBoarded) {
+if (!this.toggleBoard(false)) return false;
+}
+const activeCfg=this.getEquippedConfig();
+const reserves=this.getReserveSlotConfigs();
+if (!activeCfg||reserves.length===0) return false;
+
+this.resonanceCooldown=res.isTriad?15.0 :18.0;
+this.resonanceFlashTimer=0.95;
+
+const shHeal=Math.round(activeCfg.state.maxShieldHp*(res.isTriad?0.30 :0.22));
+activeCfg.state.shieldHp=Math.min(activeCfg.state.maxShieldHp,activeCfg.state.shieldHp + shHeal);
+this.shieldHp=activeCfg.state.shieldHp;
+g.player.heal(Math.round(g.player.maxHp*(res.isTriad?0.20 :0.12)));
+
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+this._spawnWorldNotice(`⚡ CỘNG HƯỞNG 【${res.name}】! (+${shHeal.toLocaleString("vi-VN")}🛡️)`,res.color);
+
+if ((g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active)||(g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active)) {
+const ex=(g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active)?g.fiveRegions.explorer :g.blessedLand.explorer;
+const totalPow=reserves.reduce((s,c)=>s + c.stats.ultDmg*0.65,activeCfg.stats.ultDmg*0.5);
+ex.aoeRings.push({x:ex.pl.x,y:ex.pl.y,r:28,maxR:280,color:res.color,life:0.7,maxLife:0.7});
+if (typeof ex._damagePropsInRadius==="function") ex._damagePropsInRadius(ex.pl.x,ex.pl.y,280,totalPow,activeCfg.tpl.path);
+else if (typeof ex._damageBlessedPropsInRadius==="function") ex._damageBlessedPropsInRadius(ex.pl.x,ex.pl.y,280,totalPow);
+this._notifyUI();
+return true;
+}
+
+if (g.combat) {
+const px=g.player.x;const py=g.player.y;
+const aimAng=g.player.aimAngle||0;
+g.combat.triggerScreenShake(8,0.32);
+const totalRingDmg=Math.round((activeCfg.stats.ultDmg*0.45 + reserves.reduce((s,c)=>s + c.stats.ultDmg*0.55,0))*res.dmgMult);
+g.combat.spawnAoEEffect({
+owner:"player",
+name:res.name,
+skillRank:Math.max(activeCfg.tpl.rank,...reserves.map(c=>c.tpl.rank)),
+path:activeCfg.tpl.path,
+x:px,y:py,
+radius:250,
+damage:totalRingDmg,
+color:res.color,
+duration:0.55,
+statusEffect:"stun"
+});
+reserves.forEach((rc,idx)=>{
+const side=idx===0? -1 :1;
+const wx=px + side*62;const wy=py - 46;
+const shots=res.isTriad?5 :4;
+for (let k=0;k<shots;k++) {
+const a=aimAng + (k - (shots - 1)*0.5)*0.22;
+g.combat.spawnProjectile({
+owner:"player",
+name:`${rc.tpl.name} Cộng Hưởng`,
+skillRank:rc.tpl.rank,
+path:rc.tpl.path,
+x:wx,y:wy,
+angle:a,
+speed:600,
+maxRange:560,
+radius:20,
+damage:Math.round(rc.stats.turretDmg*2.1*res.dmgMult),
+color:rc.tpl.turretColor||rc.tpl.color,
+pierce:4,
+homing:true
+});
+}
+});
+if (g.ui) g.ui.addLog(`⚡ [Cộng Hưởng Tiên Cổ Ốc] Kích hoạt 【${res.name}】 — ${reserves.length} tòa dự bị đồng loạt oanh kích & hồi +${shHeal.toLocaleString("vi-VN")} Hộ Thuẫn!`,"combat");
+}
+this._notifyUI();
+return true;
 }
 
 checkAssembleRequirements(houseId) {
@@ -515,6 +660,8 @@ const g=this.game;
 if (!g|| !g.player) return;
 if (this.hitFlashTimer>0) this.hitFlashTimer=Math.max(0,this.hitFlashTimer - dt);
 if (this.ultFlashTimer>0) this.ultFlashTimer=Math.max(0,this.ultFlashTimer - dt);
+if (this.resonanceCooldown>0) this.resonanceCooldown=Math.max(0,this.resonanceCooldown - dt);
+if (this.resonanceFlashTimer>0) this.resonanceFlashTimer=Math.max(0,this.resonanceFlashTimer - dt);
 
 // Tick cooldowns & stowed shield regeneration for ALL 3 equipped Gu House slots independently!
 const activeHid=this.isBoarded?this.equippedHouseSlots[this.activeSlotIdx] :null;
@@ -591,6 +738,41 @@ this.shieldHp=state.shieldHp;
 }
 } else {
 this.turretTimer=0.25;
+}
+}
+const resInfo=this.getResonanceInfo();
+if (resInfo.active&&g.enemies&&g.combat) {
+this.wingmanTimer -=dt;
+if (this.wingmanTimer<=0) {
+const reserves=this.getReserveSlotConfigs();
+const wTargets=g.enemies.getHostileTargetsInRadius(g.player.x,g.player.y,520);
+if (wTargets.length>0&&reserves.length>0) {
+this.wingmanTimer=resInfo.wingmanInterval||2.1;
+wTargets.sort((a,b)=>Math.hypot(a.x - g.player.x,a.y - g.player.y) - Math.hypot(b.x - g.player.x,b.y - g.player.y));
+reserves.forEach((rc,idx)=>{
+const tgt=wTargets[idx % wTargets.length];
+const side=idx===0? -1 :1;
+const wx=g.player.x + side*58;const wy=g.player.y - 44;
+const ang=Math.atan2(tgt.y - wy,tgt.x - wx);
+g.combat.spawnProjectile({
+owner:"player",
+name:`${rc.tpl.name} Yểm Trợ`,
+skillRank:rc.tpl.rank,
+path:rc.tpl.path,
+x:wx,y:wy,
+angle:ang,
+speed:580,
+maxRange:560,
+radius:15,
+damage:Math.round(rc.stats.turretDmg*0.85*resInfo.dmgMult),
+color:rc.tpl.turretColor||rc.tpl.color,
+pierce:3,
+homing:true
+});
+});
+} else {
+this.wingmanTimer=0.35;
+}
 }
 }
 }

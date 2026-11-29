@@ -6,6 +6,8 @@ const MAX_EQUIPPED_GU_HOUSES=3;
 const GU_HOUSES=[
 {
 id:"bach_cot_xa",
+role:"attack",
+roleLabel:"⚔️ Công Kích",
 name:"Bạch Cốt Xa",
 tierLabel:"Phàm Cổ Ốc • Nhị Chuyển",
 rank:2,
@@ -35,6 +37,8 @@ desc:"Chiến xa bằng bạch cốt của Hôi Cốt Tài Tuấn. Vừa lướt
 },
 {
 id:"thanh_moc_linh_cu",
+role:"support",
+roleLabel:"✨ Phụ Trợ",
 name:"Thanh Mộc Linh Cư",
 tierLabel:"Phàm Cổ Ốc • Tam Chuyển",
 rank:3,
@@ -65,6 +69,8 @@ desc:"Linh cư bằng cổ mộc ngàn năm kết hợp Phong Đạo. Khi lái s
 },
 {
 id:"huyet_ha_xa",
+role:"attack",
+roleLabel:"⚔️ Công Kích",
 name:"Huyết Hà Xa",
 tierLabel:"Linh Cổ Ốc • Tứ Chuyển",
 rank:4,
@@ -95,6 +101,8 @@ desc:"Ma đạo chiến xa nổi tiếng của Huyết Hải Lão Tổ. Lướt 
 },
 {
 id:"han_suong_bang_dien",
+role:"defense",
+roleLabel:"🛡️ Phòng Ngự",
 name:"Hàn Sương Băng Điện",
 tierLabel:"Linh Cổ Ốc • Ngũ Chuyển",
 rank:5,
@@ -125,6 +133,8 @@ desc:"Băng cung lưu động kết tinh từ Hàn Sương Cực Bắc. Tỏa h�
 },
 {
 id:"can_thuy_lau_dai",
+role:"defense",
+roleLabel:"🛡️ Phòng Ngự",
 name:"Cận Thủy Lâu Đài",
 tierLabel:"Tiên Cổ Ốc • Lục Chuyển",
 rank:6,
@@ -155,6 +165,8 @@ desc:"Tiên Cổ Ốc lừng danh của Linh Duyên Trai Trung Châu. Mái ngói
 },
 {
 id:"kinh_hong_loan_dau_dai",
+role:"attack",
+roleLabel:"⚔️ Công Kích",
 name:"Kinh Hồng Loạn Đấu Đài",
 tierLabel:"Tiên Cổ Ốc • Thất Chuyển",
 rank:7,
@@ -184,6 +196,8 @@ desc:"Tiên Cổ Ốc công phạt dữ dội bậc nhất với tốc độ bay
 },
 {
 id:"dong_hai_long_cung",
+role:"defense",
+roleLabel:"🛡️ Phòng Ngự",
 name:"Đông Hải Long Cung",
 tierLabel:"Tiên Cổ Ốc • Thất Chuyển",
 rank:7,
@@ -213,6 +227,8 @@ desc:"Tiên Cổ Ốc huyền thoại ẩn sâu đáy Đông Hải. Kim trụ ch
 },
 {
 id:"u_minh_hon_dien",
+role:"support",
+roleLabel:"✨ Phụ Trợ",
 name:"U Minh Hồn Điện",
 tierLabel:"Chí Tôn Cổ Ốc • Bát Chuyển",
 rank:8,
@@ -243,6 +259,8 @@ desc:"Tiên Cổ Ốc Ma Đạo mang sát ý U Hồn Ma Tôn, liên tục phóng
 },
 {
 id:"chan_duong_lau",
+role:"support",
+roleLabel:"✨ Phụ Trợ",
 name:"Bát Thập Bát Giác Chân Dương Lâu",
 tierLabel:"Chí Tôn Cổ Ốc • Bát Chuyển",
 rank:8,
@@ -272,6 +290,8 @@ desc:"Tiên Cổ Ốc trấn tộc của Cự Dương Tiên Tôn tại Vương �
 },
 {
 id:"van_kiem_tien_dien",
+role:"attack",
+roleLabel:"⚔️ Công Kích",
 name:"Vô Cực Vạn Kiếm Tiên Điện",
 tierLabel:"Chí Tôn Tiên Cổ Ốc • Cửu Chuyển",
 rank:9,

@@ -17,6 +17,14 @@ this.seeds[rid]=Math.floor(100000 + Math.random()*900000000);
 }
 this.discoveredSettlements={}; // { [settlementId]: { name, regionId, isTown, x, y } }
 this.totalSettlementsFound=0;
+this.claimedAnomalies={};
+this.totalAnomaliesClaimed=0;
+this.notoriety={nam_cuong:0,tay_mac:0,trung_chau:0,bac_nguyen:0,dong_hai:0};
+this.brawlsWon=0;
+this.auctionsWon=0;
+this.purchasedAuctionLots={};
+this.defendedSettlements={};
+this.siegesWon=0;
 this.lastRegionId="nam_cuong";
 }
 
@@ -67,6 +75,49 @@ if (g&&g.autoSaveNow) g.autoSaveNow("five_regions_discover");
 return {stoneReward,qiReward};
 }
 
+getNotoriety(regionId) {
+return Math.max(0,Math.floor(Number((this.notoriety&&this.notoriety[regionId])||0)));
+}
+addNotoriety(regionId,delta) {
+if (!this.notoriety) this.notoriety={nam_cuong:0,tay_mac:0,trung_chau:0,bac_nguyen:0,dong_hai:0};
+const rid=D.FIVE_REGIONS_CONFIG[regionId]?regionId :"nam_cuong";
+this.notoriety[rid]=Math.max(0,Math.floor((this.notoriety[rid]||0) + Number(delta||0)));
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("five_regions_notoriety");
+return this.notoriety[rid];
+}
+recordAnomalyClaimed(anom) {
+if (!anom|| !anom.id) return false;
+if (!this.claimedAnomalies) this.claimedAnomalies={};
+if (this.claimedAnomalies[anom.id]) return false;
+this.claimedAnomalies[anom.id]={kind:anom.kind,name:anom.name,regionId:this.lastRegionId||"nam_cuong"};
+this.totalAnomaliesClaimed=Object.keys(this.claimedAnomalies).length;
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("five_regions_anomaly");
+return true;
+}
+recordBrawlWin() {
+this.brawlsWon=(this.brawlsWon||0) + 1;
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("five_regions_brawl");
+}
+recordAuctionWon(lotId) {
+this.auctionsWon=(this.auctionsWon||0) + 1;
+if (lotId) {
+if (!this.purchasedAuctionLots) this.purchasedAuctionLots={};
+this.purchasedAuctionLots[lotId]=true;
+}
+if (this.game&&this.game.player) this.game.player.recalculateStats();
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("five_regions_auction");
+}
+recordSettlementDefended(settlementId) {
+this.siegesWon=(this.siegesWon||0) + 1;
+if (settlementId) {
+if (!this.defendedSettlements) this.defendedSettlements={};
+this.defendedSettlements[settlementId]=true;
+}
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("five_regions_siege");
+}
+isSettlementDefended(settlementId) {
+return Boolean(this.defendedSettlements&&this.defendedSettlements[settlementId]);
+}
 openRegion(regionId="nam_cuong") {
 if (!this.explorer) return {success:false,message:"Chưa nạp hệ thống Du Ngoạn Ngũ Vực."};
 this.lastRegionId=D.FIVE_REGIONS_CONFIG[regionId]?regionId :"nam_cuong";
@@ -78,6 +129,13 @@ toSaveData() {
 return {
 seeds:{...this.seeds},
 discoveredSettlements:{...this.discoveredSettlements},
+claimedAnomalies:{...this.claimedAnomalies},
+notoriety:{...this.notoriety},
+brawlsWon:this.brawlsWon||0,
+auctionsWon:this.auctionsWon||0,
+purchasedAuctionLots:{...(this.purchasedAuctionLots||{})},
+defendedSettlements:{...(this.defendedSettlements||{})},
+siegesWon:this.siegesWon||0,
 lastRegionId:this.lastRegionId||"nam_cuong"
 };
 }
@@ -98,6 +156,20 @@ this.totalSettlementsFound=Object.keys(this.discoveredSettlements).length;
 if (data.lastRegionId&&D.FIVE_REGIONS_CONFIG[data.lastRegionId]) {
 this.lastRegionId=data.lastRegionId;
 }
+if (data.claimedAnomalies&&typeof data.claimedAnomalies==="object") {
+this.claimedAnomalies={...data.claimedAnomalies};
+this.totalAnomaliesClaimed=Object.keys(this.claimedAnomalies).length;
+}
+if (data.notoriety&&typeof data.notoriety==="object") {
+for (const rid of D.FIVE_REGIONS_ORDER) {
+this.notoriety[rid]=Math.max(0,Math.floor(Number(data.notoriety[rid])||0));
+}
+}
+if (Number.isFinite(Number(data.brawlsWon))) this.brawlsWon=Math.max(0,Math.floor(Number(data.brawlsWon)));
+if (Number.isFinite(Number(data.auctionsWon))) this.auctionsWon=Math.max(0,Math.floor(Number(data.auctionsWon)));
+if (data.purchasedAuctionLots&&typeof data.purchasedAuctionLots==="object") this.purchasedAuctionLots={...data.purchasedAuctionLots};
+if (data.defendedSettlements&&typeof data.defendedSettlements==="object") this.defendedSettlements={...data.defendedSettlements};
+if (Number.isFinite(Number(data.siegesWon))) this.siegesWon=Math.max(0,Math.floor(Number(data.siegesWon)));
 }
 }
 

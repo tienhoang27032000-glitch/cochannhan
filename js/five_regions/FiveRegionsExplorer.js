@@ -33,7 +33,9 @@ const SPEED_MODES=[
 ];
 
 function _intHash(ix,iy,seed) {
-let h=(Math.imul(ix | 0,374761393) + Math.imul(iy | 0,668265263) + Math.imul(seed | 0,1442695041)) | 0;
+const xh=Math.floor(ix / 4294967296) | 0;
+const yh=Math.floor(iy / 4294967296) | 0;
+let h=(Math.imul(ix | 0,374761393) + Math.imul(iy | 0,668265263) + Math.imul(xh,1103515245) + Math.imul(yh,1664525) + Math.imul(seed | 0,1442695041)) | 0;
 h=(h ^ (h >>> 13)) | 0;
 h=Math.imul(h,1274126177);
 h=(h ^ (h >>> 16)) >>> 0;
@@ -88,6 +90,11 @@ this._lastHotbarSig="";
 this._hudTick=0;
 this._compassTarget=null;
 this._nearbySettlement=null;
+this._nearbyEncounter=null;
+this.encounters=global.FiveRegionsEncounters?new global.FiveRegionsEncounters(this) :null;
+this.auction=global.FiveRegionsAuction?new global.FiveRegionsAuction(this) :null;
+this.siege=global.FiveRegionsSiege?new global.FiveRegionsSiege(this) :null;
+this.innArena=global.FiveRegionsInnArena?new global.FiveRegionsInnArena(this) :null;
 }
 
 _clearAllChunkCaches() {
@@ -513,6 +520,11 @@ scr.innerHTML=`
 </div>
 </div>
 <div class="dream-stage-wrap">
+<div class="m-quick-zoom-pill" id="fr-quick-zoom-pill">
+<button id="fr-qz-out" title="Thu nhỏ">➖</button>
+<button id="fr-qz-lbl" class="mqz-lbl" title="Chạm đổi nhanh tầm nhìn">100%</button>
+<button id="fr-qz-in" title="Phóng to">➕</button>
+</div>
 <canvas id="fiveRegionsCanvas"></canvas>
 <div id="fr-interact-banner" class="fr-interact-banner hidden"></div>
 </div>
@@ -620,18 +632,57 @@ if (!this.active) return;
 e.preventDefault();
 this._adjustZoom(e.deltaY<0?0.10 :-0.10);
 },{passive:false});
-this._frPtrs=new Map();this._frPinchDist=0;this._frPinchZoom=1.0;
+const bindFrHold=(btn,delta)=>{
+if (!btn) return;
+let ht=null;
+const step=()=>this._adjustZoom(delta);
+const stop=()=>{if (ht) {clearInterval(ht);ht=null;}};
+btn.addEventListener("pointerdown",(e)=>{e.preventDefault();e.stopPropagation();step();stop();ht=setInterval(step,105);});
+btn.addEventListener("pointerup",stop);btn.addEventListener("pointercancel",stop);btn.addEventListener("pointerleave",stop);
+};
+bindFrHold(scr.querySelector("#fr-qz-out"),-0.16);
+bindFrHold(scr.querySelector("#fr-qz-in"),0.16);
+const frQzLbl=scr.querySelector("#fr-qz-lbl");
+if (frQzLbl) frQzLbl.addEventListener("pointerdown",(e)=>{
+e.preventDefault();e.stopPropagation();
+const cur=this.cam.zoom||1.0;
+const next=Math.abs(cur - 1.0)<0.08?0.45 :(cur<0.7?1.5 :1.0);
+this._setZoom(next);
+});
+
+this._frPtrs=new Map();this._frPinchDist=0;this._frPinchZoom=1.0;this._frPinchGrace=0;
+this._canvas.addEventListener("touchstart",(e)=>{
+if (!this.active) return;
+if (e.touches&&e.touches.length>=2) {
+e.preventDefault();
+const t0=e.touches[0];const t1=e.touches[1];
+this._frPinchDist=Math.max(12,Math.hypot(t1.clientX - t0.clientX,t1.clientY - t0.clientY));
+this._frPinchZoom=this.cam.zoom||1.0;
+this._ptrDown=false;
+this._frPinchGrace=performance.now() + 260;
+}
+},{passive:false});
+this._canvas.addEventListener("touchmove",(e)=>{
+if (!this.active) return;
+if (e.touches&&e.touches.length>=2&&this._frPinchDist>10) {
+e.preventDefault();
+const t0=e.touches[0];const t1=e.touches[1];
+const nd=Math.max(10,Math.hypot(t1.clientX - t0.clientX,t1.clientY - t0.clientY));
+this._setZoom(this._frPinchZoom*Math.pow(nd / this._frPinchDist,1.22));
+this._ptrDown=false;
+this._frPinchGrace=performance.now() + 260;
+}
+},{passive:false});
+this._canvas.addEventListener("touchend",(e)=>{
+if (!e.touches||e.touches.length<2) this._frPinchDist=0;
+},{passive:true});
+
 this._canvas.addEventListener("pointerdown",(e)=>{
 if (!this.active) return;
 e.preventDefault();
+if (this._frPinchGrace&&performance.now()<this._frPinchGrace) return;
 this._frPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-if (this._frPtrs.size===2) {
-const pts=Array.from(this._frPtrs.values());
-this._frPinchDist=Math.hypot(pts[1].x - pts[0].x,pts[1].y - pts[0].y);
-this._frPinchZoom=this.cam.zoom||1.0;
-this._ptrDown=false;
-return;
-}
+if (this._frPtrs.size>=2) {this._ptrDown=false;return;}
 this._ptrDown=true;
 const rect=this._canvas.getBoundingClientRect();
 this._ptrX=e.clientX - rect.left;this._ptrY=e.clientY - rect.top;
@@ -639,21 +690,12 @@ this._strikeNearbyRocks();
 });
 this._canvas.addEventListener("pointermove",(e)=>{
 if (!this.active) return;
-if (this._frPtrs.has(e.pointerId)) {
-this._frPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
-if (this._frPtrs.size===2&&this._frPinchDist>10) {
-const pts=Array.from(this._frPtrs.values());
-const nd=Math.hypot(pts[1].x - pts[0].x,pts[1].y - pts[0].y);
-this._setZoom(this._frPinchZoom*(nd / this._frPinchDist));
-return;
-}
-}
+if (this._frPinchDist>0) return;
 const rect=this._canvas.getBoundingClientRect();
 this._ptrX=e.clientX - rect.left;this._ptrY=e.clientY - rect.top;
 });
 const endP=(e)=>{
 if (e&&this._frPtrs) this._frPtrs.delete(e.pointerId);
-if (!this._frPtrs||this._frPtrs.size<2) this._frPinchDist=0;
 if (!this._frPtrs||this._frPtrs.size===0) this._ptrDown=false;
 };
 window.addEventListener("pointerup",endP);
@@ -663,6 +705,7 @@ window.addEventListener("keydown",(e)=>{
 if (!this.active) return;
 if (global.vanCoSettings&&(global.vanCoSettings.isOpen()||global.vanCoSettings.isListeningKey())) return;
 if (global.vanCoQuickBag&&global.vanCoQuickBag.isOpen()) return;
+if (global.vanCoTeleportMap&&global.vanCoTeleportMap.isOpen()) return;
 const smEl=document.getElementById("fr-settlement-modal");
 if (smEl&& !smEl.classList.contains("hidden")) {
 if (e.code==="Escape") {e.preventDefault();smEl.classList.add("hidden");}
@@ -705,6 +748,8 @@ const clamped=Math.max(0.05,Math.min(20.0,Number(zVal)||1.0));
 this.cam.zoom=Number(clamped.toFixed(3));
 const zEl=this._screen&&this._screen.querySelector("#fr-zoom-lbl");
 if (zEl) zEl.textContent=`${Math.round(this.cam.zoom*100)}%`;
+const qzEl=this._screen&&this._screen.querySelector("#fr-qz-lbl");
+if (qzEl) qzEl.textContent=`${Math.round(this.cam.zoom*100)}%`;
 return this.cam.zoom;
 }
 _adjustZoom(delta) {
@@ -736,7 +781,7 @@ this._canvas.style.width=`${w}px`;this._canvas.style.height=`${h}px`;
 if (this._ctx) {
 this._ctx.setTransform(dpr,0,0,dpr,0,0);
 this._ctx.imageSmoothingEnabled=true;
-try {this._ctx.imageSmoothingQuality="high";} catch (e) {}
+try {this._ctx.imageSmoothingQuality=(global.vanCoSettings&&typeof global.vanCoSettings.getSmoothingQuality==="function")?global.vanCoSettings.getSmoothingQuality() :"low";} catch (e) {}
 }
 }
 
@@ -752,9 +797,12 @@ this.speedModeIdx=0;
 const spawnPt=(this.worldGen&&typeof this.worldGen.findDrySpawnNear==="function")?this.worldGen.findDrySpawnNear(0,0) :{x:0,y:0};
 this.pl={x:spawnPt.x,y:spawnPt.y,z:0,vz:0,jumpCount:0,maxJumps:2,spd:275,r:14,facing:"down",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
 this.cam={x:spawnPt.x,y:spawnPt.y,zoom:1.0};
+this._prewarmChunksAround(this.pl.x,this.pl.y);
 this.leaves=[];this.ripples=[];this.floats=[];this.rockDebris=[];
 this.projectiles=[];this.aoeRings=[];this.guCooldowns={};this.killerCooldowns={};
-this.speedBuffTimer=0;this._lastHotbarSig="";this._compassTarget=null;this._nearbySettlement=null;
+this.speedBuffTimer=0;this._lastHotbarSig="";this._compassTarget=null;this._nearbySettlement=null;this._nearbyEncounter=null;
+if (this.encounters) this.encounters.reset();
+if (this.siege) this.siege.reset();
 this.active=true;this.keys={};this._ptrDown=false;
 
 const scr=this._ensureDOM();
@@ -796,6 +844,9 @@ if (global.vanCoSfx) global.vanCoSfx.play("click");
 }
 
 _interactNearbySettlement() {
+if (this._nearbyEncounter&&this.encounters&&this.encounters.interactWithTarget(this._nearbyEncounter)) {
+return;
+}
 if (!this._nearbySettlement) {
 this._pingNearestSettlement();
 return;
@@ -838,16 +889,32 @@ body.innerHTML=`
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
 <button id="fr-sm-rest" class="btn-primary">💚 Nghỉ Ngơi Hồi Đầy 100%</button>
 <button id="fr-sm-rumor" class="btn-accent">🧭 Hỏi Đường Tới Thành Thị Tiếp Theo</button>
+<button id="fr-sm-arena" class="btn-accent" style="border-color:#ff9f43;color:#ffd8a8;">🥊 Võ Đài Quán Trọ &amp; Cược Cổ</button>
+<button id="fr-sm-siege" class="btn-danger" ${this.siege&&this.siege.isActive()?"disabled" :""}>🚨 Bảo Vệ Thôn Trấn (Thú Triều Công Thành)</button>
+${(this.sys&&this.sys.getNotoriety(this.regionId)>0)
+?`<button id="fr-sm-pardon" class="btn-danger">🕊️ Nộp Phạt Xóa Truy Nã (${this.sys.getNotoriety(this.regionId)*3}💎)</button>`
+:""}
 </div>
 </div>
+${st.isTown?`
+<div class="sim-box" style="border-color:#c278ff;background:linear-gradient(90deg,rgba(36,18,52,0.88),rgba(12,16,24,0.95));margin-bottom:10px;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+<div>
+<strong style="color:#ffd700;font-size:13.5px;">🏛️ Sảnh Đấu Giá Ngầm ${st.name}</strong>
+<div class="sub-text" style="font-size:11px;margin-top:2px;">Tranh giá 3 bảo vật đặc sản ${this.regionCfg.name} (Cổ Trùng hiếm, Cổ Phương, Xá Lợi Cổ) với 3 Cổ Sư địa phương!</div>
+</div>
+<button id="fr-sm-open-auction" class="btn-accent" style="padding:7px 12px;font-size:12px;">🔨 Vào Đấu Giá Ngầm</button>
+</div>
+</div>` :""}
 <div class="sim-box" style="border-color:#ffd700;">
 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-<strong style="color:#ffd700;">⚖️ Chợ Địa Phương (${st.isTown?"Thương Trấn Phồn Hoa" :"Chợ Làng"})</strong>
+<strong style="color:#ffd700;">⚖️ Chợ Địa Phương (${st.isTown?"Thương Trấn" :"Chợ Làng"})${(this.sys&&this.sys.isSettlementDefended(st.id))?" • 🏆 Giảm 25% Vĩnh Viễn!" :""}</strong>
 <span style="color:#ffd700;font-size:12px;">💎 ${Math.floor(pl.primevalStones||0).toLocaleString("vi-VN")}</span>
 </div>
 <div style="display:flex;flex-direction:column;gap:6px;">
 ${mItems.map(m=>{
-const price=Math.max(12,Math.round((m.value||25)*(st.isTown?0.95 :1.05)));
+const defDisc=(this.sys&&typeof this.sys.isSettlementDefended==="function"&&this.sys.isSettlementDefended(st.id))?0.75 :1.0;
+const price=Math.max(10,Math.round((m.value||25)*(st.isTown?0.95 :1.05)*defDisc));
 return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:rgba(10,14,22,0.85);border:1px solid #3c3429;border-radius:6px;">
 <div>
 <strong style="font-size:12.5px;">${m.icon} ${m.name}</strong>
@@ -871,6 +938,40 @@ body.querySelector("#fr-sm-rumor").addEventListener("click",()=>{
 modal.classList.add("hidden");
 this._pingNearestSettlement();
 });
+const bAuc=body.querySelector("#fr-sm-open-auction");
+if (bAuc&&this.auction) {
+bAuc.addEventListener("click",()=>{
+modal.classList.add("hidden");
+this.auction.openTownAuctionModal(st);
+});
+}
+const bArena=body.querySelector("#fr-sm-arena");
+if (bArena&&this.innArena) {
+bArena.addEventListener("click",()=>{
+modal.classList.add("hidden");
+this.innArena.openInnArenaModal(st);
+});
+}
+const bSiege=body.querySelector("#fr-sm-siege");
+if (bSiege&&this.siege) {
+bSiege.addEventListener("click",()=>{
+modal.classList.add("hidden");
+this.siege.startSiegeAtSettlement(st);
+});
+}
+const bPardon=body.querySelector("#fr-sm-pardon");
+if (bPardon&&this.sys) {
+bPardon.addEventListener("click",()=>{
+const fine=this.sys.getNotoriety(this.regionId)*3;
+if (pl.primevalStones<fine) {this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`Không đủ ${fine}💎 nộp phạt!`,color:"#ff6b6b",life:1.3,maxLife:1.3});return;}
+pl.primevalStones -=fine;
+this.sys.notoriety[this.regionId]=0;
+if (g.autoSaveNow) g.autoSaveNow("five_regions_pardon");
+this.floats.push({x:this.pl.x,y:this.pl.y - 36,text:"🕊️ Đã xóa sạch Truy Nã Đại Vực!",color:"#7ef7c4",life:1.6,maxLife:1.6});
+if (g.ui) g.ui.updateHubTopbar();
+modal.classList.add("hidden");
+});
+}
 body.querySelectorAll(".fr-sm-buy").forEach(btn=>{
 btn.addEventListener("click",()=>{
 const iid=btn.getAttribute("data-iid");
@@ -901,7 +1002,7 @@ const camX=this.cam.x - viewW*0.5;
 const camY=this.cam.y - viewH*0.5;
 return {x:camX + this._ptrX / z,y:camY + this._ptrY / z};
 }
-const dirAng=this.pl.facing==="up"? -Math.PI*0.5 :(this.pl.facing==="down"?Math.PI*0.5 :(this.pl.facing==="left"?Math.PI :0));
+const dirAng=global.CharacterArtRenderer?global.CharacterArtRenderer.angleFromFacing(this.pl.facing) :0;
 return {x:this.pl.x + Math.cos(dirAng)*220,y:this.pl.y + Math.sin(dirAng)*220};
 }
 
@@ -916,6 +1017,82 @@ return false;
 return this.castGuInstanceDirect(gu);
 }
 
+_openTeleportMap(gu,fullName) {
+const tm=global.vanCoTeleportMap;
+const wg=this.worldGen;
+if (!tm||!wg) return false;
+if (tm.isOpen()) return false;
+// Dừng mọi thao tác di chuyển đang giữ
+this.keys={};this._ptrDown=false;
+if (this._joy&&this._joy.reset) this._joy.reset();
+const cfg=this.regionCfg||{};
+const ex=this;
+tm.open({
+title:`🦋 ${fullName} — Định Tiên Du`,
+subtitle:`${cfg.name||"Ngũ Vực"} • Chọn nơi đến rồi bấm [Dịch Chuyển]`,
+accent:cfg.color||"#7ef7c4",
+player:{x:this.pl.x,y:this.pl.y},
+zoomable:true,
+initialRange:25000,
+minRange:120,
+maxRange:1e13,
+markerMaxRange:52000,
+gridN:56,
+legend:["<span style=\"color:#ffd700\">■</span> Thành trấn","<span style=\"color:#7ef7c4\">■</span> Thôn làng","<span style=\"color:#c278ff\">◆</span> Dị tượng"],
+sample:(wx,wy)=>{
+const s=wg.sampleTerrain(wx,wy);
+return {rgb:(s.biome&&s.biome.mapRgb)||[34,96,62],water:!!s.isWater,name:s.biome?s.biome.name :""};
+},
+markers:(x0,y0,x1,y1)=>{
+const out=[];
+for (const st of wg.getSettlementsNearRect(x0,y0,x1,y1)) {
+out.push({
+x:st.x,y:st.y,landOffX:0,landOffY:st.isTown?150 :110,
+name:st.name,icon:st.isTown?"🏯" :"🏘️",
+color:st.isTown?"#ffd700" :"#7ef7c4",size:st.isTown?5.8 :4.0,shape:"square"
+});
+}
+if (ex.encounters) {
+for (const an of ex.encounters.getAnomaliesNearRect(x0,y0,x1,y1)) {
+const plain=String(an.name||"Dị tượng").replace(/^\S+\s*/,"");
+const icon=an.kind==="meteorite"?"☄️" :(an.kind==="inheritance"?"📜" :"🌀");
+out.push({x:an.x,y:an.y,landOffX:0,landOffY:90,name:plain,icon,color:an.accent||"#c278ff",size:4.2,shape:"diamond"});
+}
+}
+return out;
+},
+onConfirm:(t)=>this._finishTeleport(gu,fullName,t.x,t.y,t.marker)
+});
+return true;
+}
+
+_finishTeleport(gu,fullName,tx,ty,marker) {
+const g=this.sys&&this.sys.game;
+if (!this.active||!g||!g.aperture||!gu||!Number.isFinite(tx)||!Number.isFinite(ty)) return false;
+const ap=g.aperture;
+if (!gu.isRefined||(gu.hunger||0)<=0) return false;
+if (!ap.hasEnoughEssence(gu.essenceCost,gu.rank,gu.path)) {
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"Thiếu Chân/Tiên Nguyên! Bấm [I] nạp thạch!",color:"#ff6b6b",life:1.4,maxLife:1.4});
+return false;
+}
+if (!ap.consumeEssence(gu.essenceCost,gu.rank,gu.path).success) return false;
+this.guCooldowns[gu.instanceId]=Math.max(0.35,Number(gu.cooldown||1.2));
+gu.hunger=Math.max(0,Number(((gu.hunger||100) - 0.15).toFixed(2)));
+const ox=this.pl.x;const oy=this.pl.y;
+this.aoeRings.push({x:ox,y:oy,r:10,maxR:95,color:"#5cc995",life:0.5,maxLife:0.5});
+this.pl.x=tx;this.pl.y=ty;
+this.pl.z=0;this.pl.vz=0;this.pl.jumpCount=0;
+// Dịch chuyển xa: kéo camera tới ngay & dựng sẵn chunk quanh đích để tránh giật / ló ô trống
+this.cam.x=tx;this.cam.y=ty;
+this._prewarmChunksAround(tx,ty);
+this.aoeRings.push({x:tx,y:ty,r:12,maxR:120,color:"#7ef7c4",life:0.55,maxLife:0.55});
+const dest=marker?marker.name :`(${Math.round(tx/PX_PER_METER).toLocaleString("vi-VN")}m, ${Math.round(ty/PX_PER_METER).toLocaleString("vi-VN")}m)`;
+this.floats.push({x:tx,y:ty - 36,text:`🦋 ${fullName} → ${dest}!`,color:"#7ef7c4",life:1.6,maxLife:1.6});
+if (global.vanCoSfx) global.vanCoSfx.play("dash");
+this._syncGuHotbar(true);
+return true;
+}
+
 castGuInstanceDirect(gu) {
 const g=this.sys&&this.sys.game;
 if (!g|| !g.player|| !g.aperture|| !gu) return false;
@@ -928,6 +1105,7 @@ if (!ap.hasEnoughEssence(gu.essenceCost,gu.rank,gu.path)) {
 this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"Thiếu Chân/Tiên Nguyên! Bấm [I] nạp thạch!",color:"#ff6b6b",life:1.2,maxLife:1.2});
 return false;
 }
+if (gu.id==="dinh_tien_du_gu"&&global.vanCoTeleportMap) return this._openTeleportMap(gu,fullName);
 if (!ap.consumeEssence(gu.essenceCost,gu.rank,gu.path).success) return false;
 this.guCooldowns[gu.instanceId]=Math.max(0.35,Number(gu.cooldown||1.2));
 gu.hunger=Math.max(0,Number(((gu.hunger||100) - 0.15).toFixed(2)));
@@ -975,7 +1153,7 @@ const dist=gu.castType==="aoe_self"?0 :Math.min(gu.range||340,Math.hypot(aim.x -
 const tx=px + Math.cos(ang)*dist;const ty=py + Math.sin(ang)*dist;
 const rad=Math.max(68,gu.radius||90);
 this.aoeRings.push({x:tx,y:ty,r:12,maxR:rad,color:col,life:0.5,maxLife:0.5});
-this._damagePropsInRadius(tx,ty,rad,gu.power||60);
+this._damagePropsInRadius(tx,ty,rad,gu.power||60,gu.path);
 this.floats.push({x:tx,y:ty - 30,text:`✨ ${fullName}`,color:col,life:1.1,maxLife:1.1});
 } else {
 const shots=Math.min(5,1 + Math.floor((gu.rank||1)/3));
@@ -987,7 +1165,7 @@ this.projectiles.push({
 x:px + Math.cos(a)*18,y:py - (this.pl.z||0) + Math.sin(a)*18,
 vx:Math.cos(a)*(gu.projectileSpeed||520),vy:Math.sin(a)*(gu.projectileSpeed||520),
 r:Math.min(20,Math.max(8,(gu.radius||12)*0.75)),
-color:col,power:gu.power||45,life:1.1,maxLife:1.1
+color:col,power:gu.power||45,path:gu.path,life:1.1,maxLife:1.1
 });
 }
 this.floats.push({x:px,y:py - 34,text:`⚡ ${fullName}`,color:col,life:0.95,maxLife:0.95});
@@ -1014,10 +1192,10 @@ const col=(move.combatProfile&&move.combatProfile.primaryColor)||"#ffd700";
 const cnt=Math.min(9,4 + mRank);
 for (let i=0;i<cnt;i++) {
 const a=ang + (i - (cnt - 1)*0.5)*0.16;
-this.projectiles.push({x:this.pl.x + Math.cos(a)*22,y:this.pl.y - (this.pl.z||0) + Math.sin(a)*22,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:13,color:col,power:move.power||120,life:1.15,maxLife:1.15});
+this.projectiles.push({x:this.pl.x + Math.cos(a)*22,y:this.pl.y - (this.pl.z||0) + Math.sin(a)*22,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:13,color:col,power:move.power||120,path:move.path,life:1.15,maxLife:1.15});
 }
 this.aoeRings.push({x:this.pl.x,y:this.pl.y,r:18,maxR:155,color:col,life:0.55,maxLife:0.55});
-this._damagePropsInRadius(this.pl.x,this.pl.y,155,move.power||120);
+this._damagePropsInRadius(this.pl.x,this.pl.y,155,move.power||120,move.path);
 this.floats.push({x:this.pl.x,y:this.pl.y - 42,text:`⚡ ${move.name}!`,color:"#ffd700",life:1.4,maxLife:1.4});
 if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
 this._syncGuHotbar(true);return true;
@@ -1087,7 +1265,7 @@ if (this.keys.KeyA||this.keys.ArrowLeft) dx -=1;
 if (this.keys.KeyD||this.keys.ArrowRight) dx +=1;
 if (dx===0&&dy===0&&this._joy&&this._joy.active) {dx=this._joy.dx;dy=this._joy.dy;}
 const l=Math.hypot(dx,dy);
-const a=l>0.1?Math.atan2(dy,dx) :(this.pl.facing==="up"? -Math.PI/2 :(this.pl.facing==="down"?Math.PI/2 :(this.pl.facing==="left"?Math.PI :0)));
+const a=l>0.1?Math.atan2(dy,dx) :(global.CharacterArtRenderer?global.CharacterArtRenderer.angleFromFacing(this.pl.facing) :0);
 const dist=150*Math.min(4,SPEED_MODES[this.speedModeIdx].mult);
 this.pl.x +=Math.cos(a)*dist;this.pl.y +=Math.sin(a)*dist;
 if (global.vanCoSfx) global.vanCoSfx.play("dash");
@@ -1097,11 +1275,30 @@ _strikeNearbyRocks() {
 this._damagePropsInRadius(this.pl.x,this.pl.y,78,60);
 }
 
-_damagePropsInRadius(wx,wy,rad,power) {
+_damagePropsInRadius(wx,wy,rad,power,attackPath=null) {
+if (this.siege&&this.siege.isActive()) this.siege.damageInRadius(wx,wy,rad,power);
+if (this.encounters) {
+for (let i=this.encounters.roamers.length - 1;i>=0;i--) {
+const rm=this.encounters.roamers[i];
+if (Math.hypot(rm.x - wx,rm.y - wy)<=rad + rm.r) {
+this.encounters.damageRoamer(rm,power,attackPath);
+}
+}
+const anoms=this.encounters.getAnomaliesNearRect(wx - rad - 40,wy - rad - 40,wx + rad + 40,wy + rad + 40);
+for (const an of anoms) {
+if (an.kind==="meteorite"&&Math.hypot(an.x - wx,an.y - wy)<=rad + an.radius) {
+this.encounters.damageAnomaly(an,power);
+}
+}
+}
 const c0x=Math.floor((wx - rad - 24)/CHUNK_PX);const c1x=Math.floor((wx + rad + 24)/CHUNK_PX);
 const c0y=Math.floor((wy - rad - 24)/CHUNK_PX);const c1y=Math.floor((wy + rad + 24)/CHUNK_PX);
-for (let cy=c0y;cy<=c1y;cy++) {
-for (let cx=c0x;cx<=c1x;cx++) {
+const dnX=Math.max(0,Math.min(16,Math.floor(c1x - c0x) + 1));
+const dnY=Math.max(0,Math.min(16,Math.floor(c1y - c0y) + 1));
+for (let iy=0;iy<dnY;iy++) {
+const cy=c0y + iy;
+for (let ix=0;ix<dnX;ix++) {
+const cx=c0x + ix;
 const props=this._chunkProps.get(`${cx}_${cy}`);
 if (!props) continue;
 for (let i=0;i<props.length;i++) {
@@ -1153,7 +1350,7 @@ if (!this.active) {this._rafId=null;return;}
 const dt=Math.min(0.05,Math.max(0.001,(ts - this._lastTs) / 1000));
 this._lastTs=ts;
 try {
-this._update(dt);
+if (!(global.vanCoTeleportMap&&global.vanCoTeleportMap.isOpen())) this._update(dt);
 this._render(ts*0.001);
 } catch (err) {
 console.error("[FiveRegionsExplorer] Lỗi khung hình:",err);
@@ -1212,7 +1409,8 @@ const d=Math.hypot(dx,dy);if (d>24) {mx=dx/d;my=dy/d;}
 pl.isMoving=(mx!==0||my!==0);
 if (pl.isMoving) {
 const l=Math.hypot(mx,my)||1;mx /=l;my /=l;
-pl.facing=Math.abs(mx)>Math.abs(my)?(mx>0?"right" :"left") :(my>0?"down" :"up");
+pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(mx,my,pl.facing) :"down";
+pl.walkPhase=(pl.walkPhase||0) + dt*(this.speedModeIdx>=2?16 :(this.speedModeIdx===1?13 :9.8));
 const mult=spdMode.mult*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isInWater?0.86 :1.0));
 const nx=pl.x + mx*pl.spd*mult*dt;
 const ny=pl.y + my*pl.spd*mult*dt;
@@ -1249,15 +1447,37 @@ npc.vx=Math.cos(a)*28*(Math.random()<0.45?0 :1);
 npc.vy=Math.sin(a)*28*(Math.random()<0.45?0 :1);
 }
 npc.x +=npc.vx*dt;npc.y +=npc.vy*dt;
+if (Math.abs(npc.vx)>1||Math.abs(npc.vy)>1) {
+if (global.CharacterArtRenderer) npc.facing=global.CharacterArtRenderer.facingFromVector(npc.vx,npc.vy,npc.facing||"down");
+npc.walkPhase=(npc.walkPhase||0) + dt*7.5;
+}
 if (Math.hypot(npc.x - npc.homeX,npc.y - npc.homeY)>95) {
 npc.vx=(npc.homeX - npc.x)*0.5;npc.vy=(npc.homeY - npc.y)*0.5;
 }
 }
 }
+if (this.encounters) this.encounters.update(dt);
+if (this.siege) this.siege.update(dt);
+let nearEnc=null;
+if (this.encounters) {
+for (const rm of this.encounters.roamers) {
+if (!rm.hostile&&Math.hypot(pl.x - rm.x,pl.y - rm.y)<=85) {nearEnc=rm;break;}
+}
+if (!nearEnc) {
+const anoms=this.encounters.getAnomaliesNearRect(pl.x - 95,pl.y - 95,pl.x + 95,pl.y + 95);
+for (const an of anoms) {
+if (an.kind==="inheritance"&&Math.hypot(pl.x - an.x,pl.y - an.y)<=85) {nearEnc=an;break;}
+}
+}
+}
+this._nearbyEncounter=nearEnc;
 this._nearbySettlement=foundNear;
 const bEl=this._screen&&this._screen.querySelector("#fr-interact-banner");
 if (bEl) {
-if (foundNear) {
+if (nearEnc) {
+bEl.textContent=`${nearEnc.name} — Nhấn [E] (hoặc nút Giao Lưu) để tương tác!`;
+bEl.classList.remove("hidden");
+} else if (foundNear) {
 bEl.textContent=`${foundNear.isTown?"🏯" :"🏘️"} ${foundNear.name} — Nhấn [E] (hoặc nút Giao Lưu) vào Quán Trọ & Chợ Địa Phương!`;
 bEl.classList.remove("hidden");
 } else {
@@ -1284,9 +1504,13 @@ for (let k=0;k<3;k++) this.leaves.push({x:pr.x + (Math.random() - 0.5)*26,y:pr.y
 }
 }
 
-const camLerp=Math.min(1,dt*(this.speedModeIdx>=2?18 :(this.speedModeIdx===1?12 :8)));
+const camSpeed=this.speedModeIdx>=2?24 :(this.speedModeIdx===1?16 :12);
+const camLerp=Math.min(1,dt*camSpeed);
+const prevCamX=this.cam.x;const prevCamY=this.cam.y;
 this.cam.x +=(pl.x - this.cam.x)*camLerp;
 this.cam.y +=(pl.y - this.cam.y)*camLerp;
+if (this.cam.x===prevCamX||Math.abs(pl.x - this.cam.x)<0.25) this.cam.x=pl.x;
+if (this.cam.y===prevCamY||Math.abs(pl.y - this.cam.y)<0.25) this.cam.y=pl.y;
 
 for (let dy=-1;dy<=1;dy++) {
 for (let dx=-1;dx<=1;dx++) {
@@ -1324,6 +1548,39 @@ for (let i=this.projectiles.length - 1;i>=0;i--) {
 const pr=this.projectiles[i];
 pr.x +=pr.vx*dt;pr.y +=pr.vy*dt;pr.life -=dt;
 if (pr.life<=0) {this.projectiles.splice(i,1);continue;}
+if (this.encounters) {
+let hitTarget=false;
+for (let ri=this.encounters.roamers.length - 1;ri>=0;ri--) {
+const rm=this.encounters.roamers[ri];
+if (Math.hypot(rm.x - pr.x,rm.y - pr.y)<=rm.r + pr.r + 4) {
+this.encounters.damageRoamer(rm,pr.power,pr.path||null);
+this.aoeRings.push({x:pr.x,y:pr.y,r:4,maxR:34,color:pr.color,life:0.25,maxLife:0.25});
+hitTarget=true;break;
+}
+}
+if (!hitTarget) {
+const anoms=this.encounters.getAnomaliesNearRect(pr.x - 50,pr.y - 50,pr.x + 50,pr.y + 50);
+for (const an of anoms) {
+if (an.kind==="meteorite"&&Math.hypot(an.x - pr.x,an.y - pr.y)<=an.radius + pr.r) {
+this.encounters.damageAnomaly(an,pr.power);
+this.aoeRings.push({x:pr.x,y:pr.y,r:4,maxR:36,color:pr.color,life:0.25,maxLife:0.25});
+hitTarget=true;break;
+}
+}
+}
+if (!hitTarget&&this.siege&&this.siege.isActive()) {
+const sRaiders=this.siege.active.raiders;
+for (let si=sRaiders.length - 1;si>=0;si--) {
+const rd=sRaiders[si];
+if (Math.hypot(rd.x - pr.x,rd.y - pr.y)<=rd.r + pr.r + 4) {
+this.siege.damageRaider(rd,pr.power);
+this.aoeRings.push({x:pr.x,y:pr.y,r:4,maxR:34,color:pr.color,life:0.25,maxLife:0.25});
+hitTarget=true;break;
+}
+}
+}
+if (hitTarget) {this.projectiles.splice(i,1);continue;}
+}
 const rcx=Math.floor(pr.x / CHUNK_PX);const rcy=Math.floor(pr.y / CHUNK_PX);
 const dProps=this._chunkProps.get(`${rcx}_${rcy}`);
 if (dProps) {
@@ -1347,114 +1604,150 @@ for (let i=this.floats.length - 1;i>=0;i--) {this.floats[i].y -=36*dt;this.float
 // ============================================================================
 // HIGH-CRAFT 3-TIER INFINITE RENDERING + LIVE LOCAL SCROLLING MINIMAP!
 // ============================================================================
+_prewarmChunksAround(wx,wy) {
+const tCX=Math.floor(wx / CHUNK_PX);
+const tCY=Math.floor(wy / CHUNK_PX);
+const isMob=document.body&&document.body.classList.contains("mobile-ui");
+const rad=1;
+for (let dy=-rad;dy<=rad;dy++) {
+for (let dx=-rad;dx<=rad;dx++) {
+this._getOrBuildChunk(tCX + dx,tCY + dy,true);
+}
+}
+}
+
 _render(t) {
 const ctx=this._ctx;
 const dpr=this._dpr||1;ctx.setTransform(dpr,0,0,dpr,0,0);
 const W=this._viewW||this._canvas.width;const H=this._viewH||this._canvas.height;
 const z=this.cam.zoom;
 const viewW=W / z;const viewH=H / z;
+// 64-bit IEEE-754 double camera origin — subtracted in JS BEFORE sending anything to Canvas 2D (float32)!
 const camX=this.cam.x - viewW*0.5;
 const camY=this.cam.y - viewH*0.5;
+const pl=this.pl;
 
 ctx.fillStyle=(this.regionCfg&&this.regionCfg.backdropCol)||"#0b1c26";
 ctx.fillRect(0,0,W,H);
 
 ctx.save();
 ctx.scale(z,z);
-ctx.translate(-camX,-camY);
 
 const isUltraWide=(z<0.14);
 const isEagleEye=(z<0.42);
 const isMob=document.body&&document.body.classList.contains("mobile-ui");
-const cStartX=Math.floor(camX / CHUNK_PX);const cEndX=Math.floor((camX + viewW) / CHUNK_PX);
-const cStartY=Math.floor(camY / CHUNK_PX);const cEndY=Math.floor((camY + viewH) / CHUNK_PX);
+const padC=1;
+const cStartX=Math.floor(camX / CHUNK_PX) - padC;const cEndX=Math.floor((camX + viewW) / CHUNK_PX) + padC;
+const cStartY=Math.floor(camY / CHUNK_PX) - padC;const cEndY=Math.floor((camY + viewH) / CHUNK_PX) + padC;
 const mStartX=Math.floor(camX / MACRO_PX);const mEndX=Math.floor((camX + viewW) / MACRO_PX);
 const mStartY=Math.floor(camY / MACRO_PX);const mEndY=Math.floor((camY + viewH) / MACRO_PX);
 const uStartX=Math.floor(camX / ULTRA_PX);const uEndX=Math.floor((camX + viewW) / ULTRA_PX);
 const uStartY=Math.floor(camY / ULTRA_PX);const uEndY=Math.floor((camY + viewH) / ULTRA_PX);
 
-// 1. 3-Tier Infinite Chunk Rendering
+// 1. 3-Tier Infinite Chunk Rendering (ALL coordinates rebased to [0..viewW] in 64-bit double!)
 if (!isEagleEye) {
 const visCnt=(cEndX - cStartX + 1)*(cEndY - cStartY + 1);
 this._dynChunkCap=Math.min(180,Math.max(visCnt + 24,isMob?56 :110));
-const maxBuilds=isMob?2 :(this.speedModeIdx>=2?5 :4);
+const maxBuilds=isMob?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=2?6 :4);
 const centerCX=(camX + viewW*0.5) / CHUNK_PX;const centerCY=(camY + viewH*0.5) / CHUNK_PX;
 const missing=[];
-for (let cy=cStartY;cy<=cEndY;cy++) {
-for (let cx=cStartX;cx<=cEndX;cx++) {
+const nCX=Math.max(0,Math.min(28,Math.floor(cEndX - cStartX) + 1));
+const nCY=Math.max(0,Math.min(28,Math.floor(cEndY - cStartY) + 1));
+for (let iy=0;iy<nCY;iy++) {
+const cy=cStartY + iy;
+const dy=cy*CHUNK_PX - camY;
+for (let ix=0;ix<nCX;ix++) {
+const cx=cStartX + ix;
 const ch=this._getOrBuildChunk(cx,cy,false);
-if (ch) ctx.drawImage(ch,cx*CHUNK_PX,cy*CHUNK_PX,CHUNK_PX,CHUNK_PX);
+if (ch) ctx.drawImage(ch,cx*CHUNK_PX - camX,dy,CHUNK_PX + 0.6,CHUNK_PX + 0.6);
 else missing.push({cx,cy,d2:(cx + 0.5 - centerCX)*(cx + 0.5 - centerCX) + (cy + 0.5 - centerCY)*(cy + 0.5 - centerCY)});
 }
 }
 if (missing.length>0) {
 if (missing.length>maxBuilds) missing.sort((a,b)=>a.d2 - b.d2);
-for (let i=0;i<missing.length;i++) {
+for (let i=0;i<Math.min(maxBuilds,missing.length);i++) {
 const m=missing[i];
-if (i<maxBuilds) {
 const built=this._getOrBuildChunk(m.cx,m.cy,true);
-if (built) ctx.drawImage(built,m.cx*CHUNK_PX,m.cy*CHUNK_PX,CHUNK_PX,CHUNK_PX);
-}
+if (built) ctx.drawImage(built,m.cx*CHUNK_PX - camX,m.cy*CHUNK_PX - camY,CHUNK_PX + 0.6,CHUNK_PX + 0.6);
 }
 }
 } else if (!isUltraWide) {
 const maxM=isMob?2 :4;
 const centerMX=(camX + viewW*0.5) / MACRO_PX;const centerMY=(camY + viewH*0.5) / MACRO_PX;
 const missM=[];
-for (let my=mStartY;my<=mEndY;my++) {
-for (let mx=mStartX;mx<=mEndX;mx++) {
+const nMX=Math.max(0,Math.min(24,Math.floor(mEndX - mStartX) + 1));
+const nMY=Math.max(0,Math.min(24,Math.floor(mEndY - mStartY) + 1));
+for (let iy=0;iy<nMY;iy++) {
+const my=mStartY + iy;
+const dy=my*MACRO_PX - camY;
+for (let ix=0;ix<nMX;ix++) {
+const mx=mStartX + ix;
 const mch=this._getOrBuildMacroChunk(mx,my,false);
-if (mch) ctx.drawImage(mch,mx*MACRO_PX,my*MACRO_PX,MACRO_PX,MACRO_PX);
+if (mch) ctx.drawImage(mch,mx*MACRO_PX - camX,dy,MACRO_PX + 1.0,MACRO_PX + 1.0);
 else missM.push({mx,my,d2:(mx + 0.5 - centerMX)*(mx + 0.5 - centerMX) + (my + 0.5 - centerMY)*(my + 0.5 - centerMY)});
 }
 }
 if (missM.length>0) {
 if (missM.length>maxM) missM.sort((a,b)=>a.d2 - b.d2);
 for (let i=0;i<Math.min(maxM,missM.length);i++) {
-const built=this._getOrBuildMacroChunk(missM[i].mx,missM[i].my,true);
-if (built) ctx.drawImage(built,missM[i].mx*MACRO_PX,missM[i].my*MACRO_PX,MACRO_PX,MACRO_PX);
+const m=missM[i];
+const built=this._getOrBuildMacroChunk(m.mx,m.my,true);
+if (built) ctx.drawImage(built,m.mx*MACRO_PX - camX,m.my*MACRO_PX - camY,MACRO_PX + 1.0,MACRO_PX + 1.0);
 }
 }
 } else {
 const maxU=isMob?1 :2;
 const missU=[];
-for (let uy=uStartY;uy<=uEndY;uy++) {
-for (let ux=uStartX;ux<=uEndX;ux++) {
+const nUX=Math.max(0,Math.min(20,Math.floor(uEndX - uStartX) + 1));
+const nUY=Math.max(0,Math.min(20,Math.floor(uEndY - uStartY) + 1));
+for (let iy=0;iy<nUY;iy++) {
+const uy=uStartY + iy;
+const dy=uy*ULTRA_PX - camY;
+for (let ix=0;ix<nUX;ix++) {
+const ux=uStartX + ix;
 const uch=this._getOrBuildUltraChunk(ux,uy,false);
-if (uch) ctx.drawImage(uch,ux*ULTRA_PX,uy*ULTRA_PX,ULTRA_PX,ULTRA_PX);
+if (uch) ctx.drawImage(uch,ux*ULTRA_PX - camX,dy,ULTRA_PX + 2.0,ULTRA_PX + 2.0);
 else missU.push({ux,uy});
 }
 }
 for (let i=0;i<Math.min(maxU,missU.length);i++) {
-const built=this._getOrBuildUltraChunk(missU[i].ux,missU[i].uy,true);
-if (built) ctx.drawImage(built,missU[i].ux*ULTRA_PX,missU[i].uy*ULTRA_PX,ULTRA_PX,ULTRA_PX);
+const m=missU[i];
+const built=this._getOrBuildUltraChunk(m.ux,m.uy,true);
+if (built) ctx.drawImage(built,m.ux*ULTRA_PX - camX,m.uy*ULTRA_PX - camY,ULTRA_PX + 2.0,ULTRA_PX + 2.0);
 }
 }
 
-// 2. Live Flowing Water / Ocean Surface
-const wPat=this._getWaterPattern(ctx);
+// 2. Live Flowing Water / Ocean Surface (100% Camera-Relative!)
+const _detRank=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
+const _fxRank=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :3;
+const wPat=_detRank>=2?this._getWaterPattern(ctx) :null;
 ctx.save();
 ctx.beginPath();
 let hasW=false;
 const collectSpans=(map,x0,x1,y0,y1)=>{
-for (let y=y0;y<=y1;y++) {
-for (let x=x0;x<=x1;x++) {
+const nWX=Math.max(0,Math.min(28,Math.floor(x1 - x0) + 1));
+const nWY=Math.max(0,Math.min(28,Math.floor(y1 - y0) + 1));
+for (let iy=0;iy<nWY;iy++) {
+const y=y0 + iy;
+for (let ix=0;ix<nWX;ix++) {
+const x=x0 + ix;
 const spans=map.get(`${x}_${y}`);
 if (!spans||spans.length===0) continue;
 hasW=true;
-for (let i=0;i<spans.length;i++) {const sp=spans[i];ctx.rect(sp.x,sp.y,sp.w,sp.h);}
+for (let i=0;i<spans.length;i++) {const sp=spans[i];ctx.rect(sp.x - camX,sp.y - camY,sp.w,sp.h);}
 }
 }
 };
 if (!isEagleEye) collectSpans(this._chunkWaterSpans,cStartX,cEndX,cStartY,cEndY);
 else if (!isUltraWide) collectSpans(this._macroWaterSpans,mStartX,mEndX,mStartY,mEndY);
 else collectSpans(this._ultraWaterSpans,uStartX,uEndX,uStartY,uEndY);
-if (hasW) {
+if (hasW&&wPat) {
 ctx.clip();
-const fx=((t*24) % 128);const fy=((Math.sin(t*0.9)*10) % 128);
-ctx.translate(Math.floor(camX/128)*128 + fx - 128,Math.floor(camY/128)*128 + fy - 128);
+const wxOff=(((-camX + t*24) % 128) + 128) % 128;
+const wyOff=(((-camY + Math.sin(t*0.9)*10) % 128) + 128) % 128;
+ctx.translate(wxOff - 128,wyOff - 128);
 ctx.fillStyle=wPat;
-ctx.fillRect(0,0,viewW + 384,viewH + 384);
+ctx.fillRect(0,0,viewW + 256,viewH + 256);
 }
 ctx.restore();
 
@@ -1462,19 +1755,19 @@ for (const rp of this.ripples) {
 const ratio=rp.life / rp.maxLife;
 const rad=rp.r + (rp.maxR - rp.r)*(1 - ratio);
 ctx.save();ctx.globalAlpha=ratio*0.8;ctx.strokeStyle="#bff0ff";ctx.lineWidth=1.6;
-ctx.beginPath();ctx.ellipse(rp.x,rp.y,rad,rad*0.55,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+ctx.beginPath();ctx.ellipse(rp.x - camX,rp.y - camY,rad,rad*0.55,0,0,Math.PI*2);ctx.stroke();ctx.restore();
 }
 
 // 3. Visible Villages & Small Towns (Ground Plazas + Walls FIRST!)
 const visibleSettles=this.worldGen?this.worldGen.getSettlementsNearRect(camX,camY,camX + viewW,camY + viewH) :[];
 if (global.FiveRegionsArchitecture) {
 for (const st of visibleSettles) {
-global.FiveRegionsArchitecture.renderSettlementGround(ctx,st,t);
+global.FiveRegionsArchitecture.renderSettlementGround(ctx,st,t,camX,camY);
 }
 }
 
 // 4. Y-Sorted Buildings, Landmarks, NPCs, Props, Wildlife & Player!
-const renderables=[{kind:"player",y:this.pl.y}];
+const renderables=[{kind:"player",y:pl.y}];
 for (const st of visibleSettles) {
 if (st.x>=camX - 240&&st.x<=camX + viewW + 240&&st.y>=camY - 260&&st.y<=camY + viewH + 260) {
 renderables.push({kind:"landmark",y:st.y,st});
@@ -1502,8 +1795,12 @@ renderables.push({kind:"npc",y:npc.y,npc});
 }
 }
 if (!isEagleEye) {
-for (let cy=cStartY;cy<=cEndY;cy++) {
-for (let cx=cStartX;cx<=cEndX;cx++) {
+const pNX=Math.max(0,Math.min(28,Math.floor(cEndX - cStartX) + 1));
+const pNY=Math.max(0,Math.min(28,Math.floor(cEndY - cStartY) + 1));
+for (let iy=0;iy<pNY;iy++) {
+const cy=cStartY + iy;
+for (let ix=0;ix<pNX;ix++) {
+const cx=cStartX + ix;
 const cList=this._chunkCreatures.get(`${cx}_${cy}`);
 if (cList) {
 for (let i=0;i<cList.length;i++) {
@@ -1514,7 +1811,8 @@ renderables.push({kind:"creature",y:cr.y,cr});
 }
 const props=this._chunkProps.get(`${cx}_${cy}`);
 if (!props) continue;
-for (let i=0;i<props.length;i++) {
+const _pStep=_detRank===0?3 :(_detRank===1?2 :1);
+for (let i=0;i<props.length;i+=_pStep) {
 const pr=props[i];
 if (pr.broken) continue;
 if (pr.x<camX - 60||pr.x>camX + viewW + 60||pr.y<camY - 70||pr.y>camY + viewH + 70) continue;
@@ -1528,35 +1826,35 @@ renderables.sort((a,b)=>a.y - b.y);
 const skins=(global.PlayerManager&&global.PlayerManager.CHARACTER_SKINS)||{};
 const plObj=this.sys&&this.sys.game&&this.sys.game.player;
 const mcSkin=(plObj&&typeof plObj.getSkinConfig==="function")?plObj.getSkinConfig() :skins.phuong_nguyen;
+const ghCam={x:camX,y:camY};
 
 for (const item of renderables) {
 if (item.kind==="prop") {
 if (global.MapArtRenderer&&typeof global.MapArtRenderer.drawDynamicProp==="function") {
-global.MapArtRenderer.drawDynamicProp(ctx,item.pr,0,0,t,this.pl,z);
+global.MapArtRenderer.drawDynamicProp(ctx,item.pr,camX,camY,t,pl,z);
 }
 } else if (item.kind==="building") {
-if (global.FiveRegionsArchitecture) global.FiveRegionsArchitecture.renderBuilding25D(ctx,item.b,item.archStyle,t);
+if (global.FiveRegionsArchitecture) global.FiveRegionsArchitecture.renderBuilding25D(ctx,item.b,item.archStyle,t,camX,camY);
 } else if (item.kind==="landmark") {
-if (global.FiveRegionsArchitecture) global.FiveRegionsArchitecture.renderCenterLandmark(ctx,item.st,t);
+if (global.FiveRegionsArchitecture) global.FiveRegionsArchitecture.renderCenterLandmark(ctx,item.st,t,camX,camY);
 } else if (item.kind==="npc") {
 const npc=item.npc;
-ctx.save();ctx.translate(npc.x,npc.y);
+ctx.save();ctx.translate(npc.x - camX,npc.y - camY);
 ctx.fillStyle="rgba(0,0,0,0.34)";ctx.beginPath();ctx.ellipse(0,12,10,4,0,0,Math.PI*2);ctx.fill();
 if (global.CharacterArtRenderer) {
-global.CharacterArtRenderer.drawCharacter(ctx,skins[npc.skinKey]||skins.phuong_chinh,{bobY:Math.sin(t*4 + npc.homeX)*1.2,facing:npc.facing,isMoving:Math.hypot(npc.vx,npc.vy)>4});
+global.CharacterArtRenderer.drawCharacter(ctx,skins[npc.skinKey]||skins.phuong_chinh,{bobY:0,walkPhase:npc.walkPhase||0,facing:npc.facing||"down",isMoving:Math.hypot(npc.vx,npc.vy)>4});
 }
 ctx.font="bold 9.5px Georgia";ctx.textAlign="center";ctx.fillStyle=npc.role==="elder"?"#ffd700" :"#7ef7c4";
 ctx.fillText(npc.name,0,-24);
 ctx.restore();
 } else if (item.kind==="creature") {
-if (global.BlessedLandCreatures) global.BlessedLandCreatures.drawCreature(ctx,item.cr,t,z);
+if (global.BlessedLandCreatures) global.BlessedLandCreatures.drawCreature(ctx,item.cr,t,z,camX,camY);
 } else {
-const pl=this.pl;
 const ghRef=this.sys&&this.sys.game&&this.sys.game.guHouse;
-if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) global.GuHouseRenderer.renderGuHouseBack(ctx,ghRef,pl,{x:0,y:0});
+if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) global.GuHouseRenderer.renderGuHouseBack(ctx,ghRef,pl,ghCam);
 const flyH=this.speedModeIdx>=2?22 :(this.speedModeIdx===1?12 :0);
 const pz=Math.max(0,(pl.z||0) + flyH);
-ctx.save();ctx.translate(pl.x,pl.y);
+ctx.save();ctx.translate(pl.x - camX,pl.y - camY);
 const shS=Math.max(0.42,1 - pz/130);
 ctx.fillStyle=`rgba(0,0,0,${(0.44*shS).toFixed(2)})`;
 ctx.beginPath();ctx.ellipse(0,14,12*shS,4.5*shS,0,0,Math.PI*2);ctx.fill();
@@ -1571,25 +1869,33 @@ ctx.beginPath();ctx.ellipse(0,14,18,7,0,0,Math.PI*2);ctx.fill();
 }
 if (global.CharacterArtRenderer) {
 ctx.scale(1.15,1.15);
-global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:pl.isMoving?Math.sin(t*10)*1.8 :0,facing:pl.facing,isMoving:pl.isMoving});
+global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:0,walkPhase:pl.walkPhase||0,facing:pl.facing,isMoving:pl.isMoving});
 }
 if (isEagleEye) {
 ctx.strokeStyle="#ffd700";ctx.lineWidth=3.0 / Math.max(0.05,z);
 ctx.beginPath();ctx.arc(0,-4,18 / Math.max(0.05,z),0,Math.PI*2);ctx.stroke();
 }
 ctx.restore();
-if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) global.GuHouseRenderer.renderGuHouseFront(ctx,ghRef,pl,{x:0,y:0});
+if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) global.GuHouseRenderer.renderGuHouseFront(ctx,ghRef,pl,ghCam);
 }
+}
+
+// 4b. Living World Anomalies, Roaming Cultivators & Enemy Attacks
+if (this.encounters) {
+this.encounters.renderWorldLayer(ctx,camX,camY,viewW,viewH,t,camX,camY);
+}
+if (this.siege) {
+this.siege.renderWorld(ctx,camX,camY,viewW,viewH,t,camX,camY);
 }
 
 // 5. Compass Pointer Arrow toward Target Village/Town (if active!)
 if (this._compassTarget) {
 const ct=this._compassTarget;
-const dist=Math.hypot(ct.x - this.pl.x,ct.y - this.pl.y);
+const dist=Math.hypot(ct.x - pl.x,ct.y - pl.y);
 if (dist>160) {
-const ang=Math.atan2(ct.y - this.pl.y,ct.x - this.pl.x);
-const px=this.pl.x + Math.cos(ang)*(66 / Math.max(0.45,Math.min(1.5,z)));
-const py=this.pl.y + Math.sin(ang)*(66 / Math.max(0.45,Math.min(1.5,z)));
+const ang=Math.atan2(ct.y - pl.y,ct.x - pl.x);
+const px=(pl.x - camX) + Math.cos(ang)*(66 / Math.max(0.45,Math.min(1.5,z)));
+const py=(pl.y - camY) + Math.sin(ang)*(66 / Math.max(0.45,Math.min(1.5,z)));
 ctx.save();ctx.translate(px,py);ctx.rotate(ang);
 ctx.fillStyle="#ffd700";ctx.strokeStyle="#000000";ctx.lineWidth=1.5;
 ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,-7);ctx.lineTo(-4,0);ctx.lineTo(-8,7);ctx.closePath();ctx.fill();ctx.stroke();
@@ -1600,12 +1906,12 @@ this._compassTarget=null;
 }
 
 // Particles & Floating Texts
-for (const lf of this.leaves) {ctx.save();ctx.globalAlpha=lf.life/lf.maxLife;ctx.fillStyle=lf.col;ctx.beginPath();ctx.ellipse(lf.x,lf.y,3.5,2,t*4,0,Math.PI*2);ctx.fill();ctx.restore();}
-for (const rd of this.rockDebris) {ctx.save();ctx.globalAlpha=rd.life/rd.maxLife;ctx.fillStyle=rd.col;ctx.fillRect(rd.x,rd.y,rd.sz,rd.sz);ctx.restore();}
-for (const ar of this.aoeRings) {const r=Math.max(0,ar.life/ar.maxLife);const rad=ar.r + (ar.maxR - ar.r)*(1 - r);ctx.save();ctx.globalAlpha=r*0.85;ctx.strokeStyle=ar.color;ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(ar.x,ar.y,rad,0,Math.PI*2);ctx.stroke();ctx.restore();}
-for (const pb of this.projectiles) {ctx.save();ctx.fillStyle=pb.color;ctx.beginPath();ctx.arc(pb.x,pb.y,pb.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
+if (_fxRank>=1) for (const lf of this.leaves) {ctx.save();ctx.globalAlpha=lf.life/lf.maxLife;ctx.fillStyle=lf.col;ctx.beginPath();ctx.ellipse(lf.x - camX,lf.y - camY,3.5,2,t*4,0,Math.PI*2);ctx.fill();ctx.restore();}
+if (_fxRank>=1) for (const rd of this.rockDebris) {ctx.save();ctx.globalAlpha=rd.life/rd.maxLife;ctx.fillStyle=rd.col;ctx.fillRect(rd.x - camX,rd.y - camY,rd.sz,rd.sz);ctx.restore();}
+for (const ar of this.aoeRings) {const r=Math.max(0,ar.life/ar.maxLife);const rad=ar.r + (ar.maxR - ar.r)*(1 - r);ctx.save();ctx.globalAlpha=r*0.85;ctx.strokeStyle=ar.color;ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(ar.x - camX,ar.y - camY,rad,0,Math.PI*2);ctx.stroke();ctx.restore();}
+for (const pb of this.projectiles) {ctx.save();ctx.fillStyle=pb.color;ctx.beginPath();ctx.arc(pb.x - camX,pb.y - camY,pb.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
 ctx.font="bold 13px Georgia";ctx.textAlign="center";
-for (const ft of this.floats) {ctx.save();ctx.globalAlpha=ft.life/ft.maxLife;ctx.fillStyle=ft.color;ctx.fillText(ft.text,ft.x,ft.y);ctx.restore();}
+for (const ft of this.floats) {ctx.save();ctx.globalAlpha=ft.life/ft.maxLife;ctx.fillStyle=ft.color;ctx.fillText(ft.text,ft.x - camX,ft.y - camY);ctx.restore();}
 ctx.restore();
 
 // 6. CACHED ZERO-LAG INFINITE RADAR MINIMAP (Rebakes only when moving >180px!)
@@ -1650,6 +1956,16 @@ ctx.strokeStyle="#000000";ctx.lineWidth=1;
 const sz=st.isTown?5.8 :4.0;
 ctx.fillRect(mx - sz,my - sz,sz*2,sz*2);ctx.strokeRect(mx - sz,my - sz,sz*2,sz*2);
 }
+if (this.encounters) {
+const radarAnoms=this.encounters.getAnomaliesNearRect(this.pl.x - radarRange,this.pl.y - radarRange,this.pl.x + radarRange,this.pl.y + radarRange);
+for (const an of radarAnoms) {
+const ax=mmX + ((an.x - this.pl.x)/(radarRange*2) + 0.5)*mmSz;
+const ay=mmY + ((an.y - this.pl.y)/(radarRange*2) + 0.5)*mmSz;
+if (ax<mmX + 3||ax>mmX + mmSz - 3||ay<mmY + 3||ay>mmY + mmSz - 3) continue;
+ctx.fillStyle=an.accent||"#c278ff";
+ctx.beginPath();ctx.moveTo(ax,ay - 4);ctx.lineTo(ax + 4,ay);ctx.lineTo(ax,ay + 4);ctx.lineTo(ax - 4,ay);ctx.closePath();ctx.fill();
+}
+}
 }
 ctx.strokeStyle=this.regionCfg?this.regionCfg.color :"#ffd700";ctx.lineWidth=1.8;ctx.strokeRect(mmX,mmY,mmSz,mmSz);
 // Center white player dot
@@ -1668,6 +1984,9 @@ if (this._joy&&this._joy.reset) this._joy.reset();
 if (this._screen) this._screen.classList.add("hidden");
 const mm=document.getElementById("fr-mobile-menu-modal");if (mm) mm.classList.add("hidden");
 const sm=document.getElementById("fr-settlement-modal");if (sm) sm.classList.add("hidden");
+const em=document.getElementById("fr-encounter-modal");if (em) em.classList.add("hidden");
+const am=document.getElementById("fr-auction-modal");if (am) am.classList.add("hidden");
+const arm=document.getElementById("fr-arena-modal");if (arm) arm.classList.add("hidden");
 const g=this.sys&&this.sys.game;
 if (g&&g.ui) {
 g.ui.updateHubTopbar();

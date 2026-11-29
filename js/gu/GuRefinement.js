@@ -265,24 +265,39 @@ return {success:false,message:"Chế độ Bảo Cổ Hộ Lô cho Tiên Cổ y�
 if (preview.isDirectRankUpgrade&&preview.targetGuInstance) {
 const gu=preview.targetGuInstance;
 const upReq=preview.upgradeReq;
-if (aperture&&aperture.rank<upReq.reqCultivationRank) {
-return {success:false,message:`Tu vi chưa đủ! Cần đạt ${global.GuSystem.getRankName(upReq.reqCultivationRank)} để thăng Chuyển.`};
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+if (aperture&&(aperture.rank<upReq.reqCultivationRank||(upReq.requiresImmortal&& !aperture.isImmortal))) {
+return {success:false,message:`Tu vi chưa đủ! Cần đạt ${global.GuSystem.getRankName(upReq.reqCultivationRank)}${upReq.requiresImmortal?" (Cổ Tiên)" :""} để thăng Chuyển.`};
+}
+if ((gu.hunger||0)<(upReq.minHunger||80)) {
+return {success:false,message:`[${gu.name}] cần đạt tối thiểu ${upReq.minHunger||80}% Độ No trước khi đưa vào lò thăng Chuyển!`};
 }
 if (player.primevalStones<preview.stoneCost) {
-return {success:false,message:`Không đủ Nguyên Thạch (Cần 💎 ${preview.stoneCost})!`};
+return {success:false,message:`Không đủ Nguyên Thạch (Cần 💎 ${preview.stoneCost.toLocaleString("vi-VN")})!`};
 }
-if (upReq.immortalStoneCost>0&&player.immortalStones<upReq.immortalStoneCost) {
+if (upReq.immortalStoneCost>0&&(player.immortalStones||0)<upReq.immortalStoneCost) {
 return {success:false,message:`Không đủ Tiên Nguyên Thạch (Cần 🌟 ${upReq.immortalStoneCost})!`};
 }
-if (player.getItemCount(gu.foodItemId)<=0) {
-return {success:false,message:"Thiếu Cổ Tài thức ăn trong túi đồ!"};
+const reqFoodCnt=upReq.foodCount!==undefined?upReq.foodCount :1;
+if (reqFoodCnt>0&&player.getItemCount(gu.foodItemId)<reqFoodCnt) {
+const fMeta=itemDb[gu.foodItemId]||{name:gu.foodItemId};
+return {success:false,message:`Thiếu Cổ Tài thức ăn: Cần ${reqFoodCnt}x [${fMeta.name}] (Hiện có: ${player.getItemCount(gu.foodItemId)})!`};
+}
+if (upReq.catalystItemId&&upReq.catalystCount>0&&player.getItemCount(upReq.catalystItemId)<upReq.catalystCount) {
+const cMeta=itemDb[upReq.catalystItemId]||{name:upReq.catalystItemId};
+return {success:false,message:`Thiếu phụ liệu thăng bậc cao: Cần ${upReq.catalystCount}x [${cMeta.name}] (Hiện có: ${player.getItemCount(upReq.catalystItemId)})!`};
+}
+const totalMental=(tech.mentalCost||0) + (upReq.mentalCost||0);
+if (totalMental>0&&player.mental<totalMental) {
+return {success:false,message:`Thiếu Tinh Thần Lực (Cần 🧠 ${totalMental} Tinh Thần)!`};
 }
 player.primevalStones -=preview.stoneCost;
 if (upReq.immortalStoneCost>0) player.removeItem("immortal_stone",upReq.immortalStoneCost);
-player.removeItem(gu.foodItemId,1);
+if (reqFoodCnt>0) player.removeItem(gu.foodItemId,reqFoodCnt);
+if (upReq.catalystItemId&&upReq.catalystCount>0) player.removeItem(upReq.catalystItemId,upReq.catalystCount);
 if (cat.itemId) player.removeItem(cat.itemId,1);
 if (preview.protectNeedsSoulCrystal) player.removeItem("soul_crystal",1);
-if (tech.mentalCost>0) player.mental=Math.max(0,player.mental - tech.mentalCost);
+if (totalMental>0) player.mental=Math.max(0,player.mental - totalMental);
 if (tech.hpCostPct>0) player.hp=Math.max(1,player.hp - Math.round(player.maxHp*tech.hpCostPct));
 const expGain=Math.round((10 + upReq.nextRank*6)*tech.expMult);
 this.refinementExp=(this.refinementExp||0) + expGain;

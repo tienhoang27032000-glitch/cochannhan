@@ -221,6 +221,13 @@ ${threatBannerHtml}
 ${inspectorHtml}
 </div>
 </div>
+<div class="card-box mt-10" style="border-color:#7ef7c4;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+<h3 style="margin:0;color:#7ef7c4;">🐾 Sinh Thái Thuần Dưỡng (${sys.getTamedWildlifeCount()}/12 Linh Thú Định Cư)</h3>
+<span class="sub-text">Tiến vào Phúc Địa lại gần 20 loài sinh vật và nhấn <strong>[E]</strong> để thuần dưỡng! Phân công vào ô công trình để tăng +25% đặc sản &amp; buff ô đó.</span>
+</div>
+<div id="bl-tamed-wildlife-grid" class="maps-grid mt-10"></div>
+</div>
 `;
 
 // Draw interactive map & bind click handler
@@ -247,7 +254,15 @@ this.renderBlessedLandTab();
 const bDef=host.querySelector("#bl-btn-defend-now");
 if (bDef) bDef.addEventListener("click",()=>sys.startDefenseBattle());
 const bEntW=host.querySelector("#bl-btn-enter-world");
-if (bEntW) bEntW.addEventListener("click",()=>sys.openExplorer());
+if (bEntW) bEntW.addEventListener("click",()=>{
+try {
+const res=sys.openExplorer();
+if (res&&res.success===false&&this.addLog) this.addLog(res.message,"warning");
+} catch (err) {
+console.error("[BlessedLandUI] openExplorer error:",err);
+if (this.addLog) this.addLog("Không thể mở Phúc Địa: " + (err&&err.message?err.message :err),"warning");
+}
+});
 const bCol=host.querySelector("#bl-btn-collect");
 if (bCol) bCol.addEventListener("click",()=>{
 const res=sys.collectAllYield();
@@ -297,6 +312,87 @@ const res=sys.assignBeastToPasture(idx,selPasture.value||null);
 this.addLog(res.message,res.success?"system" :"warning");
 this.renderBlessedLandTab();
 });
+
+// Render Tamed Wildlife Management Cards
+const twGrid=host.querySelector("#bl-tamed-wildlife-grid");
+const C=global.BlessedLandCreatures;
+const tamedArr=Array.isArray(sys.tamedWildlife)?sys.tamedWildlife :[];
+if (twGrid&&C) {
+if (tamedArr.length===0) {
+twGrid.innerHTML=`<p class="empty-hint" style="grid-column:1/-1;">Chưa thuần dưỡng sinh vật nào! Hãy bấm <strong>🚪 Tiến Vào Phúc Địa (Khám Phá)</strong>, lại gần Bạch Lộc, Tiên Hạc, Trúc Hùng, Kim Thiềm... và nhấn <strong>[E]</strong> để thuần dưỡng!</p>`;
+} else {
+const builtOpts=[`<option value="">🌿 Thảo Nguyên Trung Tâm (Tự Do)</option>`];
+for (let pi=0;pi<sys.plots.length;pi++) {
+const p=sys.plots[pi];
+if (!p) continue;
+const bt=D.getBuildingType(p.typeId);
+builtOpts.push(`<option value="${pi}">Ô #${pi + 1}: ${bt?bt.icon :""} ${bt?bt.name :p.typeId}</option>`);
+}
+twGrid.innerHTML=tamedArr.map(tw=>{
+const sp=C.getSpecies(tw.speciesId);
+const foodId=(sp&&sp.favoriteFood)||"spirit_herb";
+const foodMeta=itemDb[foodId]||{icon:"🌿",name:foodId};
+const prodMeta=(sp&&sp.produceItemId&&sp.produceItemId!=="primeval_stone")?(itemDb[sp.produceItemId]||{icon:"📦",name:sp.produceItemId}) :null;
+const wMult=(1 + ((tw.level||1) - 1)*0.22)*(tw.assignedPlotIdx!==null&&tw.assignedPlotIdx!==undefined?1.25 :1.0);
+const rateParts=[];
+if (sp&&sp.bonusStonesPerMin>0) rateParts.push(`+${(sp.bonusStonesPerMin*wMult).toFixed(1)}💎/phút`);
+if (prodMeta&&sp&&sp.produceRate>0) rateParts.push(`+${(sp.produceRate*wMult).toFixed(2)} ${prodMeta.icon}/phút`);
+const selHtml=builtOpts.map(opt=>{
+const valMatch=opt.match(/value="([^"]*)"/);
+const vStr=valMatch?valMatch[1] :"";
+const isSel=(vStr===""&&(tw.assignedPlotIdx===null||tw.assignedPlotIdx===undefined))||(vStr!==""&&Number(vStr)===tw.assignedPlotIdx);
+return isSel?opt.replace("<option ","<option selected ") :opt;
+}).join("");
+return `
+<div class="list-card" style="border-color:#5cc995;display:flex;gap:10px;align-items:center;">
+<canvas class="bl-tw-cv" data-spid="${sp.id}" width="84" height="68" style="border-radius:6px;border:1px solid #d4af37;background:#091118;flex-shrink:0;"></canvas>
+<div style="flex:1;min-width:0;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+<strong style="color:#ffd700;font-size:13px;">${_esc(sp.name)} <span style="color:#7ef7c4;">(Lv.${tw.level||1}/10)</span></strong>
+<span class="badge" style="font-size:9.5px;">${_esc(sp.rarity)}</span>
+</div>
+<div class="sub-text" style="font-size:11px;color:#7ef7c4;margin-top:2px;">Sản lượng: ${rateParts.join(" • ")||"Cộng hưởng"}</div>
+<div style="margin-top:5px;">
+<select class="bl-tw-assign" data-uid="${_esc(tw.uid)}" style="width:100%;font-size:11px;padding:3px 5px;">${selHtml}</select>
+</div>
+<div style="display:flex;gap:5px;margin-top:6px;">
+<button class="btn-mini btn-primary bl-tw-feed" data-uid="${_esc(tw.uid)}" ${(tw.level||1)>=10?"disabled" :""}>${(tw.level||1)>=10?"Max Lv.10" :`🍖 Bồi Dưỡng (1x ${foodMeta.icon})`}</button>
+<button class="btn-mini btn-danger bl-tw-release" data-uid="${_esc(tw.uid)}">🕊️ Phóng Sinh</button>
+</div>
+</div>
+</div>`;
+}).join("");
+
+twGrid.querySelectorAll(".bl-tw-cv").forEach(cEl=>{
+C.renderPortraitToCanvas(cEl,cEl.getAttribute("data-spid"));
+});
+twGrid.querySelectorAll(".bl-tw-assign").forEach(sel=>{
+sel.addEventListener("change",()=>{
+const res=sys.assignTamedToPlot(sel.getAttribute("data-uid"),sel.value===""?null :Number(sel.value));
+this.addLog(res.message,res.success?"system" :"warning");
+this.renderBlessedLandTab();
+});
+});
+twGrid.querySelectorAll(".bl-tw-feed").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const res=sys.feedTamedWildlife(btn.getAttribute("data-uid"));
+this.addLog(res.message,res.success?"cultivation" :"warning");
+this.updateHubTopbar();
+this.renderBlessedLandTab();
+});
+});
+twGrid.querySelectorAll(".bl-tw-release").forEach(btn=>{
+btn.addEventListener("click",()=>{
+if (confirm("Phóng sinh Linh Thú này về thiên nhiên Phúc Địa (nhận Nhân Khí & Lĩnh Ngộ Nô Đạo)?")) {
+const res=sys.releaseTamedWildlife(btn.getAttribute("data-uid"));
+this.addLog(res.message,"loot");
+this.updateHubTopbar();
+this.renderBlessedLandTab();
+}
+});
+});
+}
+}
 }
 
 global.BlessedLandUI={

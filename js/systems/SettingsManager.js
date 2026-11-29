@@ -91,7 +91,10 @@ items:[
 
 const DEFAULT_SETTINGS={
 // Graphics & Display
-graphicsQuality:"high", // "high" | "medium" | "low"
+graphicsQuality:"high", // "lowest" | "low" | "medium" | "high"
+sharpnessLevel:"medium", // "lowest" | "low" | "medium" | "high"
+detailLevel:"high", // "lowest" | "low" | "medium" | "high"
+effectsLevel:"high", // "lowest" | "low" | "medium" | "high"
 weatherEffects:true,
 vignetteEnabled:true,
 floatingTextEnabled:true,
@@ -355,19 +358,44 @@ osc.start(now);osc.stop(now + 0.075);
 } catch (e) {}
 }
 
+_tierToRank(val,fallback=2) {
+if (val==="lowest") return 0;
+if (val==="low") return 1;
+if (val==="medium") return 2;
+if (val==="high"||val==="ultra") return 3;
+return fallback;
+}
+getSharpnessRank() {
+return this._tierToRank(this.settings&&this.settings.sharpnessLevel,2);
+}
+getDetailRank() {
+return this._tierToRank(this.settings&&this.settings.detailLevel,3);
+}
+getEffectsRank() {
+return this._tierToRank(this.settings&&this.settings.effectsLevel,3);
+}
+getParticleScale() {
+const r=this.getEffectsRank();
+return r===0?0.18 :(r===1?0.45 :(r===2?0.75 :1.0));
+}
+getSmoothingQuality() {
+const r=this.getSharpnessRank();
+return r>=3?"medium" :"low";
+}
 getRenderDpr() {
-const q=this.settings&&this.settings.graphicsQuality?this.settings.graphicsQuality :"high";
+const r=this.getSharpnessRank();
 const nativeDpr=Math.max(1,Number(window.devicePixelRatio)||1);
-if (q==="low") return 1.0;
-if (q==="medium") return Number(Math.min(1.75,nativeDpr).toFixed(2));
-if (q==="ultra") return Number(Math.min(3.0,Math.max(1.5,nativeDpr)).toFixed(2));
-return Number(Math.min(2.5,Math.max(1.25,nativeDpr)).toFixed(2));
+if (r===0) return 0.65;
+if (r===1) return 0.85;
+if (r===2) return 1.0;
+return Number(Math.min(1.5,nativeDpr).toFixed(2));
 }
 getChunkScale() {
-const q=this.settings&&this.settings.graphicsQuality?this.settings.graphicsQuality :"high";
-if (q==="low") return 1;
-if (q==="medium") return 1.5;
-return 2;
+const r=this.getSharpnessRank();
+if (r===0) return 0.75;
+if (r===1) return 1.0;
+if (r===2) return 1.25;
+return 1.5;
 }
 applyAll() {
 const s=this.settings;
@@ -376,7 +404,7 @@ document.documentElement.style.setProperty("--ui-font-scale",`${scalePct}%`);
 if (document.body) {
 document.body.style.fontSize=`${(14*scalePct/100).toFixed(1)}px`;
 document.body.classList.toggle("hide-minimap-pref",!s.showMinimap);
-document.body.classList.toggle("low-fx-mode",s.graphicsQuality==="low");
+document.body.classList.toggle("low-fx-mode",this.getEffectsRank()<=1);
 }
 
 // Sync BGM Engine
@@ -439,7 +467,7 @@ const mobSel=document.getElementById("mobile-ui-mode-select");
 if (mobSel) mobSel.value=s.mobileMode;
 }
 
-const _curQ=s.graphicsQuality||"high";
+const _curQ=`${s.sharpnessLevel||"medium"}|${s.detailLevel||"high"}|${s.effectsLevel||"high"}`;
 if (this._lastAppliedQuality!==_curQ) {
 this._lastAppliedQuality=_curQ;
 const gNow=global.vanCoTienDoGame;
@@ -604,14 +632,53 @@ body.innerHTML=`
 <div class="ext-set-list">
 <div class="ext-set-row">
 <div class="ext-set-info">
-<strong>✨ Chất Lượng Hiệu Ứng & Hạt</strong>
-<small>Giảm số hạt chiêu thức & thời tiết để tối ưu mượt cho điện thoại hoặc máy yếu.</small>
+<strong>⚡ Cấu Hình Nhanh Đồ Họa (Preset)</strong>
+<small>Chỉnh nhanh đồng bộ cả 3 mục Độ Nét, Độ Chi Tiết và Hiệu Ứng bên dưới.</small>
 </div>
 <select id="set-graphics-quality" class="ext-set-select">
-<option value="ultra" ${s.graphicsQuality==="ultra"?"selected" :""}>Siêu Nét (Retina Native DPR tới 3x)</option>
-<option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Sắc nét HD 2.5x + Đầy đủ hiệu ứng)</option>
-<option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (1.75x Cân bằng)</option>
-<option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (1x Tiết kiệm pin / Mượt tối đa)</option>
+<option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Sắc nét + Đầy đủ chi tiết)</option>
+<option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (Cân bằng 60+ FPS)</option>
+<option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (Mượt tối đa)</option>
+<option value="lowest" ${s.graphicsQuality==="lowest"?"selected" :""}>Thấp Nhất (Siêu nhẹ / Chống giật)</option>
+</select>
+</div>
+
+<div class="ext-set-row">
+<div class="ext-set-info">
+<strong>🔍 Độ Nét (Độ Phân Giải Render)</strong>
+<small>Điều chỉnh độ phân giải Canvas &amp; độ nét bản đồ (Trung bình = 100% gốc, Cao = tới 1.5x).</small>
+</div>
+<select id="set-sharpness-level" class="ext-set-select">
+<option value="lowest" ${s.sharpnessLevel==="lowest"?"selected" :""}>Thấp nhất (0.65x — Siêu mượt)</option>
+<option value="low" ${s.sharpnessLevel==="low"?"selected" :""}>Thấp (0.85x — Rất nhẹ)</option>
+<option value="medium" ${s.sharpnessLevel==="medium"?"selected" :""}>Trung bình (1.0x — Chuẩn 60+ FPS)</option>
+<option value="high" ${s.sharpnessLevel==="high"?"selected" :""}>Cao (Tới 1.5x — Sắc nét)</option>
+</select>
+</div>
+
+<div class="ext-set-row">
+<div class="ext-set-info">
+<strong>🌿 Độ Chi Tiết (Môi Trường &amp; Vật Thể)</strong>
+<small>Điều chỉnh mật độ cây cỏ, mặt nước động và bộ nhớ đệm nhân vật/quái vật.</small>
+</div>
+<select id="set-detail-level" class="ext-set-select">
+<option value="lowest" ${s.detailLevel==="lowest"?"selected" :""}>Thấp nhất (Giảm cây/nước động, tối ưu FPS)</option>
+<option value="low" ${s.detailLevel==="low"?"selected" :""}>Thấp (Giản lược vật thể phụ)</option>
+<option value="medium" ${s.detailLevel==="medium"?"selected" :""}>Trung bình (Đầy đủ cảnh quan + Cache nhanh)</option>
+<option value="high" ${s.detailLevel==="high"?"selected" :""}>Cao (Toàn bộ cây cỏ, nước chảy &amp; chi tiết)</option>
+</select>
+</div>
+
+<div class="ext-set-row">
+<div class="ext-set-info">
+<strong>✨ Mức Hiệu Ứng &amp; Hạt Chiêu Thức</strong>
+<small>Điều chỉnh số lượng hạt nổ, lá rơi, gợn sóng và hào quang khi giao chiến đông.</small>
+</div>
+<select id="set-effects-level" class="ext-set-select">
+<option value="lowest" ${s.effectsLevel==="lowest"?"selected" :""}>Thấp nhất (20% hạt — Tối giản)</option>
+<option value="low" ${s.effectsLevel==="low"?"selected" :""}>Thấp (45% hạt — Nhẹ máy)</option>
+<option value="medium" ${s.effectsLevel==="medium"?"selected" :""}>Trung bình (75% hạt — Cân bằng)</option>
+<option value="high" ${s.effectsLevel==="high"?"selected" :""}>Cao (100% hạt — Đầy đủ rực rỡ)</option>
 </select>
 </div>
 
@@ -669,7 +736,17 @@ body.innerHTML=`
 </div>
 </div>
 `;
-body.querySelector("#set-graphics-quality").addEventListener("change",(e)=>this.set("graphicsQuality",e.target.value));
+body.querySelector("#set-graphics-quality").addEventListener("change",(e)=>{
+const v=e.target.value;
+this.settings.graphicsQuality=v;
+this.settings.sharpnessLevel=v==="high"?"high" :v;
+this.settings.detailLevel=v;
+this.settings.effectsLevel=v;
+this._save();this.applyAll();this._renderTabBody();
+});
+body.querySelector("#set-sharpness-level").addEventListener("change",(e)=>this.set("sharpnessLevel",e.target.value));
+body.querySelector("#set-detail-level").addEventListener("change",(e)=>this.set("detailLevel",e.target.value));
+body.querySelector("#set-effects-level").addEventListener("change",(e)=>this.set("effectsLevel",e.target.value));
 body.querySelector("#set-weather").addEventListener("change",(e)=>this.set("weatherEffects",e.target.checked));
 body.querySelector("#set-vignette").addEventListener("change",(e)=>this.set("vignetteEnabled",e.target.checked));
 body.querySelector("#set-floating-text").addEventListener("change",(e)=>this.set("floatingTextEnabled",e.target.checked));

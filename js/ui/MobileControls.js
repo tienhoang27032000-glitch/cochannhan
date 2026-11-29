@@ -52,6 +52,7 @@ tabs:[
 id:"cat_world",icon:"🏯",label:"Thế Lực",
 tabs:[
 {id:"tab-faction",label:"🏯 Thế Lực"},
+{id:"tab-codex",label:"🏆 Thành Tựu & Cẩm Nang"},
 {id:"tab-settings",label:"💾 Lưu / Tải"}
 ]
 }
@@ -553,6 +554,11 @@ const ghBtnsHtml=[0,1,2].map((idx)=>`
 
 wrapper.innerHTML=`
 <!-- 1. ULTRA-SLIM FLOATING TOP HUD (Zero overlap, <36px height!) -->
+<div class="m-quick-zoom-pill" id="m-battle-zoom-pill">
+<button id="m-bz-out" title="Thu nhỏ">➖</button>
+<button id="m-bz-lbl" class="mqz-lbl" title="Chạm đổi nhanh tầm nhìn">100%</button>
+<button id="m-bz-in" title="Phóng to">➕</button>
+</div>
 <div class="m-bat-topbar">
 <div class="m-bat-status" id="m-bat-status">
 <div class="m-bat-srow">
@@ -585,6 +591,7 @@ wrapper.innerHTML=`
 <button class="m-bubble-btn" id="m-btn-stone" title="Hấp thu Nguyên Thạch"><span>💎</span><small id="m-stone-count">0</small></button>
 <button class="m-bubble-btn" id="m-btn-herb" title="Dùng Thảo Dược"><span>🌿</span><small id="m-herb-count">0</small></button>
 <button class="m-bubble-btn m-btn-interact" id="m-btn-interact" title="Tương tác"><span>🤝</span><small>E</small></button>
+<button class="m-bubble-btn" id="m-btn-autobattle" title="Tự Đánh Chiến Thuật"><span>🤖</span><small>AI</small></button>
 </div>
 <div id="mobile-joystick-zone">
 <div class="joystick-base" id="mobile-joystick-base">
@@ -660,12 +667,37 @@ this.el.mBatProgFill=wrapper.querySelector("#m-bat-progfill");
 this.el.mobileMinimapBox=wrapper.querySelector("#m-bat-minimap-box");
 this.el.battleMenuModal=bMenuModal;
 this.el.battleMenuZoomLbl=bMenuModal.querySelector("#m-bmenu-zrst");
+this.el.battleQuickZoomLbl=document.getElementById("m-bz-lbl");
+const syncBattleZoomLbl=(z)=>{
+const txt=`${Math.round((z||1)*100)}%`;
+if (this.el.battleMenuZoomLbl) this.el.battleMenuZoomLbl.textContent=txt;
+if (this.el.battleQuickZoomLbl) this.el.battleQuickZoomLbl.textContent=txt;
+};
+const bindHoldZoom=(btn,delta)=>{
+if (!btn) return;
+let holdTimer=null;
+const step=()=>{if (this.game) syncBattleZoomLbl(this.game.adjustBattleZoom(delta));};
+const stop=()=>{if (holdTimer) {clearInterval(holdTimer);holdTimer=null;}};
+this._on(btn,"pointerdown",(e)=>{e.preventDefault();e.stopPropagation();step();stop();holdTimer=setInterval(step,105);});
+this._on(btn,"pointerup",stop);this._on(btn,"pointercancel",stop);this._on(btn,"pointerleave",stop);
+};
+bindHoldZoom(document.getElementById("m-bz-out"),-0.14);
+bindHoldZoom(document.getElementById("m-bz-in"),0.14);
+const bzRst=document.getElementById("m-bz-lbl");
+if (bzRst) this._on(bzRst,"pointerdown",(e)=>{
+e.preventDefault();e.stopPropagation();
+if (!this.game|| !this.game.map) return;
+const cur=this.game.map.camera.zoom||1.0;
+const next=Math.abs(cur - 1.0)<0.08?0.65 :(cur<0.85?1.35 :1.0);
+syncBattleZoomLbl(this.game.setBattleZoom(next,true));
+});
 
 this.el.joystickZone=wrapper.querySelector("#mobile-joystick-zone");
 this.el.joystickBase=wrapper.querySelector("#mobile-joystick-base");
 this.el.joystickKnob=wrapper.querySelector("#mobile-joystick-knob");
 this.el.joystickHint=wrapper.querySelector("#mobile-joystick-hint");
 this.el.interactToast=wrapper.querySelector("#mobile-interact-toast");
+const bAutoMob=document.getElementById("m-btn-autobattle");if (bAutoMob) bAutoMob.addEventListener("click",(e)=>{e.stopPropagation();if (this.game&&this.game.autoBattle) this.game.autoBattle.toggle();});
 this.el.btnInteract=wrapper.querySelector("#m-btn-interact");
 this.el.btnJump=wrapper.querySelector("#m-btn-jump");
 this.el.btnDash=wrapper.querySelector("#m-btn-dash");
@@ -874,39 +906,53 @@ this._on(zone,"lostpointercapture",()=>this.resetJoystick());
 _bindCanvasTouchAim() {
 const canvas=document.getElementById("gameCanvas");
 if (!canvas) return;
+const syncLbl=(z)=>{
+const txt=`${Math.round((z||1)*100)}%`;
+if (this.el.battleQuickZoomLbl) this.el.battleQuickZoomLbl.textContent=txt;
+if (this.el.battleMenuZoomLbl) this.el.battleMenuZoomLbl.textContent=txt;
+};
+this._on(canvas,"touchstart",(e)=>{
+if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
+if (e.touches&&e.touches.length>=2&&this.game.map) {
+e.preventDefault();
+const t0=e.touches[0];const t1=e.touches[1];
+this._pinchStartDist=Math.max(12,Math.hypot(t1.clientX - t0.clientX,t1.clientY - t0.clientY));
+this._pinchStartZoom=this.game.map.camera.zoom||1.0;
+this._pinchGraceUntil=performance.now() + 260;
+}
+},{passive:false});
+this._on(canvas,"touchmove",(e)=>{
+if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
+if (e.touches&&e.touches.length>=2&&this._pinchStartDist>10&&this.game.map) {
+e.preventDefault();
+const t0=e.touches[0];const t1=e.touches[1];
+const newDist=Math.max(10,Math.hypot(t1.clientX - t0.clientX,t1.clientY - t0.clientY));
+const ratio=Math.pow(newDist / this._pinchStartDist,1.18);
+const z=this.game.setBattleZoom(this._pinchStartZoom*ratio,true);
+syncLbl(z);
+this._pinchGraceUntil=performance.now() + 260;
+}
+},{passive:false});
+this._on(canvas,"touchend",(e)=>{
+if (!e.touches||e.touches.length<2) this._pinchStartDist=0;
+},{passive:true});
+
 this._on(canvas,"pointerdown",(e)=>{
 if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
+if (this._pinchGraceUntil&&performance.now()<this._pinchGraceUntil) return;
 this._canvasPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-if (this._canvasPointers.size===2&&this.game.map) {
-const pts=Array.from(this._canvasPointers.values());
-this._pinchStartDist=Math.hypot(pts[1].x - pts[0].x,pts[1].y - pts[0].y);
-this._pinchStartZoom=this.game.map.camera.zoom||1.0;
-return;
-}
 if (this._canvasPointers.size===1&&this.game.map) {
 const pt=this.game.map.screenToWorld(e.clientX,e.clientY);
 this.manualAim={active:true,worldX:pt.x,worldY:pt.y,expireAt:performance.now() + 2600};
 this._syncCursorToWorld(pt.x,pt.y);
 }
 });
-this._on(canvas,"pointermove",(e)=>{
-if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
-if (!this._canvasPointers.has(e.pointerId)) return;
-this._canvasPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-if (this._canvasPointers.size===2&&this._pinchStartDist>10) {
-e.preventDefault();
-const pts=Array.from(this._canvasPointers.values());
-const newDist=Math.hypot(pts[1].x - pts[0].x,pts[1].y - pts[0].y);
-this.game.setBattleZoom(this._pinchStartZoom*(newDist / this._pinchStartDist),true);
-}
-});
 const clearPtr=(e)=>{
 this._canvasPointers.delete(e.pointerId);
 if (this._canvasPointers.size<2) this._pinchStartDist=0;
 };
-this._on(canvas,"pointerup",clearPtr);
-this._on(canvas,"pointercancel",clearPtr);
-this._on(canvas,"lostpointercapture",clearPtr);
+this._on(window,"pointerup",clearPtr);
+this._on(window,"pointercancel",clearPtr);
 }
 
 _resolveMobileAimTarget() {

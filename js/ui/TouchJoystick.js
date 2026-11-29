@@ -84,7 +84,7 @@ this.active=true;
 const rect=this._base.getBoundingClientRect();
 this._cx=rect.left + rect.width*0.5;
 this._cy=rect.top + rect.height*0.5;
-this._maxR=Math.max(26,rect.width*0.38);
+this._maxR=Math.max(30,rect.width*0.42);
 if (this._base) this._base.classList.add("vjoy-active");
 try {root.setPointerCapture(e.pointerId);} catch (err) {}
 updateFromClient(e.clientX,e.clientY);

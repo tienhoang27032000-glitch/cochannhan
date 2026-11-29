@@ -422,18 +422,53 @@ rewardImmStones:6
 }
 ];
 const ACHIEVEMENTS_DB=[
-{id:"ach_first_blood",name:"Bước Chân Cổ Sư",icon:"⚔️",desc:"Tiêu diệt tổng cộng 25 kẻ địch.",statKey:"kills",target:25,rewardStones:60,rewardHumanQi:10},
-{id:"ach_slayer_200",name:"Sát Phạt Ngũ Vực",icon:"🩸",desc:"Tiêu diệt tổng cộng 200 kẻ địch.",statKey:"kills",target:200,rewardStones:350,rewardHumanQi:30},
-{id:"ach_mechanic_5",name:"Phá Trận Kỳ Tài",icon:"🧩",desc:"Hoàn thành 5 cơ chế đặc biệt của Bản Đồ (Phá Trận Nhãn, Thủ Thành, Đoạt Bảo...).",statKey:"mechanicsCleared",target:5,rewardStones:180,rewardHumanQi:20},
-{id:"ach_event_5",name:"Hồng Vận Đương Đầu",icon:"🍀",desc:"Hoàn thành 5 Sự Kiện Ngẫu Nhiên Giữa Trận / Bí Cảnh.",statKey:"eventsCompleted",target:5,rewardStones:240,rewardHumanQi:25},
-{id:"ach_ruin_3",name:"Nhà Khảo Cổ Ngũ Vực",icon:"🗿",desc:"Khám phá 3 Di Tích Lịch Sử Thượng Cổ.",statKey:"ruinsExplored",target:3,rewardStones:320,rewardHumanQi:35},
-{id:"ach_auction_3",name:"Phú Giáp Nhất Phương",icon:"🔨",desc:"Thắng 3 phiên Đấu Giá Trực Tiếp.",statKey:"auctionsWon",target:3,rewardStones:480,rewardHumanQi:25},
-{id:"ach_sect_elder",name:"Trưởng Lão Tông Môn",icon:"🏯",desc:"Đạt chức vụ Trưởng Lão (Cấp 3) trở lên trong Tông Môn.",statKey:"sectRank",target:3,rewardStones:400,rewardHumanQi:35},
-{id:"ach_rep_350",name:"Uy Chấn Nhất Vực",icon:"🌟",desc:"Đạt 350 Danh Vọng tại bất kỳ khu vực nào trong Ngũ Vực.",statKey:"maxRegionRep",target:350,rewardStones:500,rewardHumanQi:40},
-{id:"ach_npc_friend",name:"Kết Giao Hào Kiệt",icon:"🤝",desc:"Đạt mức Tri Kỷ (80+ hảo cảm) với ít nhất 1 NPC Cổ Sư.",statKey:"maxNpcRelation",target:80,rewardStones:300,rewardHumanQi:25},
-{id:"ach_immortal_6",name:"Đắc Đạo Cổ Tiên",icon:"✨",desc:"Phá Khiếu Thăng Tiên đạt Lục Chuyển Cổ Tiên.",statKey:"rank",target:6,rewardStones:1200,rewardHumanQi:60,rewardImmStones:5},
-{id:"ach_trib_3",name:"Nghịch Thiên Độ Kiếp",icon:"⚡",desc:"Vượt qua 3 lần Thử Thách Thiên Kiếp Tương Tác.",statKey:"tribulationsCleared",target:3,rewardStones:1500,rewardHumanQi:80,rewardImmStones:6},
-{id:"ach_venerable_9",name:"Vô Địch Cửu Chuyển Tôn Giả",icon:"👑",desc:"Chứng Đạo Thành Tôn & trở thành Đạo Chủ Cửu Chuyển!",statKey:"rank",target:9,rewardStones:10000,rewardHumanQi:200,rewardImmStones:20}
+// --- CHIẾN ĐẤU & CẢNH GIỚI (combat) ---
+{id:"ach_first_blood",cat:"combat",name:"Bước Chân Cổ Sư",icon:"⚔️",desc:"Tiêu diệt tổng cộng 25 kẻ địch.",statKey:"kills",target:25,rewardStones:60,rewardHumanQi:10},
+{id:"ach_slayer_200",cat:"combat",name:"Sát Phạt Ngũ Vực",icon:"🩸",desc:"Tiêu diệt tổng cộng 200 kẻ địch.",statKey:"kills",target:200,rewardStones:350,rewardHumanQi:30},
+{id:"ach_slayer_1000",cat:"combat",name:"Vạn Cốt Khô Tàn",icon:"💀",desc:"Tiêu diệt tổng cộng 1.000 kẻ địch trên các chiến trường.",statKey:"kills",target:1000,rewardStones:1400,rewardHumanQi:70,rewardImmStones:3},
+{id:"ach_stages_10",cat:"combat",name:"Chinh Chiến Thập Phương",icon:"🗺️",desc:"Vượt qua ít nhất 10 Bản Đồ Lịch Luyện khác nhau.",statKey:"stagesCleared",target:10,rewardStones:360,rewardHumanQi:30},
+{id:"ach_stages_25",cat:"combat",name:"Bình Định Phong Ma Quật",icon:"🏯",desc:"Chinh phục toàn bộ 25 Ải Chính Tuyến từ Nam Cương tới Phong Ma Quật.",statKey:"stagesCleared",target:25,rewardStones:3500,rewardHumanQi:120,rewardImmStones:8},
+{id:"ach_mechanic_5",cat:"combat",name:"Phá Trận Kỳ Tài",icon:"🧩",desc:"Hoàn thành 5 cơ chế đặc biệt của Bản Đồ (Phá Trận Nhãn, Thủ Thành, Đoạt Bảo...).",statKey:"mechanicsCleared",target:5,rewardStones:180,rewardHumanQi:20},
+{id:"ach_km_mastery_300",cat:"combat",name:"Sát Chiêu Đại Thành",icon:"⚡",desc:"Rèn luyện 1 Sát Chiêu đạt cảnh giới Đại Thành (300+ điểm thuần thục).",statKey:"maxKillerMastery",target:300,rewardStones:420,rewardHumanQi:35},
+{id:"ach_km_mastery_700",cat:"combat",name:"Xuất Thần Nhập Hóa",icon:"🌟",desc:"Đưa 1 Sát Chiêu lên cảnh giới tối thượng Xuất Thần Nhập Hóa (700+ thuần thục).",statKey:"maxKillerMastery",target:700,rewardStones:1250,rewardHumanQi:65,rewardImmStones:3},
+{id:"ach_immortal_6",cat:"combat",name:"Đắc Đạo Cổ Tiên",icon:"✨",desc:"Phá Khiếu Thăng Tiên đạt Lục Chuyển Cổ Tiên.",statKey:"rank",target:6,rewardStones:1200,rewardHumanQi:60,rewardImmStones:5},
+{id:"ach_trib_3",cat:"combat",name:"Nghịch Thiên Độ Kiếp",icon:"🌩️",desc:"Vượt qua 3 lần Thử Thách Thiên Kiếp Tương Tác.",statKey:"tribulationsCleared",target:3,rewardStones:1500,rewardHumanQi:80,rewardImmStones:6},
+{id:"ach_venerable_9",cat:"combat",name:"Vô Địch Cửu Chuyển Tôn Giả",icon:"👑",desc:"Chứng Đạo Thành Tôn & trở thành Đạo Chủ Cửu Chuyển!",statKey:"rank",target:9,rewardStones:10000,rewardHumanQi:200,rewardImmStones:20},
+
+// --- CỔ TRÙNG, LUYỆN ĐẠO & TIÊN CỔ ỐC (gu) ---
+{id:"ach_gu_collect_15",cat:"gu",name:"Sơ Nhập Cổ Hải",icon:"🪲",desc:"Sở hữu ít nhất 15 loài Cổ Trùng khác nhau trong Kho Cổ.",statKey:"uniqueGuOwned",target:15,rewardStones:200,rewardHumanQi:20},
+{id:"ach_gu_collect_45",cat:"gu",name:"Bách Cổ Tàng Thư",icon:"📖",desc:"Sưu tầm ít nhất 45 loài Cổ Trùng khác nhau trong tổng số 212 loài.",statKey:"uniqueGuOwned",target:45,rewardStones:750,rewardHumanQi:45,rewardImmStones:2},
+{id:"ach_gu_collect_100",cat:"gu",name:"Cổ Đạo Đại Tông Sư",icon:"🌌",desc:"Sưu tầm từ 100 loài Cổ Trùng khác nhau trở lên.",statKey:"uniqueGuOwned",target:100,rewardStones:2800,rewardHumanQi:110,rewardImmStones:8},
+{id:"ach_imm_gu_3",cat:"gu",name:"Tiên Cổ Tụ Hội",icon:"💎",desc:"Sở hữu đồng thời từ 3 con Tiên Cổ (Lục Chuyển trở lên).",statKey:"immortalGuOwned",target:3,rewardStones:1600,rewardHumanQi:60,rewardImmStones:4},
+{id:"ach_trait_fusion_3",cat:"gu",name:"Thôn Phệ Di Truyền",icon:"🐉",desc:"Truyền thành công tổng cộng 3 dòng Đặc Tính Thôn Phệ lên Cổ Trùng.",statKey:"traitFusions",target:3,rewardStones:420,rewardHumanQi:30},
+{id:"ach_gu_house_1",cat:"gu",name:"Khởi Tạo Cổ Ốc",icon:"🏛️",desc:"Lắp ghép thành công tòa Tiên Cổ Ốc đầu tiên.",statKey:"guHousesOwned",target:1,rewardStones:350,rewardHumanQi:30},
+{id:"ach_gu_house_3",cat:"gu",name:"Tam Ốc Liên Hoàn",icon:"🏰",desc:"Sở hữu từ 3 tòa Tiên Cổ Ốc để khai mở Tam Tài Cộng Hưởng.",statKey:"guHousesOwned",target:3,rewardStones:1400,rewardHumanQi:75,rewardImmStones:4},
+
+// --- NGŨ VỰC VÔ HẠN & KHÁM PHÁ (regions) ---
+{id:"ach_settle_3",cat:"regions",name:"Lữ Khách Ngũ Vực",icon:"🏘️",desc:"Khám phá 3 Ngôi Làng hoặc Thành Thị trên Bản Đồ Vô Hạn Ngũ Vực.",statKey:"settlementsFound",target:3,rewardStones:160,rewardHumanQi:18},
+{id:"ach_settle_12",cat:"regions",name:"Vạn Lý Hành Giả",icon:"🌍",desc:"Khám phá 12 Ngôi Làng / Thành Thị khắp 5 Đại Vực.",statKey:"settlementsFound",target:12,rewardStones:650,rewardHumanQi:45,rewardImmStones:2},
+{id:"ach_anomaly_5",cat:"regions",name:"Kỳ Ngộ Thiên Ngoại",icon:"☄️",desc:"Khai phá 5 Thiên Địa Dị Tượng (Thiên Thạch / Truyền Thừa) trên Ngũ Vực.",statKey:"anomaliesClaimed",target:5,rewardStones:420,rewardHumanQi:35},
+{id:"ach_brawl_5",cat:"regions",name:"Hoang Dã Đấu Pháp",icon:"🥊",desc:"Đánh bại 5 Tán Tu / Kiếp Phỉ ngoài vùng hoang dã Ngũ Vực.",statKey:"regionBrawls",target:5,rewardStones:320,rewardHumanQi:25},
+{id:"ach_siege_1",cat:"regions",name:"Anh Hùng Hộ Thôn",icon:"🛡️",desc:"Bảo vệ thành công 1 Ngôi Làng hoặc Thành Thị trước Thú Triều Công Thành.",statKey:"regionSieges",target:1,rewardStones:480,rewardHumanQi:40},
+{id:"ach_town_auc_3",cat:"regions",name:"Bá Chủ Hắc Thị",icon:"🏛️",desc:"Thắng 3 phiên Đấu Giá Ngầm tại các Thành Thị Ngũ Vực.",statKey:"regionAuctions",target:3,rewardStones:550,rewardHumanQi:35},
+
+// --- PHÚC ĐỊA & SINH THÁI (blessed) ---
+{id:"ach_bl_build_6",cat:"blessed",name:"Khai Hoang Tiên Khiếu",icon:"🏡",desc:"Xây dựng từ 6 Tài Nguyên Điểm trở lên trong Phúc Địa.",statKey:"blessedBuildings",target:6,rewardStones:280,rewardHumanQi:25},
+{id:"ach_species_10",cat:"blessed",name:"Nhất Diện Bách Thú",icon:"🦌",desc:"Gặp gỡ 10/20 loài sinh vật trong Phúc Địa Bách Thú Đồ Giám.",statKey:"speciesDiscovered",target:10,rewardStones:260,rewardHumanQi:25},
+{id:"ach_species_20",cat:"blessed",name:"Hoàn Thiện Bách Thú Đồ Giám",icon:"🦄",desc:"Gặp gỡ đủ trọn bộ 20/20 loài sinh vật vẽ tay của Phúc Địa!",statKey:"speciesDiscovered",target:20,rewardStones:1200,rewardHumanQi:75,rewardImmStones:4},
+{id:"ach_tame_4",cat:"blessed",name:"Thánh Sư Thuần Dưỡng",icon:"💖",desc:"Thuần dưỡng và định cư 4 loài Linh Thú trong hệ sinh thái Phúc Địa.",statKey:"wildlifeTamed",target:4,rewardStones:450,rewardHumanQi:35},
+{id:"ach_bl_def_3",cat:"blessed",name:"Trấn Thủ Phúc Địa",icon:"🔥",desc:"Phòng thủ / Độ Tai Kiếp Động thành công 3 lần bảo vệ Phúc Địa.",statKey:"blessedDefenses",target:3,rewardStones:680,rewardHumanQi:45,rewardImmStones:2},
+
+// --- NGHỊCH LƯU HÀ & THẾ LỰC GIANG HỒ (world) ---
+{id:"ach_rf_5",cat:"world",name:"Phá Lãng Quyền Cước",icon:"🌊",desc:"Vượt qua Tầng 5 bằng đấm đá tay không trong Nghịch Lưu Hà (Vô Tận).",statKey:"rfBestFloor",target:5,rewardStones:350,rewardHumanQi:30},
+{id:"ach_rf_15",cat:"world",name:"Nghịch Lưu Chi Chủ",icon:"👑",desc:"Vượt qua Tầng 15 trong Nghịch Lưu Hà (Vô Tận).",statKey:"rfBestFloor",target:15,rewardStones:2400,rewardHumanQi:100,rewardImmStones:6},
+{id:"ach_event_5",cat:"world",name:"Hồng Vận Đương Đầu",icon:"🍀",desc:"Hoàn thành 5 Sự Kiện Ngẫu Nhiên Giữa Trận / Bí Cảnh.",statKey:"eventsCompleted",target:5,rewardStones:240,rewardHumanQi:25},
+{id:"ach_ruin_3",cat:"world",name:"Nhà Khảo Cổ Ngũ Vực",icon:"🗿",desc:"Khám phá 3 Di Tích Lịch Sử Thượng Cổ.",statKey:"ruinsExplored",target:3,rewardStones:320,rewardHumanQi:35},
+{id:"ach_auction_3",cat:"world",name:"Phú Giáp Nhất Phương",icon:"🔨",desc:"Thắng 3 phiên Đấu Giá Trực Tiếp.",statKey:"auctionsWon",target:3,rewardStones:480,rewardHumanQi:25},
+{id:"ach_sect_elder",cat:"world",name:"Trưởng Lão Tông Môn",icon:"🏯",desc:"Đạt chức vụ Trưởng Lão (Cấp 3) trở lên trong Tông Môn.",statKey:"sectRank",target:3,rewardStones:400,rewardHumanQi:35},
+{id:"ach_rep_350",cat:"world",name:"Uy Chấn Nhất Vực",icon:"🌟",desc:"Đạt 350 Danh Vọng tại bất kỳ khu vực nào trong Ngũ Vực.",statKey:"maxRegionRep",target:350,rewardStones:500,rewardHumanQi:40},
+{id:"ach_npc_friend",cat:"world",name:"Kết Giao Hào Kiệt",icon:"🤝",desc:"Đạt mức Tri Kỷ (80+ hảo cảm) với ít nhất 1 NPC Cổ Sư.",statKey:"maxNpcRelation",target:80,rewardStones:300,rewardHumanQi:25},
+{id:"ach_titles_6",cat:"world",name:"Danh Chấn Thiên Hạ",icon:"🏅",desc:"Mở khóa ít nhất 6 Danh Hiệu Giang Hồ & Tiên Đạo.",statKey:"titlesUnlocked",target:6,rewardStones:650,rewardHumanQi:45,rewardImmStones:2}
 ];
 const NPC_RELATION_TIERS=[
 {min:-999,label:"Thù Địch",color:"#ff5252",discount:0},
@@ -669,6 +704,12 @@ if (res[k]!==undefined) res[k] +=v;
 const maxTier=this.getRegionReputationTier(
 Object.keys(this.reputation).sort((a,b)=>(this.reputation[b]||0) - (this.reputation[a]||0))[0]
 );
+const achTier=Math.floor((Array.isArray(this.claimedAchievements)?this.claimedAchievements.length :0) / 4);
+if (achTier>0) {
+res.hpPct +=achTier*0.04;
+res.atkPct +=achTier*0.03;
+res.stoneDropPct +=achTier*0.05;
+}
 res.shopDiscount=Math.min(0.35,res.shopDiscount + (maxTier.discount||0));
 return res;
 }
@@ -759,15 +800,26 @@ ui.addLog(`🔍 Hoàn thành Nhiệm Vụ Ẩn 【${hq.title}】! Nhận 💎 +$
 }
 }
 getAchievementProgress(ach) {
-const pl=this.game&&this.game.player;
-const ap=this.game&&this.game.aperture;
-const enemies=this.game&&this.game.enemies;
+const g=this.game;
+const pl=g&&g.player;
+const ap=g&&g.aperture;
+const gs=g&&g.guSystem;
+const enemies=g&&g.enemies;
+const fr=g&&g.fiveRegions;
+const bl=g&&g.blessedLand;
+const rf=g&&g.reverseFlow;
+const gh=g&&g.guHouse;
 switch (ach.statKey) {
 case "kills":return pl?(pl.kills||0) :0;
+case "stagesCleared":return g&&g.stageClears?Object.keys(g.stageClears).filter(k=>(g.stageClears[k]||0)>0).length :0;
 case "mechanicsCleared":return this.stats.mechanicsCleared||0;
+case "maxKillerMastery":{
+const list=(gs&&Array.isArray(gs.savedKillerMoves))?gs.savedKillerMoves :[];
+return list.reduce((mx,m)=>Math.max(mx,Math.floor(Number(m&&m.masteryExp)||0)),0);
+}
 case "eventsCompleted":return this.stats.eventsCompleted||0;
 case "ruinsExplored":return this.exploredRuins.length;
-case "auctionsWon":return this.stats.auctionsWon||0;
+case "auctionsWon":return (this.stats.auctionsWon||0) + (fr?(fr.auctionsWon||0) :0);
 case "sectRank":return this.sect.id?this.sect.rankLevel :0;
 case "maxRegionRep":return this.getMaxRegionReputation();
 case "maxNpcRelation":
@@ -775,8 +827,59 @@ if (!enemies|| !Array.isArray(enemies.npcs)) return 0;
 return Math.max(0,...enemies.npcs.map(n=>n.relation||0));
 case "rank":return ap?(ap.rank||1) :1;
 case "tribulationsCleared":return this.stats.tribulationsCleared||0;
+case "uniqueGuOwned":{
+const list=(gs&&Array.isArray(gs.ownedGuList))?gs.ownedGuList :[];
+return new Set(list.filter(Boolean).map(x=>x.id)).size;
+}
+case "immortalGuOwned":{
+const list=(gs&&Array.isArray(gs.ownedGuList))?gs.ownedGuList :[];
+return list.filter(x=>x&&(x.rank||1)>=6).length;
+}
+case "traitFusions":{
+const list=(gs&&Array.isArray(gs.ownedGuList))?gs.ownedGuList :[];
+return list.reduce((s,x)=>s + (Array.isArray(x&&x.inheritedTraits)?x.inheritedTraits.length :0),0);
+}
+case "guHousesOwned":return gh&&typeof gh.getOwnedHouseIds==="function"?gh.getOwnedHouseIds().length :0;
+case "settlementsFound":return fr?(fr.totalSettlementsFound||0) :0;
+case "anomaliesClaimed":return fr?(fr.totalAnomaliesClaimed||0) :0;
+case "regionBrawls":return fr?(fr.brawlsWon||0) :0;
+case "regionSieges":return fr?(fr.siegesWon||0) :0;
+case "regionAuctions":return fr?(fr.auctionsWon||0) :0;
+case "blessedBuildings":return bl&&typeof bl.getBuildingCount==="function"?bl.getBuildingCount() :0;
+case "speciesDiscovered":return bl&&Array.isArray(bl.discoveredSpecies)?bl.discoveredSpecies.length :0;
+case "wildlifeTamed":return bl&&Array.isArray(bl.tamedWildlife)?bl.tamedWildlife.length :0;
+case "blessedDefenses":return bl?(bl.defensesWon||0) :0;
+case "rfBestFloor":return rf?(rf.bestFloor||0) :0;
+case "titlesUnlocked":return pl&&Array.isArray(pl.unlockedTitles)?pl.unlockedTitles.length :1;
 default:return 0;
 }
+}
+getReadyAchievementCount() {
+let c=0;
+for (const ach of ACHIEVEMENTS_DB) {
+if (!this.claimedAchievements.includes(ach.id)&&this.getAchievementProgress(ach)>=ach.target) c +=1;
+}
+return c;
+}
+claimAllReadyAchievements() {
+let count=0;let totStones=0;let totQi=0;let totImm=0;
+for (const ach of ACHIEVEMENTS_DB) {
+if (this.claimedAchievements.includes(ach.id)) continue;
+if (this.getAchievementProgress(ach)<ach.target) continue;
+const r=this.claimAchievement(ach.id);
+if (r&&r.success) {
+count +=1;
+totStones +=ach.rewardStones||0;
+totQi +=ach.rewardHumanQi||0;
+totImm +=ach.rewardImmStones||0;
+}
+}
+if (count===0) return {success:false,message:"Chưa có thành tựu mới nào đủ điều kiện nhận thưởng!"};
+if (this.game&&this.game.player) this.game.player.recalculateStats();
+return {
+success:true,count,
+message:`🏆 Đã nhận trọn ${count} Thành Tựu! Tổng thưởng: 💎 +${totStones.toLocaleString("vi-VN")}, ☯ +${totQi} Nhân Khí${totImm>0?`, 🌟 +${totImm} Tiên Thạch` :""}!`
+};
 }
 claimAchievement(achId) {
 const ach=ACHIEVEMENTS_DB.find(a=>a.id===achId);
@@ -792,6 +895,7 @@ pl.primevalStones +=ach.rewardStones||0;
 if (ach.rewardImmStones) pl.addItem("immortal_stone",ach.rewardImmStones);
 }
 if (ap&&ach.rewardHumanQi) ap.humanQi +=ach.rewardHumanQi;
+if (pl&&typeof pl.recalculateStats==="function") pl.recalculateStats();
 if (this.game) this.game.autoSaveNow("claim_achievement");
 return {
 success:true,

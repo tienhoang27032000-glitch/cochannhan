@@ -4,7 +4,9 @@
 const SETTLEMENT_CELL_PX=10400; // Expansive macro-cell so villages & giant towns are rare, rewarding discoveries!
 
 function hash2D(ix,iy,seed) {
-let h=(Math.imul(ix | 0,374761393) + Math.imul(iy | 0,668265263) + Math.imul(seed | 0,1442695041)) | 0;
+const xh=Math.floor(ix / 4294967296) | 0;
+const yh=Math.floor(iy / 4294967296) | 0;
+let h=(Math.imul(ix | 0,374761393) + Math.imul(iy | 0,668265263) + Math.imul(xh,1103515245) + Math.imul(yh,1664525) + Math.imul(seed | 0,1442695041)) | 0;
 h=(h ^ (h >>> 13)) | 0;
 h=Math.imul(h,1274126177);
 h=(h ^ (h >>> 16)) >>> 0;
@@ -29,7 +31,8 @@ return (top + (bot - top)*uy)*2 - 1;
 
 function fbm2D(x,y,seed,octaves=3) {
 let sum=0;let amp=0.5;let norm=0;
-let px=x;let py=y;
+let px=Number(x)||0;
+let py=Number(y)||0;
 for (let i=0;i<octaves;i++) {
 sum +=valueNoise2D(px,py,seed + i*1013)*amp;
 norm +=amp;
@@ -407,9 +410,12 @@ const sx1=Math.floor((maxX + pad - this.gridOffX)/SETTLEMENT_CELL_PX);
 const sy0=Math.floor((minY - pad - this.gridOffY)/SETTLEMENT_CELL_PX);
 const sy1=Math.floor((maxY + pad - this.gridOffY)/SETTLEMENT_CELL_PX);
 const out=[];
-for (let sy=sy0;sy<=sy1;sy++) {
-for (let sx=sx0;sx<=sx1;sx++) {
-const st=this.getSettlementInCell(sx,sy);
+const nSX=Math.max(0,Math.min(40,Math.floor(sx1 - sx0) + 1));
+const nSY=Math.max(0,Math.min(40,Math.floor(sy1 - sy0) + 1));
+for (let iy=0;iy<nSY;iy++) {
+const sy=sy0 + iy;
+for (let ix=0;ix<nSX;ix++) {
+const st=this.getSettlementInCell(sx0 + ix,sy);
 if (st) out.push(st);
 }
 }

@@ -752,13 +752,19 @@ if (mx===0&&my===0&&this._joy&&this._joy.active&&(Math.abs(this._joy.dx)>0.06||M
 mx=this._joy.dx;my=this._joy.dy;
 }
 const effSpd=pl.spd*b.spdMult*(pl.z>6?1.10 :1.0);
+pl.isMoving=false;
 if (mx!==0||my!==0) {
 const l=Math.hypot(mx,my);mx /=l;my /=l;
 pl.x +=mx*effSpd*dt;pl.y +=my*effSpd*dt;
-pl.facing=Math.abs(mx)>Math.abs(my)?(mx>0?"right" :"left") :(my>0?"down" :"up");
+pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(mx,my,pl.facing) :"up";
+pl.isMoving=true;pl.walkPhase=(pl.walkPhase||0) + dt*10.5;
 } else if (this._ptrDown) {
 const dx=this._ptrX - pl.x;const dy=this._ptrY - pl.y;const d=Math.hypot(dx,dy);
-if (d>26) {pl.x +=(dx/d)*effSpd*0.92*dt;pl.y +=(dy/d)*effSpd*0.92*dt;}
+if (d>26) {
+pl.x +=(dx/d)*effSpd*0.92*dt;pl.y +=(dy/d)*effSpd*0.92*dt;
+pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(dx,dy,pl.facing) :"up";
+pl.isMoving=true;pl.walkPhase=(pl.walkPhase||0) + dt*10.5;
+}
 }
 
 // River current push
@@ -1038,7 +1044,7 @@ const plObj=this.sys&&this.sys.game&&this.sys.game.player;
 const mcSkin=(plObj&&typeof plObj.getSkinConfig==="function")?plObj.getSkinConfig() :skins.phuong_nguyen;
 if (global.CharacterArtRenderer) {
 ctx.scale(1.15,1.15);
-global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:Math.sin(t*5)*1.5,facing:pl.facing,isMoving:true});
+global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:0,walkPhase:pl.walkPhase||0,facing:pl.facing,isMoving:Boolean(pl.isMoving)});
 }
 ctx.restore();
 

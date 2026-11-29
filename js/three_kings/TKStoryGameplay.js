@@ -636,11 +636,11 @@ if (mx!==0||my!==0) {p.moveTarget=null;const len=Math.hypot(mx,my)||1;mx /=len;m
 else if (p.moveTarget) {const dx=p.moveTarget.x - p.x;const dy=p.moveTarget.y - p.y;const d=Math.hypot(dx,dy);if (d<10) p.moveTarget=null;else {mx=dx/d;my=dy/d;}}
 
 const spdMult=p.slowTimer>0?0.52 :1.0;
-let vx=mx*p.speed*spdMult;let vy=my*p.speed*spdMult;
+let vx=mx*p.speed*spdMult;let vy=my*p.speed*spdMult;p.vx=vx;p.vy=vy;
 if (p.dashTimer>0) {p.dashTimer=Math.max(0,p.dashTimer - dt);vx=p.dashVx;vy=p.dashVy;}
 if (Math.abs(vx)>2||Math.abs(vy)>2) {
 p.aimAngle=Math.atan2(vy,vx);p.walkPhase +=dt*10;
-if (Math.abs(vx)>Math.abs(vy)) p.facing=vx<0?"left" :"right";else p.facing=vy<0?"up" :"down";
+p.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(vx,vy,p.facing) :"up";
 }
 let nx=Math.max(100,Math.min(sc.width - 100,p.x + vx*dt));
 let ny=Math.max(100,Math.min(sc.height - 100,p.y + vy*dt));
@@ -884,11 +884,13 @@ ctx.beginPath();ctx.ellipse(0,14,12*shS,4.5*shS,0,0,Math.PI*2);ctx.fill();
 ctx.translate(0,-pz);
 if (global.PlayerManager&&typeof global.PlayerManager.drawSkinPixelSprite==="function") {
 ctx.scale(1.2,1.2);
+const tkMoving=!this.progress.isSeatedAtCauldron&& !this._isMovementLocked()&&(Math.abs(p.vx||0)>2||Math.abs(p.vy||0)>2||p.dashTimer>0);
 global.PlayerManager.drawSkinPixelSprite(ctx,mcSkin,{
-bobY:this.progress.isSeatedAtCauldron?0 :Math.abs(Math.sin(p.walkPhase))* -2.2,
-legOffset:this.progress.isSeatedAtCauldron?0 :Math.sin(p.walkPhase)*3,
-armSwing:p.attackAnim>0? -7 :(this.progress.isSeatedAtCauldron? -4 :Math.sin(p.walkPhase)*2),
-facing:p.facing,isMoving:p.walkPhase>0&& !this._isMovementLocked()
+bobY:0,
+legOffset:tkMoving?Math.sin(p.walkPhase)*3 :0,
+armSwing:p.attackAnim>0? -7 :(this.progress.isSeatedAtCauldron? -4 :0),
+walkPhase:p.walkPhase||0,
+facing:p.facing,isMoving:tkMoving
 });
 }
 if (p.attackAnim>0) {

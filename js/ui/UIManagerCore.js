@@ -270,6 +270,7 @@ refinePityBadge:$("refine-pity-badge"),
 refinePanelFurnace:$("refine-panel-furnace"),
 refinePanelSynthesis:$("refine-panel-synthesis"),
 refinePanelSalvage:$("refine-panel-salvage"),
+refinePanelFusion:$("refine-panel-fusion"),
 refineTechniqueSelect:$("refine-technique-select"),
 refineTechniqueDesc:$("refine-technique-desc"),
 refineCatalystSelect:$("refine-catalyst-select"),
@@ -560,6 +561,9 @@ break;
 case "tab-faction":
 this.renderFactionTab();
 break;
+case "tab-codex":
+this.renderCodexTab();
+break;
 case "tab-settings":
 this.renderSettingsTab();
 break;
@@ -691,6 +695,20 @@ d.hubStonesCount.textContent=pl.primevalStones;
 d.hubMeritCount.textContent=pl.meritPoints||0;
 d.hubHumanQiCount.textContent=Math.floor(ap.humanQi);
 d.hubImmortalStonesCount.textContent=pl.immortalStones||0;
+const tBadge=document.getElementById("hub-title-badge");
+if (tBadge&&typeof pl.getEquippedTitle==="function") {
+const eqT=pl.getEquippedTitle();
+tBadge.textContent=eqT.name;
+tBadge.style.borderColor=eqT.color||"#ffd700";
+tBadge.style.color=eqT.color||"#ffd700";
+}
+const cBadge=document.getElementById("codex-sidebar-badge");
+const qmRef=this.game&&this.game.questManager;
+if (cBadge&&qmRef&&typeof qmRef.getReadyAchievementCount==="function") {
+const rc=qmRef.getReadyAchievementCount();
+cBadge.textContent=`+${rc}`;
+cBadge.classList.toggle("hidden",rc<=0);
+}
 const sbTk=document.getElementById("btn-sidebar-three-kings");
 if (sbTk) {
 const tkUnlocked=Boolean(ap&&ap.rank>=4);
@@ -1001,6 +1019,7 @@ updateBattleBountyAlert() {if (global.BountyUI) global.BountyUI.updateBattleBoun
 renderBlessedLandTab() {if (global.BlessedLandUI) global.BlessedLandUI.renderBlessedLandTab.call(this);}
 renderReverseFlowTab() {if (global.ReverseFlowUI) global.ReverseFlowUI.renderReverseFlowTab.call(this);}
 renderFiveRegionsTab() {if (global.FiveRegionsUI) global.FiveRegionsUI.renderFiveRegionsTab.call(this);}
+renderCodexTab() {if (global.CodexAndAchievementsUI) global.CodexAndAchievementsUI.renderCodexTab.call(this);}
 updateQuickbars() {if (this.battleUI) this.battleUI.updateQuickbars();}
 showStageVictoryModal(stage,rewardData) {if (this.battleUI) this.battleUI.showStageVictoryModal(stage,rewardData);}
 updateInteractionBanner(promptInfo) {if (this.battleUI) this.battleUI.updateInteractionBanner(promptInfo);}
