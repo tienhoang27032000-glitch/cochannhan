@@ -287,14 +287,35 @@ const battleScreen=document.getElementById("battle-screen");
 if (!battleScreen) return;
 const topRight=battleScreen.querySelector(".battle-hud-top-right");
 if (topRight) {
-let fsBtn=document.getElementById("btn-mobile-battle-fs");
-if (!fsBtn) {
-fsBtn=document.createElement("button");
-fsBtn.id="btn-mobile-battle-fs";
-fsBtn.textContent="⛶ Toàn Màn Hình";
-topRight.appendChild(fsBtn);
+let mMenuWrap=document.getElementById("mobile-battle-menu-wrap");
+if (!mMenuWrap) {
+mMenuWrap=document.createElement("div");
+mMenuWrap.id="mobile-battle-menu-wrap";
+mMenuWrap.className="mobile-battle-menu-wrap";
+mMenuWrap.innerHTML=`
+<button id="btn-mobile-battle-menu" class="btn-mini btn-accent m-menu-toggle-btn" title="Mở Menu Chiến Trường">☰ Menu</button>
+<div id="mobile-battle-menu-drawer" class="mobile-battle-menu-drawer hidden">
+<button id="m-menu-bag" class="btn-mini btn-secondary">🎒 Kho Đồ [I]</button>
+<button id="m-menu-ap" class="btn-mini btn-accent">☯️ Khiếu / Cổ / Cổ Ốc [O]</button>
+<button id="m-menu-enslave" class="btn-mini btn-primary">⛓️ Thu Thú [H]</button>
+<button id="m-menu-form" class="btn-mini btn-secondary">🐺 Đổi Trận Hình Thú [Y]</button>
+<button id="m-menu-settings" class="btn-mini btn-secondary">⚙️ Cài Đặt [F2]</button>
+<button id="m-menu-fs" class="btn-mini btn-secondary">⛶ Toàn Màn Hình</button>
+<button id="m-menu-retreat" class="btn-mini btn-danger">🏃 Rút Lui Về Đại Bản Doanh</button>
+</div>`;
+topRight.appendChild(mMenuWrap);
 }
-this._on(fsBtn,"click",()=>this.toggleFullscreen());
+const drawer=mMenuWrap.querySelector("#mobile-battle-menu-drawer");
+const togBtn=mMenuWrap.querySelector("#btn-mobile-battle-menu");
+const closeDrawer=()=>{if (drawer) drawer.classList.add("hidden");};
+this._on(togBtn,"click",(e)=>{e.stopPropagation();if (drawer) drawer.classList.toggle("hidden");});
+this._on(mMenuWrap.querySelector("#m-menu-bag"),"click",()=>{closeDrawer();if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
+this._on(mMenuWrap.querySelector("#m-menu-ap"),"click",()=>{closeDrawer();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
+this._on(mMenuWrap.querySelector("#m-menu-enslave"),"click",()=>{closeDrawer();if (this.game&&this.game.beastArmy) this.game.beastArmy.attemptEnslaveNearestBeast();});
+this._on(mMenuWrap.querySelector("#m-menu-form"),"click",()=>{closeDrawer();if (this.game&&this.game.beastArmy) this.game.beastArmy.cycleFormation();});
+this._on(mMenuWrap.querySelector("#m-menu-settings"),"click",()=>{closeDrawer();if (global.vanCoSettings) global.vanCoSettings.open();});
+this._on(mMenuWrap.querySelector("#m-menu-fs"),"click",()=>{closeDrawer();this.toggleFullscreen();});
+this._on(mMenuWrap.querySelector("#m-menu-retreat"),"click",()=>{closeDrawer();if (this.game&&typeof this.game.retreatToHub==="function") this.game.retreatToHub();});
 }
 let wrapper=document.getElementById("mobile-battle-controls");
 if (!wrapper) {
@@ -361,6 +382,12 @@ wrapper.innerHTML=`
 </div>
 
 <div class="mobile-skills-panel">
+<div class="mobile-gh-row" id="mobile-gh-row">
+<button class="m-btn m-gh-btn" data-mgh="0" title="Tiên Cổ Ốc Ô 1"><span class="m-key">Ốc1</span><span class="m-icon">🏛️</span><span class="m-cost">Trống</span></button>
+<button class="m-btn m-gh-btn" data-mgh="1" title="Tiên Cổ Ốc Ô 2"><span class="m-key">Ốc2</span><span class="m-icon">🏛️</span><span class="m-cost">Trống</span></button>
+<button class="m-btn m-gh-btn" data-mgh="2" title="Tiên Cổ Ốc Ô 3"><span class="m-key">Ốc3</span><span class="m-icon">🏛️</span><span class="m-cost">Trống</span></button>
+<button class="m-btn m-gh-ult-btn" id="m-btn-gh-ult" title="Đại Chiêu Tiên Cổ Ốc"><span class="m-key">U</span><span class="m-icon">⚡</span><span class="m-cost">Ốc</span></button>
+</div>
 <div class="mobile-killer-row">${killerBtnsHtml}</div>
 <div class="mobile-gu-grid">${guBtnsHtml}</div>
 </div>
@@ -385,6 +412,9 @@ this.el.herbCount=wrapper.querySelector("#m-herb-count");
 this.el.origPrompt=document.getElementById("interaction-prompt");
 this.el.guBtns=Array.from(wrapper.querySelectorAll(".m-gu-btn"));
 this.el.killerBtns=Array.from(wrapper.querySelectorAll(".m-killer-btn"));
+this.el.ghRow=wrapper.querySelector("#mobile-gh-row");
+this.el.ghBtns=Array.from(wrapper.querySelectorAll(".m-gh-btn"));
+this.el.ghUltBtn=wrapper.querySelector("#m-btn-gh-ult");
 this._guBtnRefs=this.el.guBtns.map((btn)=>({
 btn,
 iconEl:btn.querySelector(".m-icon"),
@@ -706,6 +736,34 @@ if (orig) orig.click();
 this.requestSync(false);
 });
 }
+if (this.el.ghBtns) {
+this.el.ghBtns.forEach((btn)=>{
+this._bindPressVisual(btn);
+this._on(btn,"pointerdown",(e)=>{
+e.preventDefault();
+btn.classList.add("is-pressed");
+const idx=parseInt(btn.getAttribute("data-mgh"),10)||0;
+const gh=this.game&&this.game.guHouse;
+if (gh&&gh.getSlotConfig(idx)) {
+gh.activateHouseSlot(idx,true);
+this.requestSync(true);
+} else if (global.vanCoQuickBag) {
+global.vanCoQuickBag.open("gu_house");
+}
+});
+});
+}
+if (this.el.ghUltBtn) {
+this._bindPressVisual(this.el.ghUltBtn);
+this._on(this.el.ghUltBtn,"pointerdown",(e)=>{
+e.preventDefault();
+this.el.ghUltBtn.classList.add("is-pressed");
+if (this.game&&this.game.guHouse) {
+this.game.guHouse.triggerUltimate();
+this.requestSync(true);
+}
+});
+}
 if (this.el.btnHerb) {
 this._bindPressVisual(this.el.btnHerb);
 this._on(this.el.btnHerb,"pointerdown",(e)=>{
@@ -920,6 +978,44 @@ this.el.interactToast.classList.remove("hidden");
 } else if (this._hudCache.toastText!=="") {
 this._hudCache.toastText="";
 this.el.interactToast.classList.add("hidden");
+}
+}
+const ghSys=this.game&&this.game.guHouse;
+if (ghSys&&this.el.ghRow&&this.el.ghBtns) {
+ghSys._autoFillSlotsIfEmpty();
+const hasAnyHouse=ghSys.getOwnedHouseIds().length>0;
+this.el.ghRow.classList.toggle("hidden",!hasAnyHouse);
+if (hasAnyHouse) {
+for (let hi=0;hi<3;hi++) {
+const btn=this.el.ghBtns[hi];
+if (!btn) continue;
+const cfg=ghSys.getSlotConfig(hi);
+const icEl=btn.querySelector(".m-icon");
+const cEl=btn.querySelector(".m-cost");
+const isAct=Boolean(ghSys.isBoarded&&ghSys.activeSlotIdx===hi);
+btn.classList.toggle("is-boarded",isAct);
+btn.classList.toggle("empty-slot",!cfg);
+if (!cfg) {
+if (icEl) icEl.textContent="🏛️";
+if (cEl) cEl.textContent="Trống";
+} else {
+const shP=Math.round((cfg.state.shieldHp / Math.max(1,cfg.state.maxShieldHp))*100);
+const rCd=Math.ceil(cfg.state.repairCooldown);
+if (rCd>0||cfg.state.ultimateCooldown>0.05) anyActiveCooldown=true;
+if (icEl) icEl.textContent=cfg.tpl.icon;
+if (cEl) cEl.textContent=rCd>0?`${rCd}s` :`${shP}%`;
+btn.style.borderColor=isAct?"#ffd700" :cfg.tpl.color;
+}
+}
+if (this.el.ghUltBtn) {
+const ac=ghSys.getEquippedConfig();
+const uCd=ac?ac.state.ultimateCooldown :0;
+const uIc=this.el.ghUltBtn.querySelector(".m-icon");
+const uCt=this.el.ghUltBtn.querySelector(".m-cost");
+if (uIc) uIc.textContent=ac?ac.tpl.ultimate.icon :"⚡";
+if (uCt) uCt.textContent=uCd>0.05?`${uCd.toFixed(1)}s` :"Đại";
+this.el.ghUltBtn.style.opacity=(ghSys.isBoarded&&uCd<=0.05)?"1" :"0.48";
+}
 }
 }
 if (anyActiveCooldown) {

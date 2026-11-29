@@ -27,6 +27,51 @@ ctx.beginPath();ctx.moveTo(ox,14);ctx.quadraticCurveTo(ox*1.35,-12,ox*0.85,-28);
 ctx.fillStyle="#ffffff";ctx.strokeStyle="#5c6875";ctx.lineWidth=1.5;
 ctx.beginPath();ctx.arc(0,-34,9,0,Math.PI*2);ctx.fill();ctx.stroke();
 ctx.fillStyle="#7ef7f0";ctx.beginPath();ctx.arc(-3,-35,2,0,Math.PI*2);ctx.arc(3,-35,2,0,Math.PI*2);ctx.fill();
+} else if (houseId==="thanh_moc_linh_cu") {
+// Verdant Ancient Tree-Pavilion floating on emerald leaf aura
+ctx.fillStyle="rgba(68,210,138,0.22)";ctx.beginPath();ctx.ellipse(0,12,56,28,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#243b24";ctx.strokeStyle="#5cc995";ctx.lineWidth=2.2;
+ctx.beginPath();ctx.ellipse(0,6,46,26,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+for (const px of [-28,-12,12,28]) {ctx.fillStyle="#5c3d24";ctx.fillRect(px - 3,-30,6,36);}
+const rg=ctx.createLinearGradient(0,-66,0,-22);rg.addColorStop(0,"#7ef7c4");rg.addColorStop(1,"#165c3a");
+ctx.fillStyle=rg;ctx.strokeStyle="#ffd700";ctx.lineWidth=1.7;
+ctx.beginPath();ctx.moveTo(-52,-22);ctx.quadraticCurveTo(-24,-48,0,-64);ctx.quadraticCurveTo(24,-48,52,-22);ctx.quadraticCurveTo(0,-32,-52,-22);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle="#ff9be0";ctx.beginPath();ctx.arc(-26,-28,4,0,Math.PI*2);ctx.arc(26,-28,4,0,Math.PI*2);ctx.arc(0,-64,4.5,0,Math.PI*2);ctx.fill();
+} else if (houseId==="han_suong_bang_dien") {
+// Crystalline Frost Ice Palace with glacial spires
+ctx.fillStyle="rgba(116,234,255,0.24)";ctx.beginPath();ctx.ellipse(0,12,56,28,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#18384d";ctx.strokeStyle="#bff0ff";ctx.lineWidth=2.3;
+ctx.beginPath();for (let i=0;i<6;i++) {const a=(i*Math.PI)/3;const px=Math.cos(a)*48;const py=Math.sin(a)*30 + 5;if (i===0) ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fill();ctx.stroke();
+for (const [sx,sy,sh] of [[-38,-14,24],[38,-14,24],[-20,-26,32],[20,-26,32]]) {
+ctx.fillStyle="#d6f7ff";ctx.strokeStyle="#4ce6ff";ctx.lineWidth=1.2;
+ctx.beginPath();ctx.moveTo(sx,sy - sh);ctx.lineTo(sx + 6,sy + 4);ctx.lineTo(sx - 6,sy + 4);ctx.closePath();ctx.fill();ctx.stroke();
+}
+const rg=ctx.createLinearGradient(0,-70,0,-22);rg.addColorStop(0,"#ffffff");rg.addColorStop(0.5,"#74eaff");rg.addColorStop(1,"#1d5d82");
+ctx.fillStyle=rg;ctx.strokeStyle="#ffffff";ctx.lineWidth=1.8;
+ctx.beginPath();ctx.moveTo(-48,-22);ctx.lineTo(0,-68);ctx.lineTo(48,-22);ctx.closePath();ctx.fill();ctx.stroke();
+} else if (houseId==="kinh_hong_loan_dau_dai") {
+// Lightning-Flame Combat Arena Platform with crackling thunder pillars
+ctx.fillStyle="rgba(255,130,45,0.26)";ctx.beginPath();ctx.ellipse(0,10,58,30,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#2e1812";ctx.strokeStyle="#ff9f43";ctx.lineWidth=2.6;
+ctx.beginPath();for (let i=0;i<8;i++) {const a=(i*Math.PI)/4 + Math.PI/8;const px=Math.cos(a)*54;const py=Math.sin(a)*34 + 5;if (i===0) ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fill();ctx.stroke();
+for (const [px,py] of [[-40,-18],[40,-18],[-34,14],[34,14]]) {
+ctx.fillStyle="#b75cff";ctx.strokeStyle="#ffd700";ctx.lineWidth=1.4;
+ctx.beginPath();ctx.arc(px,py - 16,6.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+ctx.fillStyle="#ff5733";ctx.fillRect(px - 3,py - 10,6,18);
+}
+const rg=ctx.createLinearGradient(0,-68,0,-24);rg.addColorStop(0,"#ffd700");rg.addColorStop(0.55,"#ff5733");rg.addColorStop(1,"#591212");
+ctx.fillStyle=rg;ctx.strokeStyle="#ffd700";ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(-54,-24);ctx.quadraticCurveTo(0,-54,54,-24);ctx.quadraticCurveTo(0,-34,-54,-24);ctx.closePath();ctx.fill();ctx.stroke();
+} else if (houseId==="u_minh_hon_dien") {
+// Spectral Soul Dark-Violet Grand Palace with ghostly lantern cores
+ctx.fillStyle="rgba(183,92,255,0.28)";ctx.beginPath();ctx.ellipse(0,12,58,30,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle="#1a0c29";ctx.strokeStyle="#c278ff";ctx.lineWidth=2.5;
+ctx.beginPath();for (let i=0;i<8;i++) {const a=(i*Math.PI)/4 + Math.PI/8;const px=Math.cos(a)*56;const py=Math.sin(a)*35 + 5;if (i===0) ctx.moveTo(px,py);else ctx.lineTo(px,py);}ctx.closePath();ctx.fill();ctx.stroke();
+for (const px of [-36,-16,16,36]) {ctx.fillStyle="#4a1d75";ctx.fillRect(px - 3.5,-32,7,36);}
+const rg=ctx.createLinearGradient(0,-72,0,-22);rg.addColorStop(0,"#e0aaff");rg.addColorStop(0.5,"#7b2cbf");rg.addColorStop(1,"#1a082b");
+ctx.fillStyle=rg;ctx.strokeStyle="#7ef7f0";ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(-58,-22);ctx.quadraticCurveTo(-24,-50,0,-70);ctx.quadraticCurveTo(24,-50,58,-22);ctx.quadraticCurveTo(0,-34,-58,-22);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle="#7ef7f0";ctx.beginPath();ctx.arc(0,-72,5.5,0,Math.PI*2);ctx.fill();
 } else if (houseId==="huyet_ha_xa") {
 // Crimson Blood-River War Carriage surfing a surging wave of blood
 const bg=ctx.createRadialGradient(0,4,10,0,4,56);

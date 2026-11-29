@@ -114,6 +114,7 @@ m.innerHTML=`
 <button class="btn-mini qba-tab-btn" data-qtab="bag">🎒 Kho Đồ [I]</button>
 <button class="btn-mini qba-tab-btn" data-qtab="gu">🪲 Kho Cổ Trùng [O]</button>
 <button class="btn-mini qba-tab-btn" data-qtab="aperture">☯️ Không Khiếu</button>
+<button class="btn-mini qba-tab-btn" data-qtab="gu_house">🏛️ Cổ Ốc (3 Ô)</button>
 </div>
 <button id="qba-close-btn" class="btn-mini btn-danger" title="Đóng (Esc)">✕ Đóng</button>
 </div>
@@ -269,6 +270,7 @@ strip.innerHTML=`
 const body=this._modal.querySelector("#qba-body");
 if (this.activeTab==="bag") this._renderBagTab(body);
 else if (this.activeTab==="gu") this._renderGuTab(body);
+else if (this.activeTab==="gu_house") this._renderGuHouseQuickTab(body);
 else this._renderApertureTab(body);
 }
 
@@ -498,6 +500,95 @@ btn.addEventListener("click",()=>{
 const gid=btn.getAttribute("data-gid");
 const gu=gs.getGuByInstanceId(gid);
 if (gu) this._castGuInCurrentWorld(gu);
+});
+});
+}
+
+
+_renderGuHouseQuickTab(body) {
+const g=this._getGame();
+const sys=g&&g.guHouse;
+const D=global.VanCoGuHouseData;
+if (!sys|| !D) {body.innerHTML=`<p class="empty-hint">Chưa nạp hệ thống Tiên Cổ Ốc.</p>`;return;}
+sys._autoFillSlotsIfEmpty();
+const canBoard=sys._isInPlayableWorld();
+const ownedIds=sys.getOwnedHouseIds();
+
+const slotsHtml=[0,1,2].map(idx=>{
+const cfg=sys.getSlotConfig(idx);
+const isSel=(sys.selectedUiSlot===idx);
+const isAct=Boolean(sys.isBoarded&&sys.activeSlotIdx===idx);
+if (!cfg) {
+return `<div class="qba-eq-slot ${isSel?"selected" :""}" data-qghslot="${idx}" style="padding:8px 4px;">
+<span class="qba-eq-num">Ô ${idx + 1}</span>
+<div style="font-size:20px;opacity:0.35;">🏛️</div>
+<div class="qba-eq-name">Trống</div>
+</div>`;
+}
+const shPct=Math.round((cfg.state.shieldHp / Math.max(1,cfg.state.maxShieldHp))*100);
+return `<div class="qba-eq-slot filled ${isSel?"selected" :""}" data-qghslot="${idx}" style="padding:8px 4px;border-color:${isAct?"#ffd700" :cfg.tpl.color};">
+<span class="qba-eq-num">${isAct?"LÁI" :`Ô ${idx + 1}`}</span>
+<div style="font-size:22px;">${cfg.tpl.icon}</div>
+<div class="qba-eq-name" style="color:${cfg.tpl.color};">${_esc(cfg.tpl.name)}</div>
+<div class="qba-eq-sub">🛡️${shPct}%</div>
+</div>`;
+}).join("");
+
+const listHtml=ownedIds.length===0
+?`<p class="empty-hint" style="grid-column:1/-1;">Chưa lắp ghép Tiên Cổ Ốc nào! Hãy vào tab <strong>🏛️ Tiên Cổ Ốc</strong> tại Đại Bản Doanh để ghép (10 tòa thành di động từ Nhị đến Cửu Chuyển).</p>`
+:ownedIds.map(hid=>{
+const tpl=D.getGuHouseById(hid);
+const rec=sys.getOwnedHouse(hid);
+if (!tpl|| !rec) return "";
+const stats=D.computeGuHouseStats(tpl,rec.level||1,g.player);
+const eqSlot=sys.equippedHouseSlots.indexOf(hid);
+const targetSlot=(sys.selectedUiSlot||0);
+return `
+<div class="qba-gu-card" style="border-color:${tpl.color};">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+<strong style="color:${tpl.color};font-size:13px;">${tpl.icon} ${_esc(tpl.name)} (Lv.${rec.level})</strong>
+<span class="badge" style="border-color:${tpl.color};color:${tpl.color};font-size:10px;">${eqSlot>=0?`Ô ${eqSlot + 1}` :"Chưa lắp"}</span>
+</div>
+<div class="sub-text" style="font-size:11px;margin-top:3px;">🛡️ ${stats.maxShield.toLocaleString("vi-VN")} • ⚔️ ${stats.turretDmg.toLocaleString("vi-VN")}x${tpl.turretShots} • ${tpl.ultimate.icon} ${_esc(tpl.ultimate.name)}</div>
+<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">
+<button class="btn-mini btn-primary qba-gh-equip" data-hid="${hid}">📥 Lắp Ô ${targetSlot + 1}</button>
+${canBoard?`<button class="btn-mini btn-accent qba-gh-board" data-hid="${hid}">🏛️ Triệu Hồi & Lái Ngay</button>` :""}
+</div>
+</div>`;
+}).join("");
+
+body.innerHTML=`
+<div style="margin-bottom:8px;">
+<strong style="color:#ffd700;font-size:12.5px;">🏛️ 3 Ô Tiên Cổ Ốc Xuất Chiến (Đang chọn Ô ${(sys.selectedUiSlot||0) + 1})</strong>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;">${slotsHtml}</div>
+</div>
+<div class="qba-gu-grid mt-10">${listHtml}</div>
+`;
+
+body.querySelectorAll("[data-qghslot]").forEach(el=>{
+el.addEventListener("click",()=>{
+const idx=parseInt(el.getAttribute("data-qghslot"),10)||0;
+sys.selectedUiSlot=idx;
+this.render();
+});
+});
+body.querySelectorAll(".qba-gh-equip").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const r=sys.equipHouseToSlot(btn.getAttribute("data-hid"),sys.selectedUiSlot||0);
+this._notify(r.message,"system");
+this._syncAllLiveHUDs();this.render();
+});
+});
+body.querySelectorAll(".qba-gh-board").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const hid=btn.getAttribute("data-hid");
+let slot=sys.equippedHouseSlots.indexOf(hid);
+if (slot<0) {
+slot=sys.selectedUiSlot||0;
+sys.equipHouseToSlot(hid,slot);
+}
+if (sys.activateHouseSlot(slot,true)) this.close();
+else this.render();
 });
 });
 }

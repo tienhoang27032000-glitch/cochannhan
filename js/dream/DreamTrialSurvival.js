@@ -123,6 +123,9 @@ if (keys.KeyW||keys.ArrowUp) my -=1;
 if (keys.KeyS||keys.ArrowDown) my +=1;
 if (keys.KeyA||keys.ArrowLeft) mx -=1;
 if (keys.KeyD||keys.ArrowRight) mx +=1;
+if (mx===0&&my===0&&this.engine&&this.engine.joy&&this.engine.joy.active&&(Math.abs(this.engine.joy.dx)>0.06||Math.abs(this.engine.joy.dy)>0.06)) {
+mx=this.engine.joy.dx;my=this.engine.joy.dy;
+}
 if (mx!==0||my!==0) {
 const len=Math.hypot(mx,my);mx /=len;my /=len;
 this.pl.x +=mx*this.pl.spd*dt;

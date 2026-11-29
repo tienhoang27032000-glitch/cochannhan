@@ -92,6 +92,10 @@ document.body.appendChild(scr);
 }
 this._screen=scr;
 this._canvas=scr.querySelector("#dreamRealmCanvas");
+if (!this.joy&&global.TouchJoystick) {
+const sw=scr.querySelector(".dream-stage-wrap");
+if (sw) this.joy=new global.TouchJoystick(sw,{id:"dream-vjoy",label:"Di chuyển"});
+}
 this._ctx=this._canvas.getContext("2d",{alpha:false})||this._canvas.getContext("2d");
 
 if (!this._boundEvents) {
@@ -212,6 +216,7 @@ const ruleTxt=cfg.mode==="star_chess"
 scr.querySelector("#dream-intro-rule").textContent=ruleTxt + masteryBonusNote;
 
 scr.querySelector("#dream-intro-overlay").classList.remove("hidden");
+if (this.joy) this.joy.setVisible(cfg.mode!=="star_chess");
 scr.querySelector("#dream-result-overlay").classList.add("hidden");
 scr.classList.remove("hidden");
 
@@ -324,6 +329,7 @@ this.active=false;
 if (this._rafId) {cancelAnimationFrame(this._rafId);this._rafId=null;}
 this.trial=null;
 this.keys={};
+if (this.joy&&this.joy.reset) this.joy.reset();
 if (this._screen) this._screen.classList.add("hidden");
 if (global.vanCoSettings&&typeof global.vanCoSettings.syncBgmForScreen==="function") {
 global.vanCoSettings.syncBgmForScreen("hub");

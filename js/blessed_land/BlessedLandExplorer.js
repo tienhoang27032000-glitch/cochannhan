@@ -593,6 +593,10 @@ document.body.appendChild(scr);
 }
 this._screen=scr;
 this._canvas=scr.querySelector("#blExplorerCanvas");
+if (!this._joy&&global.TouchJoystick) {
+const sw=scr.querySelector(".dream-stage-wrap");
+if (sw) this._joy=new global.TouchJoystick(sw,{id:"ble-vjoy",label:"Di chuyển"});
+}
 this._ctx=this._canvas.getContext("2d",{alpha:false})||this._canvas.getContext("2d");
 
 if (!this._bound) {
@@ -696,6 +700,8 @@ else if (isK("dash","KeyG")||code==="ShiftLeft") this._triggerDash();
 else if (isK("interact","KeyE")) this._interactOrHarvest();
 else if (code==="KeyJ") this._strikeNearbyRocks();
 else if (code==="KeyF") this._cycleSpeedMode();
+else if (isK("guHouseBoard","KeyN")&& !e.repeat) {e.preventDefault();const gh=this.sys&&this.sys.game&&this.sys.game.guHouse;if (gh) gh.toggleBoard(true);}
+else if (isK("guHouseUlt","KeyU")&& !e.repeat) {e.preventDefault();const gh=this.sys&&this.sys.game&&this.sys.game.guHouse;if (gh) gh.triggerUltimate();}
 else if (code==="Equal"||code==="NumpadAdd") {e.preventDefault();this._adjustZoom(0.10);}
 else if (code==="Minus"||code==="NumpadSubtract") {e.preventDefault();this._adjustZoom(-0.10);}
 else if (code==="Digit0"||code==="Numpad0") {e.preventDefault();this._setZoom(1.0);}
@@ -1127,6 +1133,8 @@ const mv=gs.getEquippedKillerMoveAt(k);
 const cd=mv?Math.ceil((this.killerCooldowns[mv.id]||0)*10) :0;
 sigParts.push(mv?`${mv.id}:${cd}` :"_");
 }
+const _ghSig=g&&g.guHouse?`${g.guHouse.isBoarded?1 :0}:${g.guHouse.activeSlotIdx}:${g.guHouse.equippedHouseSlots.join(",")}` :"";
+sigParts.push(_ghSig);
 const sig=sigParts.join("|");
 if (!force&&this._lastHotbarSig===sig) return;
 this._lastHotbarSig=sig;
@@ -1153,12 +1161,34 @@ kmBtns.push(`<button class="ble-km-slot ${mv?"filled" :"empty"} ${cd>0?"on-cd" :
 ${cd>0?`<span class="ble-slot-cd">${cd.toFixed(1)}s</span>` :""}
 </button>`);
 }
-bar.innerHTML=`<div class="ble-slots-row">${guBtns.join("")}<span class="ble-slot-sep"></span>${kmBtns.join("")}</div>`;
+const gh=g&&g.guHouse;
+let ghBtns=[];
+if (gh) {
+gh._autoFillSlotsIfEmpty();
+for (let hi=0;hi<3;hi++) {
+const hc=gh.getSlotConfig(hi);
+const isAct=Boolean(gh.isBoarded&&gh.activeSlotIdx===hi);
+ghBtns.push(`<button class="ble-gh-slot ${hc?"filled" :"empty"} ${isAct?"is-boarded" :""}" data-ghslot="${hi}" title="${hc?`Tiên Cổ Ốc Ô ${hi + 1}: ${hc.tpl.name}` :`Ô Cổ Ốc ${hi + 1} trống — Bấm [O] lắp`}">
+<span class="ble-slot-k">Ốc${hi + 1}</span>
+<span class="ble-slot-art">${hc?hc.tpl.icon :"🏛️"}</span>
+</button>`);
+}
+}
+bar.innerHTML=`<div class="ble-slots-row">${guBtns.join("")}<span class="ble-slot-sep"></span>${kmBtns.join("")}${ghBtns.length?`<span class="ble-slot-sep"></span>${ghBtns.join("")}` :""}</div>`;
 bar.querySelectorAll("[data-gslot]").forEach(btn=>{
 btn.addEventListener("click",(e)=>{e.stopPropagation();this._castEquippedGuSlot(parseInt(btn.getAttribute("data-gslot"),10));});
 });
 bar.querySelectorAll("[data-kslot]").forEach(btn=>{
 btn.addEventListener("click",(e)=>{e.stopPropagation();this._castEquippedKillerSlot(parseInt(btn.getAttribute("data-kslot"),10));});
+});
+bar.querySelectorAll("[data-ghslot]").forEach(btn=>{
+btn.addEventListener("click",(e)=>{
+e.stopPropagation();
+const gh=g&&g.guHouse;
+const idx=parseInt(btn.getAttribute("data-ghslot"),10);
+if (gh&&gh.getSlotConfig(idx)) gh.activateHouseSlot(idx,true);
+else if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");
+});
 });
 }
 
@@ -1279,6 +1309,7 @@ _update(dt) {
 const pl=this.pl;
 const gRef=this.sys&&this.sys.game;
 if (gRef&&gRef.aperture&&gRef.player) gRef.aperture.update(dt,gRef.player);
+if (gRef&&gRef.guHouse) gRef.guHouse.update(dt);
 if (this.speedBuffTimer>0) this.speedBuffTimer=Math.max(0,this.speedBuffTimer - dt);
 for (const k of Object.keys(this.guCooldowns)) {
 this.guCooldowns[k]=Math.max(0,this.guCooldowns[k] - dt);
@@ -1305,7 +1336,9 @@ if (this.keys.KeyW||this.keys.ArrowUp) my -=1;
 if (this.keys.KeyS||this.keys.ArrowDown) my +=1;
 if (this.keys.KeyA||this.keys.ArrowLeft) mx -=1;
 if (this.keys.KeyD||this.keys.ArrowRight) mx +=1;
-if (mx===0&&my===0&&this._ptrDown&&this._canvas) {
+if (mx===0&&my===0&&this._joy&&this._joy.active&&(Math.abs(this._joy.dx)>0.06||Math.abs(this._joy.dy)>0.06)) {
+mx=this._joy.dx;my=this._joy.dy;
+} else if (mx===0&&my===0&&this._ptrDown&&this._canvas) {
 const dx=this._ptrX - this._canvas.width*0.5;const dy=this._ptrY - this._canvas.height*0.5;
 const d=Math.hypot(dx,dy);
 if (d>24) {mx=dx/d;my=dy/d;}
@@ -1726,6 +1759,10 @@ ctx.fillText(cr.name,cr.x,cr.y - 22);
 }
 } else {
 const pl=this.pl;
+const ghRef=this.sys&&this.sys.game&&this.sys.game.guHouse;
+if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) {
+global.GuHouseRenderer.renderGuHouseBack(ctx,ghRef,pl,{x:0,y:0});
+}
 const flyH=this.speedModeIdx>=2?22 :(this.speedModeIdx===1?12 :0);
 const pz=Math.max(0,(pl.z||0) + flyH);
 ctx.save();ctx.translate(pl.x,pl.y);
@@ -1757,6 +1794,9 @@ ctx.strokeStyle="#ffd700";ctx.lineWidth=3.0 / Math.max(0.05,z);
 ctx.beginPath();ctx.arc(0,-4,18 / Math.max(0.05,z),0,Math.PI*2);ctx.stroke();
 }
 ctx.restore();
+if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) {
+global.GuHouseRenderer.renderGuHouseFront(ctx,ghRef,pl,{x:0,y:0});
+}
 }
 }
 
@@ -1814,6 +1854,7 @@ close() {
 this.active=false;
 if (this._rafId) {cancelAnimationFrame(this._rafId);this._rafId=null;}
 this.keys={};
+if (this._joy&&this._joy.reset) this._joy.reset();
 if (this._screen) this._screen.classList.add("hidden");
 const g=this.sys&&this.sys.game;
 if (g&&g.ui) {

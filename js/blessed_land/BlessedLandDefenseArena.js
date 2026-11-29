@@ -113,6 +113,10 @@ document.body.appendChild(scr);
 }
 this._screen=scr;
 this._canvas=scr.querySelector("#blDefenseCanvas");
+if (!this._joy&&global.TouchJoystick) {
+const sw=scr.querySelector(".dream-stage-wrap");
+if (sw) this._joy=new global.TouchJoystick(sw,{id:"bld-vjoy",label:"Di chuyển"});
+}
 this._ctx=this._canvas.getContext("2d",{alpha:false})||this._canvas.getContext("2d");
 
 if (!this._bound) {
@@ -340,6 +344,9 @@ if (this.keys.KeyW||this.keys.ArrowUp) my -=1;
 if (this.keys.KeyS||this.keys.ArrowDown) my +=1;
 if (this.keys.KeyA||this.keys.ArrowLeft) mx -=1;
 if (this.keys.KeyD||this.keys.ArrowRight) mx +=1;
+if (mx===0&&my===0&&this._joy&&this._joy.active&&(Math.abs(this._joy.dx)>0.06||Math.abs(this._joy.dy)>0.06)) {
+mx=this._joy.dx;my=this._joy.dy;
+}
 if (mx!==0||my!==0) {
 const l=Math.hypot(mx,my);mx /=l;my /=l;
 this.pl.x +=mx*this.pl.spd*dt;this.pl.y +=my*this.pl.spd*dt;
@@ -593,6 +600,7 @@ close() {
 this.active=false;
 if (this._rafId) {cancelAnimationFrame(this._rafId);this._rafId=null;}
 this.keys={};
+if (this._joy&&this._joy.reset) this._joy.reset();
 if (this._screen) this._screen.classList.add("hidden");
 if (global.vanCoSettings&&typeof global.vanCoSettings.syncBgmForScreen==="function") {
 global.vanCoSettings.syncBgmForScreen("hub");
