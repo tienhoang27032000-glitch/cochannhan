@@ -26,6 +26,8 @@ this.nextThreatCooldown=210; // ~3.5 mins between periodic raids when >=2 buildi
 this.defensesWon=0;
 this.worldSeed=Math.floor(100000 + Math.random()*900000000);
 this.discoveredSpecies=[];
+this.tamedWildlife=[]; // [{ uid, speciesId, name, level:1, exp:0, assignedPlotIdx:null }]
+this.nextWildUid=1;
 this._accTick=0;
 }
 
@@ -64,6 +66,14 @@ bonus +=0.30;
 // Own pasture with a grazing beast boosts itself by +35%
 if (plot.typeId==="beast_pasture"&&plot.beastUid) {
 bonus +=0.35;
+}
+// Tamed wildlife assigned to this plot boosts its output (+18% + 3% per level)!
+if (Array.isArray(this.tamedWildlife)) {
+for (const tw of this.tamedWildlife) {
+if (tw&&tw.assignedPlotIdx===idx) {
+bonus +=0.18 + ((tw.level||1) - 1)*0.03;
+}
+}
 }
 return {mult:Number((1 + bonus).toFixed(2)),links};
 }
@@ -111,6 +121,23 @@ stonesPerMin +=rate;
 immPerMin +=rate;
 } else if (tpl.itemId) {
 itemsPerMin[tpl.itemId]=(itemsPerMin[tpl.itemId]||0) + rate;
+}
+}
+const C=global.BlessedLandCreatures;
+if (C&&Array.isArray(this.tamedWildlife)) {
+for (const tw of this.tamedWildlife) {
+if (!tw) continue;
+const sp=C.getSpecies(tw.speciesId);
+if (!sp) continue;
+const wMult=(1 + ((tw.level||1) - 1)*0.22)*(tw.assignedPlotIdx!==null&&tw.assignedPlotIdx!==undefined?1.25 :1.0);
+if (sp.bonusStonesPerMin>0) {
+stonesPerMin +=sp.bonusStonesPerMin*wMult;
+}
+if (sp.produceItemId==="immortal_stone"&&sp.produceRate>0) {
+immPerMin +=sp.produceRate*wMult;
+} else if (sp.produceItemId&&sp.produceItemId!=="primeval_stone"&&sp.produceRate>0) {
+itemsPerMin[sp.produceItemId]=(itemsPerMin[sp.produceItemId]||0) + sp.produceRate*wMult;
+}
 }
 }
 return {
@@ -341,6 +368,104 @@ g.ui.addLog(`🚨 [CẢNH BÁO PHÚC ĐỊA] ${info.icon} ${info.name}! Hãy m�
 this._syncSidebarAlertBadge();
 }
 
+getTamedWildlifeCount() {
+return Array.isArray(this.tamedWildlife)?this.tamedWildlife.length :0;
+}
+tameWildSpecies(speciesId,useStonesFallback=false) {
+const g=this.game;
+const pl=g&&g.player;
+const C=global.BlessedLandCreatures;
+if (!pl|| !C) return {success:false,message:"Hệ thống chưa sẵn sàng."};
+const sp=C.getSpecies(speciesId);
+if (!sp) return {success:false,message:"Không xác định được loài sinh vật."};
+if (!Array.isArray(this.tamedWildlife)) this.tamedWildlife=[];
+if (this.tamedWildlife.length>=12) {
+return {success:false,message:"Phúc Địa đã đạt tối đa 12 Linh Thú thuần dưỡng! Hãy phóng sinh bớt trước."};
+}
+const foodId=sp.favoriteFood||"spirit_herb";
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+const foodMeta=itemDb[foodId]||{name:foodId,icon:"🌿"};
+const stoneCost=sp.rarity==="Linh Thú"?95 :(sp.rarity==="Hiếm"?55 :30);
+
+if (!useStonesFallback&&pl.getItemCount(foodId)>=1) {
+pl.consumeItem(foodId,1);
+} else if (useStonesFallback) {
+if (pl.primevalStones<stoneCost) {
+return {success:false,message:`Không đủ ${stoneCost}💎 Nguyên Thạch để kết tụ linh thực dụ dỗ ${sp.name}!`};
+}
+pl.primevalStones -=stoneCost;
+} else {
+return {success:false,message:`Thiếu 1x ${foodMeta.icon} ${foodMeta.name} (hoặc dùng ${stoneCost}💎 Nguyên Thạch)!`};
+}
+
+this.markSpeciesDiscovered(sp.id);
+const uid=`wild_${this.nextWildUid++}_${Math.floor(Math.random()*999)}`;
+this.tamedWildlife.push({
+uid,
+speciesId:sp.id,
+name:sp.name,
+level:1,
+exp:0,
+assignedPlotIdx:null
+});
+if (g.autoSaveNow) g.autoSaveNow("blessed_tame_wildlife");
+return {
+success:true,
+message:`💖 [Thuần Dưỡng Thành Công] 【${sp.name}】 (${sp.rarity}) đã quy thuận và định cư trong Phúc Địa! (${this.tamedWildlife.length}/12)`
+};
+}
+feedTamedWildlife(uid) {
+const g=this.game;
+const pl=g&&g.player;
+const C=global.BlessedLandCreatures;
+if (!pl|| !C|| !Array.isArray(this.tamedWildlife)) return {success:false,message:"Hệ thống chưa sẵn sàng."};
+const tw=this.tamedWildlife.find(x=>x&&x.uid===uid);
+if (!tw) return {success:false,message:"Không tìm thấy Linh Thú này."};
+if ((tw.level||1)>=10) return {success:false,message:`【${tw.name}】 đã đạt Cấp 10 (Đỉnh Phong)!`};
+const sp=C.getSpecies(tw.speciesId);
+const foodId=(sp&&sp.favoriteFood)||"spirit_herb";
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+const foodMeta=itemDb[foodId]||{name:foodId,icon:"🌿"};
+if (pl.getItemCount(foodId)<1) {
+return {success:false,message:`Cần 1x ${foodMeta.icon} ${foodMeta.name} để bồi dưỡng 【${tw.name}】!`};
+}
+pl.consumeItem(foodId,1);
+tw.level=(tw.level||1) + 1;
+if (g.autoSaveNow) g.autoSaveNow("blessed_feed_wildlife");
+return {success:true,message:`🍖 Đã cho 【${tw.name}】 ăn 1x ${foodMeta.name} → Thăng lên Cấp ${tw.level}/10 (+22% sản lượng đặc sản)!`};
+}
+assignTamedToPlot(uid,plotIdx) {
+if (!Array.isArray(this.tamedWildlife)) return {success:false,message:"Chưa có sinh vật thuần dưỡng."};
+const tw=this.tamedWildlife.find(x=>x&&x.uid===uid);
+if (!tw) return {success:false,message:"Không tìm thấy Linh Thú."};
+if (plotIdx===null||plotIdx===""||plotIdx===undefined) {
+tw.assignedPlotIdx=null;
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("blessed_assign_wildlife");
+return {success:true,message:`🌿 Đã thả 【${tw.name}】 tự do dạo chơi tại Thảo Nguyên Trung Tâm.`};
+}
+const idx=Number(plotIdx);
+if (!Number.isInteger(idx)||idx<0||idx>=this.plots.length|| !this.plots[idx]) {
+return {success:false,message:"Ô công trình không hợp lệ."};
+}
+tw.assignedPlotIdx=idx;
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("blessed_assign_wildlife");
+return {success:true,message:`🏡 Đã phân công 【${tw.name}】 cư ngụ tại Ô #${idx + 1} (+25% đặc sản & buff sản lượng ô)!`};
+}
+releaseTamedWildlife(uid) {
+if (!Array.isArray(this.tamedWildlife)) return {success:false,message:"Không có sinh vật."};
+const idx=this.tamedWildlife.findIndex(x=>x&&x.uid===uid);
+if (idx<0) return {success:false,message:"Không tìm thấy Linh Thú."};
+const tw=this.tamedWildlife[idx];
+this.tamedWildlife.splice(idx,1);
+const g=this.game;
+const qiGain=15 + (tw.level||1)*4;
+if (g&&g.aperture) g.aperture.humanQi +=qiGain;
+if (g&&g.player&&typeof g.player.addPathAttainmentExp==="function") {
+g.player.addPathAttainmentExp("Nô Đạo",20 + (tw.level||1)*5);
+}
+if (g&&g.autoSaveNow) g.autoSaveNow("blessed_release_wildlife");
+return {success:true,message:`🕊️ Đã phóng sinh 【${tw.name}】 về thiên nhiên Phúc Địa (+${qiGain} Nhân Khí & +Lĩnh Ngộ Nô Đạo)!`};
+}
 markSpeciesDiscovered(speciesId) {
 if (!speciesId) return false;
 if (!Array.isArray(this.discoveredSpecies)) this.discoveredSpecies=[];
@@ -421,7 +546,9 @@ storedImmortalStones:Number((this.storedImmortalStones||0).toFixed(2)),
 storedItems:{...this.storedItems},
 defensesWon:this.defensesWon,
 worldSeed:this.worldSeed,
-discoveredSpecies:Array.isArray(this.discoveredSpecies)?[...this.discoveredSpecies] :[]
+discoveredSpecies:Array.isArray(this.discoveredSpecies)?[...this.discoveredSpecies] :[],
+tamedWildlife:Array.isArray(this.tamedWildlife)?this.tamedWildlife.map(x=>({...x})) :[],
+nextWildUid:this.nextWildUid||1
 };
 }
 
@@ -447,6 +574,17 @@ this.storedItems={...data.storedItems};
 this.defensesWon=Math.max(0,Math.floor(Number(data.defensesWon)||0));
 this.worldSeed=(Number.isFinite(Number(data.worldSeed))&&Number(data.worldSeed)>0)?Math.floor(Number(data.worldSeed)) :Math.floor(100000 + Math.random()*900000000);
 this.discoveredSpecies=Array.isArray(data.discoveredSpecies)?data.discoveredSpecies.filter(x=>typeof x==="string") :[];
+if (Array.isArray(data.tamedWildlife)) {
+this.tamedWildlife=data.tamedWildlife.filter(x=>x&&typeof x==="object"&&typeof x.speciesId==="string").map((x,i)=>({
+uid:String(x.uid||`wild_ld_${i}`),
+speciesId:x.speciesId,
+name:String(x.name||x.speciesId),
+level:Math.max(1,Math.min(10,Math.floor(Number(x.level)||1))),
+exp:Math.max(0,Number(x.exp)||0),
+assignedPlotIdx:(typeof x.assignedPlotIdx==="number"&&x.assignedPlotIdx>=0&&x.assignedPlotIdx<this.plots.length)?x.assignedPlotIdx :null
+}));
+}
+if (Number.isFinite(Number(data.nextWildUid))) this.nextWildUid=Math.max(1,Math.floor(Number(data.nextWildUid)));
 this._syncSidebarAlertBadge();
 }
 }

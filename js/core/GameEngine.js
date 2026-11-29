@@ -38,6 +38,7 @@ this.bountySystem=safeNew(global.BountySystem,"BountySystem");
 this.blessedLand=safeNew(global.BlessedLandSystem,"BlessedLandSystem");
 this.reverseFlow=safeNew(global.ReverseFlowSystem,"ReverseFlowSystem");
 this.fiveRegions=safeNew(global.FiveRegionsSystem,"FiveRegionsSystem");
+this.autoBattle=safeNew(global.TacticalAutoBattle,"TacticalAutoBattle");
 this.canvas=null;
 this.ctx=null;
 this.ritualCanvas=null;
@@ -141,7 +142,7 @@ this.canvas.style.height=`${vh}px`;
 if (this.ctx) {
 this.ctx.setTransform(dpr,0,0,dpr,0,0);
 this.ctx.imageSmoothingEnabled=true;
-try {this.ctx.imageSmoothingQuality="high";} catch (e) {}
+try {this.ctx.imageSmoothingQuality=(global.vanCoSettings&&typeof global.vanCoSettings.getSmoothingQuality==="function")?global.vanCoSettings.getSmoothingQuality() :"low";} catch (e) {}
 }
 if (this.map) {
 const z=this.map.camera.zoom||1.0;
@@ -877,6 +878,7 @@ if (global.vanCoSfx) global.vanCoSfx.play("victory");
 this.ui.showStageVictoryModal(st,rewardData);
 }
 retreatToHub() {
+if (this.autoBattle&&this.autoBattle.enabled) this.autoBattle.toggle(false);
 if (this.beastArmy) this.beastArmy.recallSquadAfterBattle();
 if (this.guHouse) this.guHouse.cleanupAfterBattle();
 if (this.bountySystem) {this.bountySystem.alertBannerTimer=0;this.bountySystem.alertBannerText="";}
@@ -1207,6 +1209,7 @@ this.input.mouseWorldY=pt.y;
 }
 this.aperture.update(dt,this.player);
 if (this.isPermadead) return;
+if (this.autoBattle&&this.autoBattle.enabled) this.autoBattle.update(dt);
 this.player.update(dt,this.input,this.map);
 if (this.player.hp<=0) {
 this._handleBattleDefeat();

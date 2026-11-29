@@ -12,101 +12,121 @@ const SPECIES_LIST=[
 {
 id:"bach_loc",name:"Bạch Lộc Linh Thú",habitat:"land",rarity:"Linh Thú",
 biomes:["jade_meadow","peach_valley"],spd:64,scale:1.12,auraColor:"#e8f6e8",
+favoriteFood:"spirit_herb",produceItemId:"moon_orchid",produceRate:0.45,bonusStonesPerMin:0,ecoDesc:"Cạnh Nguyên Tuyền/Dược Viên: +18% sản lượng & kết tụ Nguyệt Lan Hoa",
 desc:"Hươu trắng sừng vàng ngọc, bước chân nhẹ như gió, mang theo linh khí thảo nguyên."
 },
 {
 id:"ngoc_tho",name:"Nguyệt Ngọc Thỏ",habitat:"land",rarity:"Thường",
 biomes:["jade_meadow","bamboo_highland","peach_valley"],spd:76,scale:0.86,auraColor:"#dff4ff",
+favoriteFood:"spirit_herb",produceItemId:"spirit_herb",produceRate:0.85,bonusStonesPerMin:0,ecoDesc:"Cạnh Rừng Trúc: +15% tốc độ sinh trưởng linh thảo",
 desc:"Thỏ ngọc tai dài nhảy nhót linh hoạt giữa bãi cỏ xanh, bộ lông ánh bạc dưới ánh trăng."
 },
 {
 id:"thanh_diep",name:"Thanh Điệp Linh Cổ",habitat:"air",rarity:"Thường",
 biomes:["jade_meadow","peach_valley","crystal_glade"],spd:88,scale:0.92,auraColor:"#7ef7c4",
+favoriteFood:"moon_orchid",produceItemId:"remnant_recipe",produceRate:0.12,bonusStonesPerMin:0,ecoDesc:"Thụ phấn tiên hoa, ngưng tụ Tàn Quyển Cổ Phương quý hiếm",
 desc:"Bướm linh cánh ngọc bích bốn cánh dập dờn, rắc bụi linh khí lấp lánh mỗi khi bay qua."
 },
 {
 id:"hoang_kim_phong",name:"Hoàng Kim Mật Phong",habitat:"air",rarity:"Thường",
 biomes:["jade_meadow","peach_valley"],spd:94,scale:0.82,auraColor:"#ffd700",
+favoriteFood:"moon_orchid",produceItemId:"hundred_year_ginseng",produceRate:0.35,bonusStonesPerMin:0,ecoDesc:"Hút mật Bách Hoa, tăng +20% sản lượng Dược Viên",
 desc:"Ong vàng thu thập mật hoa linh thảo, đôi cánh rung tốc độ cao tạo ánh kim rực rỡ."
 },
 {
 id:"linh_ho",name:"Cửu Vĩ Linh Hồ",habitat:"land",rarity:"Hiếm",
 biomes:["jade_meadow","crimson_autumn","peach_valley"],spd:78,scale:1.05,auraColor:"#ff9f43",
+favoriteFood:"ration_meat",produceItemId:"soul_crystal",produceRate:0.28,bonusStonesPerMin:0,ecoDesc:"Hấp thu nguyệt hoa ngưng kết Đãng Hồn Thạch Đan",
 desc:"Hồ ly linh trí cao với ba chùm đuôi lửa bồng bềnh, rất tinh ranh khi thấy Cổ Tiên tới gần."
 },
 {
 id:"tien_hac",name:"Bạch Vũ Tiên Hạc",habitat:"air",rarity:"Linh Thú",
 biomes:["peach_valley","frost_peak","jade_meadow"],spd:82,scale:1.18,auraColor:"#ffffff",
+favoriteFood:"moon_orchid",produceItemId:"immortal_stone",produceRate:0.14,bonusStonesPerMin:15,ecoDesc:"Tiên hạc giáng thế, ngưng tụ Tiên Nguyên Thạch & +15💎/phút",
 desc:"Tiên hạc đỉnh đầu son đỏ, sải cánh rộng lượn êm ái trên các thung lũng và đỉnh tuyết."
 },
 {
 id:"kim_tri",name:"Thải Phượng Kim Trĩ",habitat:"land",rarity:"Hiếm",
 biomes:["peach_valley","crimson_autumn"],spd:72,scale:1.02,auraColor:"#ffd700",
+favoriteFood:"spirit_herb",produceItemId:"wind_essence_crystal",produceRate:0.32,bonusStonesPerMin:0,ecoDesc:"Vũ dực phong lôi kết tinh Phong Tinh Thạch",
 desc:"Trĩ vàng ngũ sắc đuôi dài thướt tha, bộ lông ánh lục kim lấp lánh dưới nắng."
 },
 {
 id:"hoa_linh_vien",name:"Đào Hoa Linh Viên",habitat:"land",rarity:"Hiếm",
 biomes:["peach_valley","rocky_badlands"],spd:74,scale:1.00,auraColor:"#ff9be0",
+favoriteFood:"spirit_herb",produceItemId:"hundred_year_ginseng",produceRate:0.38,bonusStonesPerMin:10,ecoDesc:"Hái lượm Bách Niên Khổ Sâm & nhặt thêm +10💎/phút",
 desc:"Linh hầu nhanh nhẹn ôm quả đào tiên phát sáng, thích leo trèo trên các tảng đá."
 },
 {
 id:"truc_hung",name:"Thái Cực Trúc Hùng",habitat:"land",rarity:"Linh Thú",
 biomes:["bamboo_highland"],spd:48,scale:1.16,auraColor:"#d8fff0",
+favoriteFood:"spirit_herb",produceItemId:"jade_bone",produceRate:0.34,bonusStonesPerMin:0,ecoDesc:"Gặm măng ngọc kết tinh Bạch Ngọc Cốt, +22% Rừng Trúc",
 desc:"Gấu trúc âm dương khoan thai gặm măng ngọc trong rừng trúc cao nguyên."
 },
 {
 id:"thanh_truc_xa",name:"Thanh Trúc Linh Xà",habitat:"land",rarity:"Thường",
 biomes:["bamboo_highland","rocky_badlands"],spd:68,scale:1.02,auraColor:"#4cd964",
+favoriteFood:"ration_meat",produceItemId:"beast_blood_core",produceRate:0.4,bonusStonesPerMin:0,ecoDesc:"Lột xác ngưng kết Tinh Huyết Hạch, +18% Huyết Hồ",
 desc:"Linh xà vảy xanh biếc uốn lượn mềm mại như thân trúc non, lưỡi đỏ nhạy bén."
 },
 {
 id:"luc_khong_tuoc",name:"Lục Ngọc Khổng Tước",habitat:"land",rarity:"Linh Thú",
 biomes:["bamboo_highland","peach_valley"],spd:56,scale:1.18,auraColor:"#38e8a8",
+favoriteFood:"moon_orchid",produceItemId:"jade_bone",produceRate:0.36,bonusStonesPerMin:12,ecoDesc:"Khai bình phong tăng +12% phúc duyên toàn bộ Phúc Địa",
 desc:"Khổng tước ngọc xòe đuôi rực rỡ điểm mắt sao vàng, biểu tượng thịnh vượng của Phúc Địa."
 },
 {
 id:"kim_ly_ngu",name:"Cẩm Lý Kim Ngư",habitat:"water",rarity:"Thường",
 biomes:["water"],spd:56,scale:0.96,auraColor:"#ffb84d",
+favoriteFood:"spirit_herb",produceItemId:"primeval_stone",produceRate:0,bonusStonesPerMin:28,ecoDesc:"Quẫy đuôi hóa long mạch, tăng +28💎/phút",
 desc:"Cá chép gấm đỏ vàng uốn đuôi bơi lượn thành đàn dưới mặt nước linh thủy trong vắt."
 },
 {
 id:"huyen_quy",name:"Huyền Giáp Linh Quy",habitat:"water",rarity:"Hiếm",
 biomes:["water"],spd:34,scale:1.08,auraColor:"#5cc995",
+favoriteFood:"spirit_herb",produceItemId:"jade_bone",produceRate:0.3,bonusStonesPerMin:0,ecoDesc:"Trấn giữ địa mạch, tăng +15% độ bền Trận Pháp Hộ Địa",
 desc:"Linh quy mai ngọc khắc vân lục giác cổ xưa, mang hơi thở bình an của Địa Linh."
 },
 {
 id:"thuy_giao",name:"Bích Thủy Ấu Giao",habitat:"water",rarity:"Linh Thú",
 biomes:["water"],spd:72,scale:1.22,auraColor:"#4ce6ff",
+favoriteFood:"beast_blood_core",produceItemId:"wind_essence_crystal",produceRate:0.35,bonusStonesPerMin:14,ecoDesc:"Hô phong hoán vũ kết tinh Phong Tinh Thạch & trợ chiến",
 desc:"Ấu giao long thân xanh ngọc có sừng san hô, lướt sóng tạo vệt bọt trắng dài."
 },
 {
 id:"lien_hoa_thiem",name:"Liên Hoa Kim Thiềm",habitat:"water",rarity:"Hiếm",
 biomes:["water"],spd:52,scale:0.92,auraColor:"#ffd700",
+favoriteFood:"moon_orchid",produceItemId:"primeval_stone",produceRate:0,bonusStonesPerMin:42,ecoDesc:"Thiềm thừ nhả tiền, tăng mạnh +42💎/phút",
 desc:"Thiềm thừ ngọc đội ấn tiền vàng trên trán, thích nhảy trên các hồ sen tụ tài."
 },
 {
 id:"xich_diem_lang",name:"Xích Diễm Yêu Lang",habitat:"land",rarity:"Hiếm",
 biomes:["crimson_autumn","rocky_badlands"],spd:84,scale:1.10,auraColor:"#ff5733",
+favoriteFood:"ration_meat",produceItemId:"beast_blood_core",produceRate:0.45,bonusStonesPerMin:0,ecoDesc:"Tuần tra hộ địa & ngưng tụ Tinh Huyết Hạch",
 desc:"Sói lửa lông đỏ thẫm bờm cháy rực, thường tuần tra trong rừng phong huyết và đồi đá."
 },
 {
 id:"hoa_tuoc",name:"Chu Tước Hỏa Điểu",habitat:"air",rarity:"Linh Thú",
 biomes:["crimson_autumn","crystal_glade"],spd:92,scale:1.14,auraColor:"#ff6b35",
+favoriteFood:"beast_blood_core",produceItemId:"red_iron_ore",produceRate:0.55,bonusStonesPerMin:0,ecoDesc:"Lửa thần luyện quặng Xích Thiết Tinh Khoáng, +20% Mạch Khoáng",
 desc:"Hỏa điểu cánh rực lửa đỏ vàng, vỗ cánh rắc tia tàn lửa giữa tầng không."
 },
 {
 id:"tuyet_dieu",name:"Hàn Sương Tuyết Điêu",habitat:"land",rarity:"Thường",
 biomes:["frost_peak"],spd:82,scale:0.94,auraColor:"#bff0ff",
+favoriteFood:"ration_meat",produceItemId:"wind_essence_crystal",produceRate:0.34,bonusStonesPerMin:8,ecoDesc:"Tỏa hàn khí ngưng sương thành Phong Tinh Thạch",
 desc:"Chồn tuyết trắng muốt thân thon dài, đuôi phủ sương băng chạy lướt trên tuyết."
 },
 {
 id:"bang_ky_lan",name:"Băng Tinh Tiểu Kỳ Lân",habitat:"land",rarity:"Linh Thú",
 biomes:["frost_peak","crystal_glade"],spd:74,scale:1.18,auraColor:"#74eaff",
+favoriteFood:"hundred_year_ginseng",produceItemId:"immortal_stone",produceRate:0.18,bonusStonesPerMin:25,ecoDesc:"Thụy thú giáng lâm, ngưng tụ Tiên Thạch & +25💎/phút",
 desc:"Tiểu kỳ lân vảy băng tinh trong suốt, sừng pha lê phát sáng, đi đến đâu tỏa hàn khí thanh khiết."
 },
 {
 id:"thach_linh_giap",name:"Tử Tinh Giáp Thú",habitat:"land",rarity:"Hiếm",
 biomes:["crystal_glade","rocky_badlands"],spd:50,scale:1.08,auraColor:"#c278ff",
+favoriteFood:"bronze_ore",produceItemId:"red_iron_ore",produceRate:0.65,bonusStonesPerMin:0,ecoDesc:"Đào sâu địa tầng khai thác Xích Thiết Tinh Khoáng (+25% Mạch Khoáng)",
 desc:"Tê tê giáp tử tinh mang gai pha lê tím ánh vàng trên lưng, chuyên ăn quặng đá cổ."
 }
 ];
@@ -606,7 +626,7 @@ ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(11.2,2.6,1.15,0,Math.PI*2);ctx.f
 // 2-Frame Offscreen Sprite Cache for ultra-fast 144 FPS PC / 60 FPS Mobile normal zoom!
 const _CREATURE_SPRITE_CACHE=new Map();
 
-function drawCreature(ctx,cr,t,zoom=1.0) {
+function drawCreature(ctx,cr,t,zoom=1.0,ox=0,oy=0) {
 const sp=getSpecies(cr.speciesId);
 const scale=(cr.scale||sp.scale||1.0);
 const faceDir=(cr.vx< -2)? -1 :((cr.vx>2)?1 :(cr.faceDir||1));
@@ -615,7 +635,7 @@ const isWater=(sp.habitat==="water");
 const isAir=(sp.habitat==="air");
 
 ctx.save();
-ctx.translate(cr.x,cr.y);
+ctx.translate(cr.x - ox,cr.y - oy);
 
 // Ground / Water Shadow
 if (isWater) {

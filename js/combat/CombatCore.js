@@ -122,6 +122,16 @@ e.preventDefault();
 this.activateBattleOverdrive();
 return;
 }
+if (e.code==="KeyY"&&this.game&&this.game.guHouse&&typeof this.game.guHouse.triggerHouseResonance==="function") {
+e.preventDefault();
+this.game.guHouse.triggerHouseResonance();
+return;
+}
+if (e.code==="KeyH"&&this.game&&this.game.autoBattle&&typeof this.game.autoBattle.toggle==="function") {
+e.preventDefault();
+this.game.autoBattle.toggle();
+return;
+}
 }
 });
 window.addEventListener("contextmenu",(e)=>{
@@ -504,7 +514,23 @@ killerMoveMit=multiHitFalloff*tierFortitude;
 }
 if (target.staggeredTimer&&target.staggeredTimer>0) bonusMult +=0.45;
 if (this.overdriveTimer>0) bonusMult +=0.25;
-const adjustedDamage=Math.max(0,rawDamage*bonusMult*suppression.multiplier*killerMoveMit);
+const M=global.VanCoDaoMatrix;
+const counterInfo=(M&&sourceEffect.path)?M.evaluateCounterMatchup(sourceEffect.path,target,this.player) :{relation:"neutral",multiplier:1.0};
+if (counterInfo.relation==="counter") {
+const nowMs=performance.now();
+if (!target._lastCounterTextAt||nowMs - target._lastCounterTextAt>950) {
+target._lastCounterTextAt=nowMs;
+this.spawnFloatingText(target.x,target.y - 42,counterInfo.label,"#00e5ff");
+this._spawnParticleBurst(target.x,target.y,"#00e5ff",10);
+}
+} else if (counterInfo.relation==="countered"&&(target.isBoss||target.isElite)) {
+const nowMs=performance.now();
+if (!target._lastCounterTextAt||nowMs - target._lastCounterTextAt>1600) {
+target._lastCounterTextAt=nowMs;
+this.spawnFloatingText(target.x,target.y - 36,counterInfo.label,"#ff9f43");
+}
+}
+const adjustedDamage=Math.max(0,rawDamage*bonusMult*suppression.multiplier*killerMoveMit*counterInfo.multiplier);
 const roll=this._rollCriticalAndComboDamage(adjustedDamage);
 if (this.guaranteedNextCrit) {
 this.guaranteedNextCrit=false;
@@ -513,9 +539,12 @@ roll.isCrit=true;
 roll.damage=Math.round(roll.damage*1.85);
 }
 }
+const penBonus=(sourceEffect.armorPenPct&&sourceEffect.armorPenPct>0)?(1 + sourceEffect.armorPenPct*(target.shieldHp>0?0.65 :0.35)) :1.0;
+const ignoreDef=Boolean(sourceEffect.armorPenPct&&sourceEffect.armorPenPct>=0.25);
+const finalRollDmg=Math.round(roll.damage*penBonus);
 const actualDmg=this.enemies
-?this.enemies.damageEntity(target,roll.damage,this.player,this)
-:roll.damage;
+?this.enemies.damageEntity(target,finalRollDmg,this.player,this,ignoreDef)
+:finalRollDmg;
 if (actualDmg<=0) {
 const nowMs=performance.now();
 if (!target._lastDefTextAt||nowMs - target._lastDefTextAt>360) {
@@ -531,7 +560,7 @@ if (!target.maxPoise) {
 target.maxPoise=target.isVenerable?240 :(target.isBoss?120 :60);
 target.poise=target.maxPoise;
 }
-const poiseHit=sourceEffect.isKillerMove?26 :(roll.isCrit?14 :8);
+const poiseHit=(sourceEffect.isKillerMove?26 :(roll.isCrit?14 :8)) + (counterInfo.relation==="counter"?10 :0) + (sourceEffect.poiseBonus||0);
 target.poise=Math.max(0,target.poise - poiseHit);
 if (target.poise<=0) {
 target.staggeredTimer=2.6;

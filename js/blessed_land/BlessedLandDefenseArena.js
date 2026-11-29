@@ -351,13 +351,19 @@ if (this.keys.KeyD||this.keys.ArrowRight) mx +=1;
 if (mx===0&&my===0&&this._joy&&this._joy.active&&(Math.abs(this._joy.dx)>0.06||Math.abs(this._joy.dy)>0.06)) {
 mx=this._joy.dx;my=this._joy.dy;
 }
+this.pl.isMoving=false;
 if (mx!==0||my!==0) {
 const l=Math.hypot(mx,my);mx /=l;my /=l;
 this.pl.x +=mx*this.pl.spd*dt;this.pl.y +=my*this.pl.spd*dt;
-this.pl.facing=Math.abs(mx)>Math.abs(my)?(mx>0?"right" :"left") :(my>0?"down" :"up");
+this.pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(mx,my,this.pl.facing) :"down";
+this.pl.isMoving=true;this.pl.walkPhase=(this.pl.walkPhase||0) + dt*10.5;
 } else if (this._ptrDown) {
 const dx=this._ptrX - this.pl.x;const dy=this._ptrY - this.pl.y;const d=Math.hypot(dx,dy);
-if (d>16) {this.pl.x +=(dx/d)*this.pl.spd*0.95*dt;this.pl.y +=(dy/d)*this.pl.spd*0.95*dt;}
+if (d>16) {
+this.pl.x +=(dx/d)*this.pl.spd*0.95*dt;this.pl.y +=(dy/d)*this.pl.spd*0.95*dt;
+this.pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(dx,dy,this.pl.facing) :"down";
+this.pl.isMoving=true;this.pl.walkPhase=(this.pl.walkPhase||0) + dt*10.5;
+}
 }
 this.pl.x=Math.max(30,Math.min(this.W - 30,this.pl.x));
 this.pl.y=Math.max(40,Math.min(this.H - 30,this.pl.y));
@@ -586,7 +592,7 @@ const sk=(plObj&&typeof plObj.getSkinConfig==="function")?plObj.getSkinConfig() 
 ctx.save();ctx.translate(this.pl.x,this.pl.y);
 if (global.CharacterArtRenderer&&typeof global.CharacterArtRenderer.drawCharacter==="function") {
 ctx.scale(1.15,1.15);
-global.CharacterArtRenderer.drawCharacter(ctx,sk,{bobY:Math.sin(t*5)*1.5,facing:this.pl.facing,isMoving:true});
+global.CharacterArtRenderer.drawCharacter(ctx,sk,{bobY:0,walkPhase:this.pl.walkPhase||0,facing:this.pl.facing,isMoving:Boolean(this.pl.isMoving)});
 } else {
 ctx.fillStyle="#ffd700";ctx.beginPath();ctx.arc(0,0,14,0,Math.PI*2);ctx.fill();
 }

@@ -131,6 +131,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <span id="hub-region-badge" class="badge">Nam Cương</span>
 <span id="hub-faction-badge" class="badge">Chính Đạo Gia Tộc</span>
 <span id="hub-aptitude-badge" class="badge highlight-gold">Ất Đẳng (72%)</span>
+<span id="hub-title-badge" class="badge" style="border-color:#b8d4c8;color:#b8d4c8;">🌱 Sơ Nhập Cổ Đồ</span>
 </div>
 </div>
 </div>
@@ -296,6 +297,13 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <small>Nhiệm vụ, Khố phòng, Truyền thừa</small>
 </div>
 </button>
+<button class="nav-btn" data-tab="tab-codex">
+<span class="nav-icon">🏆</span>
+<div style="flex:1;">
+<strong style="color:#ffd700;">Thành Tựu &amp; Cẩm Nang <span id="codex-sidebar-badge" class="badge hidden" style="padding:0 5px;font-size:10px;border-color:#ffd700;color:#ffd700;margin-left:3px;">0</span></strong>
+<small>38 Thành Tựu, 212 Cổ, Cổ Phương</small>
+</div>
+</button>
 <button class="nav-btn" data-tab="tab-settings">
 <span class="nav-icon">💾</span>
 <div>
@@ -413,6 +421,17 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <option value="tinh_tu">Tinh Tú Tiên Tôn (Tinh Lam Tiên Y)</option>
 </select>
 <p id="hub-skin-desc" class="sub-text mt-5">Có thể thay đổi diện mạo bất kỳ lúc nào trước khi vào Bản Đồ.</p>
+<div id="hub-skin-dir-bar" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;">
+<button class="btn-mini hub-sdir-btn active" data-sdir="down" style="padding:2px 6px;font-size:10.5px;">⬇️ Chính diện</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="down_right" style="padding:2px 6px;font-size:10.5px;">↘️ Phải 45°</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="right" style="padding:2px 6px;font-size:10.5px;">➡️ Phải 90°</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="up_right" style="padding:2px 6px;font-size:10.5px;">↗️ Phải 135°</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="up" style="padding:2px 6px;font-size:10.5px;">⬆️ Quay sau</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="up_left" style="padding:2px 6px;font-size:10.5px;">↖️ Trái 135°</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="left" style="padding:2px 6px;font-size:10.5px;">⬅️ Trái 90°</button>
+<button class="btn-mini hub-sdir-btn" data-sdir="down_left" style="padding:2px 6px;font-size:10.5px;">↙️ Trái 45°</button>
+<button id="hub-skin-walk-toggle" class="btn-mini btn-accent" style="padding:2px 7px;font-size:10.5px;">🚶 Đi lại: BẬT</button>
+</div>
 </div>
 </div>
 <h3>Chỉ Số Chiến Đấu Hiện Tại</h3>
@@ -424,6 +443,8 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div class="stat-item"><span>Tinh Thần Lực:</span> <strong id="stat-mental">100 / 100</strong></div>
 <div class="stat-item"><span>Danh vọng Chính/Ma:</span> <strong id="stat-alignment">Chính Đạo (+20)</strong></div>
 </div>
+<h3 class="mt-15">🏅 Danh Hiệu Giang Hồ &amp; Tiên Đạo (Cộng Chỉ Số Vĩnh Viễn)</h3>
+<div id="hub-titles-grid" class="maps-grid mt-5"></div>
 <h3 class="mt-15">Phúc Địa / Động Thiên (Dành cho Cổ Tiên Lục Chuyển+)</h3>
 <canvas id="immortalApertureCanvas" width="340" height="175"></canvas>
 <div id="immortal-aperture-controls" class="action-row mt-10">
@@ -486,6 +507,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </select>
 <button id="btn-gu-feed-all" class="btn-accent">🍖 Cho Ăn Toàn Bộ Cổ Đói</button>
 <button id="btn-gu-auto-equip" class="btn-primary">⚔️ Tự Lắp 8 Cổ Mạnh Nhất</button>
+<button id="btn-gu-encyclopedia" class="btn-accent btn-mini">📖 Đồ Giám 212 Cổ Trùng</button>
 </div>
 <div class="split-2 mt-15">
 <div class="card-box">
@@ -516,6 +538,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <button class="tab-btn active" data-rsub="furnace">🔥 Đỉnh Lò Hợp Luyện</button>
 <button class="tab-btn" data-rsub="synthesis">⚗️ Tinh Luyện Cổ Tài & Chế Cổ</button>
 <button class="tab-btn" data-rsub="salvage">♻️ Phân Giải & Luyện Hóa Hoang Dã</button>
+<button class="tab-btn" data-rsub="fusion">🐉 Thôn Phệ Kế Thừa</button>
 </div>
 </div>
 <div id="refinement-mastery-banner" class="market-rotation-banner">
@@ -612,6 +635,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div id="wild-gu-refine-list" class="scroll-list"></div>
 </div>
 </div>
+<div id="refine-panel-fusion" class="hidden"></div>
 </section>
 <section id="tab-killer-moves" class="hub-tab-panel hidden">
 <div class="panel-header">
@@ -754,6 +778,12 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div id="bounty-intrigue-host"></div>
 <div id="world-expansion-host"></div>
 </section>
+<section id="tab-codex" class="hub-tab-panel hidden">
+<div class="panel-header">
+<h2>🏆 Thành Tựu, Cẩm Nang 212 Cổ Trùng, Cổ Phương &amp; Bách Khoa Cổ Đạo</h2>
+</div>
+<div id="codex-tab-root"></div>
+</section>
 <section id="tab-settings" class="hub-tab-panel hidden">
 <div class="panel-header">
 <h2>💾 Hệ Thống Lưu Trữ, Sao Lưu File (.json) & Thiết Lập Điều Khiển</h2>
@@ -823,7 +853,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div id="battle-hud-overlay">
 <div class="battle-hud-top-left hud-panel">
 <div class="battle-header-row">
-<strong id="battle-player-name" class="highlight-gold">Phương Nguyên</strong>
+<div><strong id="battle-player-name" class="highlight-gold">Phương Nguyên</strong><div id="battle-title-badge" style="font-size:10.5px;color:#ffd700;">🌱 Sơ Nhập Cổ Đồ</div></div>
 <span id="battle-realm-badge" class="badge">Nhất Chuyển Sơ Giai</span>
 </div>
 <div class="stat-bar-group">
@@ -981,6 +1011,7 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/systems/SettingsManager.js"></script>
 <script src="js/player/PlayerData.js"></script>
 <script src="js/player/CharacterArtRenderer.js"></script>
+<script src="js/player/TitleSystem.js"></script>
 <script src="js/player/PlayerManager.js"></script>
 <script src="js/aperture/ApertureData.js"></script>
 <script src="js/aperture/ApertureCore.js"></script>
@@ -991,10 +1022,12 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/gu/GuArtRenderer.js"></script>
 <script src="js/gu/GuDatabaseMortal.js"></script>
 <script src="js/gu/GuDatabaseImmortal.js"></script>
+<script src="js/gu/GuDatabaseExpansion100.js"></script>
 <script src="js/gu/GuRecipes.js"></script>
 <script src="js/gu/GuRefinement.js"></script>
 <script src="js/gu/GuSynthesis.js"></script>
 <script src="js/gu/GuEvolution.js"></script>
+<script src="js/gu/GuTraitFusion.js"></script>
 <script src="js/gu/GuSystem.js"></script>
 <script src="js/map/MapThemes.js"></script>
 <script src="js/map/MapTerrainRenderer.js"></script>
@@ -1005,11 +1038,13 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/map/EventManager.js"></script>
 <script src="js/map/MapManager.js"></script>
 <script src="js/combat/DamageCalculator.js"></script>
+<script src="js/combat/DaoCounterMatrix.js"></script>
 <script src="js/combat/BuffSystem.js"></script>
 <script src="js/combat/SkillSystem.js"></script>
 <script src="js/combat/CombatCore.js"></script>
 <script src="js/combat/CombatSkills.js"></script>
 <script src="js/combat/CombatRender.js"></script>
+<script src="js/combat/TacticalAutoBattle.js"></script>
 <script src="js/enemy/EnemyData.js"></script>
 <script src="js/enemy/EnemyManager.js"></script>
 <script src="js/enemy/EnemyArtRenderer.js"></script>
@@ -1034,6 +1069,7 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/blessed_land/BlessedLandDefenseArena.js"></script>
 <script src="js/blessed_land/BlessedLandWorldGen.js"></script>
 <script src="js/blessed_land/BlessedLandCreatures.js"></script>
+<script src="js/blessed_land/BlessedLandCalamity.js"></script>
 <script src="js/blessed_land/BlessedLandExplorer.js"></script>
 <script src="js/blessed_land/BlessedLandSystem.js"></script>
 <script src="js/reverse_flow/ReverseFlowData.js"></script>
@@ -1042,6 +1078,10 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/five_regions/FiveRegionsData.js"></script>
 <script src="js/five_regions/FiveRegionsWorldGen.js"></script>
 <script src="js/five_regions/FiveRegionsArchitecture.js"></script>
+<script src="js/five_regions/FiveRegionsEncounters.js"></script>
+<script src="js/five_regions/FiveRegionsAuction.js"></script>
+<script src="js/five_regions/FiveRegionsSiege.js"></script>
+<script src="js/five_regions/FiveRegionsInnArena.js"></script>
 <script src="js/five_regions/FiveRegionsExplorer.js"></script>
 <script src="js/five_regions/FiveRegionsSystem.js"></script>
 <script src="js/three_kings/TKSkins.js"></script>
@@ -1066,7 +1106,9 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/ui/ReverseFlowUI.js"></script>
 <script src="js/ui/FiveRegionsUI.js"></script>
 <script src="js/ui/GuideAndOnboardingUI.js"></script>
+<script src="js/ui/CodexAndAchievementsUI.js"></script>
 <script src="js/ui/StageIntroModal.js"></script>
+<script src="js/ui/TeleportMapUI.js"></script>
 <script src="js/ui/QuickBagApertureUI.js"></script>
 <script src="js/ui/SaveUI.js"></script>
 <script src="js/ui/UIManagerCore.js"></script>

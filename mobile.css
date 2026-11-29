@@ -1026,3 +1026,141 @@ body.mobile-ui #fr-coord,body.mobile-ui #fr-zoom-out,body.mobile-ui #fr-zoom-lbl
 body.mobile-ui #fr-gu-hotbar{display:none !important;position:fixed !important;right:max(8px,var(--safe-right));bottom:calc(max(10px,var(--safe-bottom)) + 48px);max-width:calc(100vw - 116px);z-index:26;padding:5px !important;background:rgba(8,12,20,0.90) !important;border:1.4px solid #d4af37 !important;border-radius:9px !important}
 body.mobile-ui #fr-gu-hotbar.m-hb-open{display:flex !important}
 body.mobile-ui .fr-interact-banner{bottom:54px;font-size:10.5px;padding:4px 10px}
+
+/* === V96: BUTTER-SMOOTH MOBILE PINCH-ZOOM & FLOATING QUICK-ZOOM PILL === */
+body.mobile-ui #gameCanvas,
+body.mobile-ui #fiveRegionsCanvas,
+body.mobile-ui #blExplorerCanvas,
+body.mobile-ui #battle-screen,
+body.mobile-ui .dream-stage-wrap {
+  touch-action: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+.m-quick-zoom-pill {
+  display: none;
+  position: fixed;
+  left: max(10px, var(--safe-left));
+  top: calc(max(6px, var(--safe-top)) + 44px);
+  z-index: 28;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  background: rgba(8, 13, 22, 0.80);
+  border: 1.2px solid rgba(212, 175, 55, 0.65);
+  border-radius: 99px;
+  backdrop-filter: blur(4px);
+  touch-action: none;
+}
+body.mobile-ui .m-quick-zoom-pill {
+  display: inline-flex;
+}
+.m-quick-zoom-pill button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 99px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(20, 28, 40, 0.92);
+  color: #f4ead6;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.m-quick-zoom-pill button:active {
+  background: rgba(212, 175, 55, 0.35);
+  transform: scale(0.94);
+}
+.m-quick-zoom-pill .mqz-lbl {
+  min-width: 44px;
+  color: #ffd700;
+  font-size: 11px;
+}
+
+/* === V96: ERGONOMIC MOBILE MOVEMENT CONTROLS (THUMB COMFORT ZONE) === */
+body.mobile-ui .m-left-pad {
+  left: max(22px, calc(var(--safe-left) + 12px)) !important;
+  bottom: max(20px, calc(var(--safe-bottom) + 12px)) !important;
+  gap: 14px !important;
+}
+body.mobile-ui .m-left-utils {
+  gap: 7px !important;
+  margin-left: 2px;
+}
+body.mobile-ui #mobile-joystick-zone {
+  width: 118px !important;
+  height: 118px !important;
+}
+body.mobile-ui .joystick-base {
+  width: 108px !important;
+  height: 108px !important;
+  border-width: 2.2px !important;
+  background: radial-gradient(circle, rgba(20, 34, 48, 0.38) 0%, rgba(8, 13, 20, 0.78) 100%) !important;
+}
+body.mobile-ui .joystick-knob {
+  width: 44px !important;
+  height: 44px !important;
+}
+body.mobile-ui #mobile-action-cluster {
+  right: max(16px, calc(var(--safe-right) + 8px)) !important;
+  bottom: max(16px, calc(var(--safe-bottom) + 8px)) !important;
+  gap: 10px !important;
+}
+body.mobile-ui .m-mob-col {
+  gap: 8px !important;
+  margin-bottom: 4px;
+}
+body.mobile-ui .m-move-btn {
+  width: 52px !important;
+  height: 50px !important;
+  border-radius: 50% !important;
+  font-size: 17px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+body.mobile-ui .m-btn-jump {
+  transform: translateX(6px);
+}
+body.mobile-ui .m-btn-dash {
+  transform: translateX(-2px);
+}
+
+/* Explorer / Blessed Land / Five Regions / Reverse Flow / Three Kings Joystick */
+body.mobile-ui .vjoy-zone {
+  position: fixed !important;
+  left: max(22px, calc(var(--safe-left) + 12px)) !important;
+  bottom: max(20px, calc(var(--safe-bottom) + 12px)) !important;
+  z-index: 26 !important;
+  padding: 6px;
+}
+body.mobile-ui .vjoy-base {
+  width: 108px !important;
+  height: 108px !important;
+  border-width: 2.2px !important;
+}
+body.mobile-ui .vjoy-knob {
+  width: 44px !important;
+  height: 44px !important;
+}
+body.mobile-ui .dream-action-bar {
+  right: max(14px, calc(var(--safe-right) + 6px)) !important;
+  bottom: max(16px, calc(var(--safe-bottom) + 8px)) !important;
+  max-width: calc(100vw - 166px) !important;
+  gap: 6px !important;
+}
+body.mobile-ui #ble-gu-hotbar,
+body.mobile-ui #fr-gu-hotbar {
+  right: max(14px, calc(var(--safe-right) + 6px)) !important;
+  bottom: calc(max(16px, calc(var(--safe-bottom) + 8px)) + 52px) !important;
+  max-width: calc(100vw - 166px) !important;
+}
+body.mobile-ui .tk-joystick-zone {
+  left: max(20px, calc(var(--safe-left) + 10px)) !important;
+  bottom: max(20px, calc(var(--safe-bottom) + 10px)) !important;
+  width: 108px !important;
+  height: 108px !important;
+}

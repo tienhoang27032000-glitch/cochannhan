@@ -21,7 +21,7 @@ this.player.triggerAttackAnimation();
 const strikePower=Math.max(55,Math.round((this.player.atk||120)*(isKick?4.8 :3.4)));
 const hitX=this.player.x + Math.cos(ang)*(isKick?62 :50);
 const hitY=this.player.y + Math.sin(ang)*(isKick?62 :50);
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:isKick?"🦵 Cú Đá Quét Nghịch Lưu" :"👊 Quyền Cước Tay Không",
 skillRank:this.aperture?this.aperture.rank :7,
@@ -58,23 +58,34 @@ return false;
 }
 
 if (this.getGuCooldownRemaining(gu.instanceId)>0) return false;
-if (!this.aperture.hasEnoughEssence(gu.essenceCost,gu.rank,gu.path)) {
+const TF=global.VanCoGuTraitFusion;
+const tMods=(TF&&Array.isArray(gu.inheritedTraits)&&gu.inheritedTraits.length>0)?TF.computeAggregateTraitMods(gu) :null;
+const effCost=tMods&&tMods.costRed>0
+?(gu.rank>=6?Math.max(0.05,Number((gu.essenceCost*(1 - tMods.costRed)).toFixed(2))) :Math.max(1,Math.round(gu.essenceCost*(1 - tMods.costRed))))
+:gu.essenceCost;
+if (!this.aperture.hasEnoughEssence(effCost,gu.rank,gu.path)) {
 this.spawnFloatingText(this.player.x,this.player.y - 24,"Thiếu Chân Nguyên!","#ff6b6b");
 return false;
 }
-const consumeRes=this.aperture.consumeEssence(gu.essenceCost,gu.rank,gu.path);
+const consumeRes=this.aperture.consumeEssence(effCost,gu.rank,gu.path);
 if (!consumeRes.success) return false;
 const cdMultiplier=this.skillSystem
 ?this.skillSystem.getCooldownMultiplier(this.player)
 :Math.max(0.50,1 - ((this.player&&typeof this.player.getEffectiveDaoMarks==="function")?this.player.getEffectiveDaoMarks("Thời Gian Đạo") :0)*0.0015);
-this.guCooldowns[gu.instanceId]=Number((gu.cooldown*cdMultiplier).toFixed(2));
+const traitCdMult=tMods?Math.max(0.55,1 - (tMods.cdRed||0)) :1.0;
+this.guCooldowns[gu.instanceId]=Number(Math.max(0.25,gu.cooldown*cdMultiplier*traitCdMult).toFixed(2));
 gu.hunger=Math.max(0,Number((gu.hunger - 0.30).toFixed(2)));
+if (tMods&&tMods.mentalRestore>0) {
+this.player.mental=Math.min(this.player.maxMental,this.player.mental + tMods.mentalRestore);
+}
 const daoAmp=this.player.calculateDaoAmplification(gu.path,[]);
 const pRankNow=this.aperture?(this.aperture.rank||1) :1;
 const venEssenceBoost=(pRankNow>=9&&gu.rank>=6&&gu.rank<9)
 ?({6:3.2,7:2.2,8:1.5}[gu.rank]||1.0)
 :1.0;
-const finalPower=Math.max(5,Math.round(gu.power*daoAmp.multiplier*venEssenceBoost));
+const traitPowMult=tMods?(tMods.powerMult||1.0) :1.0;
+const finalPower=Math.max(5,Math.round(gu.power*daoAmp.multiplier*venEssenceBoost*traitPowMult));
+this._activeGuTraitMods=tMods;
 const aimX=typeof targetX==="number"
 ?targetX
 :(this.game&&this.game.input?this.game.input.mouseWorldX :this.player.x + Math.cos(this.player.aimAngle)*160);
@@ -84,7 +95,14 @@ const aimY=typeof targetY==="number"
 const angle=Math.atan2(aimY - this.player.y,aimX - this.player.x);
 this.player.aimAngle=angle;
 this.player.triggerAttackAnimation();
+try {
 this._executeSingleGuSkill(gu,finalPower,angle,aimX,aimY);
+if (tMods&&tMods.lightningProc>0&&Math.random()<tMods.lightningProc&&typeof this.triggerChainLightning==="function") {
+this.triggerChainLightning(aimX,aimY,Math.max(10,Math.round(finalPower*0.42)),3,"#c278ff",gu.rank||1);
+}
+} finally {
+this._activeGuTraitMods=null;
+}
 if (this.game) this.game.hudRefreshTimer=0.2;
 else if (this.ui&&typeof this.ui.updateBattleHUD==="function") this.ui.updateBattleHUD();
 return true;
@@ -147,7 +165,7 @@ this._spawnParticleBurst(this.player.x,this.player.y,"#5cc995",20);
 this.player.x=destX;
 this.player.y=destY;
 }
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:fullGuName,
 skillRank:guRank,
@@ -168,7 +186,7 @@ if (gu.path==="Huyết Đạo"||gu.path==="Kiếm Đạo") statusType="bleed";
 else if (gu.path==="Băng Đạo") statusType="chill";
 else if (gu.path==="Viêm Đạo") statusType="burn";
 else if (gu.path==="Độc Đạo"||gu.path==="Ám Đạo") statusType="poison";
-this.spawnProjectile({
+this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 guId:gu.id,
 name:fullGuName,
@@ -201,7 +219,7 @@ let statusType="burn";
 if (gu.path==="Băng Đạo") statusType="chill";
 else if (gu.path==="Độc Đạo") statusType="poison";
 else if (gu.path==="Huyết Đạo") statusType="bleed";
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:fullGuName,
 skillRank:guRank,
@@ -233,7 +251,7 @@ pullForce:0
 return;
 }
 if (gu.castType==="aoe_self") {
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:fullGuName,
 skillRank:guRank,
@@ -251,7 +269,7 @@ return;
 }
 if (gu.castType==="self_buff") {
 if (gu.type==="defensive") {
-const shieldHp=Math.round((gu.shieldAmount||gu.power)*(this.player.calculateDaoAmplification(gu.path,[]).multiplier));
+const shieldHp=Math.round((gu.shieldAmount||gu.power)*(this.player.calculateDaoAmplification(gu.path,[]).multiplier)*((this._activeGuTraitMods&&this._activeGuTraitMods.shieldHealMult)||1.0));
 this.player.addBuff({
 id:`buff_${gu.id}`,
 name:fullGuName,
@@ -296,7 +314,7 @@ this._spawnParticleBurst(this.player.x,this.player.y,gu.visualColor||"#e0be77",1
 return;
 }
 if (gu.castType==="heal") {
-const actualHealed=this.player.heal(finalPower);
+const actualHealed=this.player.heal(Math.round(finalPower*((this._activeGuTraitMods&&this._activeGuTraitMods.shieldHealMult)||1.0)));
 this.spawnFloatingText(this.player.x,this.player.y - 28,`💚 +${actualHealed} HP`,"#4cd964");
 this._spawnParticleBurst(this.player.x,this.player.y,"#4cd964",16);
 }
@@ -316,7 +334,7 @@ return false;
 this._rfSpinKickCd=nowMs + 3000;
 this.player.triggerAttackAnimation();
 const spinDmg=Math.max(95,Math.round((this.player.atk||120)*6.2));
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:"🦵 Toàn Phong Đá Xoay 360°",
 skillRank:this.aperture?this.aperture.rank :7,
@@ -353,24 +371,42 @@ return false;
 if (this.getKillerMoveCooldownRemaining(move.id)>0) return false;
 const moveRank=move.moveRank||(move.isImmortal?6 :1);
 
-if (!this.aperture.hasEnoughEssence(move.essenceCost,moveRank,move.path)) {
+const M=global.VanCoDaoMatrix;
+const mInfo=M?M.getKillerMoveMasteryInfo(move.masteryExp||0) :{tier:1,name:"Sơ Nhập",color:"#b8b0a2",dmgMult:1.0,cdMult:1.0,costMult:1.0,backlashChance:0.18};
+const effEssenceCost=moveRank>=6
+?Math.max(0.05,Number((move.essenceCost*mInfo.costMult).toFixed(2)))
+:Math.max(2,Math.round(move.essenceCost*mInfo.costMult));
+if (!this.aperture.hasEnoughEssence(effEssenceCost,moveRank,move.path)) {
 this.spawnFloatingText(this.player.x,this.player.y - 24,"Không Đủ Chân Nguyên!","#ff6b6b");
 return false;
 }
-this.aperture.consumeEssence(move.essenceCost,moveRank,move.path);
-this.killerCooldowns[move.id]=move.cooldown||5.5;
+this.aperture.consumeEssence(effEssenceCost,moveRank,move.path);
+const cdBonus=this.skillSystem?this.skillSystem.getCooldownMultiplier(this.player) :1.0;
+this.killerCooldowns[move.id]=Number(Math.max(1.4,(move.cooldown||5.5)*mInfo.cdMult*cdBonus).toFixed(2));
 for (const reqId of move.requiredGuIds) {
 const compGu=this.guSystem.ownedGuList.find(g=>g.id===reqId&&g.isRefined);
 if (compGu) {
 compGu.hunger=Math.max(0,Number((compGu.hunger - 0.35).toFixed(2)));
 }
 }
+// Mastery Backlash check on Novice/Minor tiers (reduced by Grandmaster attainment!)
+const attLvl=(this.player.pathAttainment&&this.player.pathAttainment[move.path])||"Phàm Cấp";
+const isGm=(attLvl==="Đại Sư"||attLvl==="Tông Sư"||attLvl==="Đại Tông Sư"||attLvl==="Vô Thượng Đại Tông Sư");
+const effBacklash=isGm?Math.max(0,mInfo.backlashChance - 0.10) :mInfo.backlashChance;
+let backlashMult=1.0;
+if (effBacklash>0&&Math.random()<effBacklash) {
+backlashMult=0.80;
+const mLoss=Math.max(4,Math.round(8 + moveRank*2));
+this.player.mental=Math.max(0,this.player.mental - mLoss);
+this.spawnFloatingText(this.player.x,this.player.y - 54,`⚠️ Sát Chiêu Phản Phệ (-${mLoss}🧠)`,"#ff6b6b");
+if (this.ui) this.ui.addLog(`⚠️ [${move.name}] còn ở mức 【${mInfo.name}】, thúc giục gấp gây Phản Phệ (-${mLoss} Tinh Thần)! Dùng nhiều để tăng Độ Thuần Thục!`,"warning");
+}
 const daoAmp=this.player.calculateDaoAmplification(move.path,[]);
 const pRankNow=this.aperture?(this.aperture.rank||1) :1;
 const venEssenceBoost=(pRankNow>=9&&moveRank>=6&&moveRank<9)
 ?({6:3.2,7:2.2,8:1.5}[moveRank]||1.0)
 :1.0;
-const totalPower=Math.max(20,Math.round(move.power*daoAmp.multiplier*venEssenceBoost));
+const totalPower=Math.max(20,Math.round(move.power*daoAmp.multiplier*venEssenceBoost*mInfo.dmgMult*backlashMult));
 const aimX=typeof targetX==="number"
 ?targetX
 :(this.game&&this.game.input?this.game.input.mouseWorldX :this.player.x + Math.cos(this.player.aimAngle)*200);
@@ -411,6 +447,36 @@ this.game.beastArmy.applyEnslavementPathBuff(moveRank,move.name||"Nô Đạo Sá
 }
 this._executeKillerMovePrimaryDelivery(move,profile,totalPower,baseAngle,aimX,aimY);
 this._executeKillerMoveSupportModifiers(move,profile,totalPower,baseAngle,aimX,aimY);
+// Tier 3 (Đại Thành): Liên Hoàn Dư Chấn secondary AoE shockwave!
+if (mInfo.tier>=3) {
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
+owner:"player",
+name:`${move.name} (Dư Chấn)`,
+skillRank:moveRank,
+path:move.path,
+isKillerMove:true,
+killerMoveId:move.id,
+x:aimX,y:aimY,
+radius:105 + moveRank*12,
+damage:Math.max(15,Math.round(totalPower*0.28)),
+color:profile.primaryColor||"#4ce6ff",
+duration:0.32
+});
+}
+// Tier 4 (Xuất Thần Nhập Hóa): Đạo Vận Nhất Thể (+10 Mental & +8 Momentum)!
+if (mInfo.tier>=4) {
+this.player.mental=Math.min(this.player.maxMental,this.player.mental + 10);
+if (typeof this.addMomentum==="function") this.addMomentum(8);
+}
+if (typeof this.guSystem.addKillerMoveMasteryExp==="function") {
+const hasBoss=Boolean(this.game&&this.game.activeStage&&this.game.activeStage.bossSpawned&& !this.game.activeStage.bossDefeated);
+const mRes=this.guSystem.addKillerMoveMasteryExp(move.id,hasBoss?18 :12,true);
+if (mRes&&mRes.tierUp) {
+this.spawnFloatingText(this.player.x,this.player.y - 62,`🌟 SÁT CHIÊU ĐỘT PHÁ: 【${mRes.nextInfo.name}】!`,mRes.nextInfo.color);
+if (this.ui) this.ui.addLog(`🌟 [Độ Thuần Thục Sát Chiêu] 【${move.name}】 đã đột phá lên cảnh giới 【${mRes.nextInfo.name}】 (${mRes.nextInfo.perk})!`,"cultivation");
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+}
+}
 } finally {
 this._castingKillerMove=false;
 }
@@ -432,7 +498,7 @@ const count=profile.projectileCount||(2 + rank);
 const spread=0.42 + rank*0.05;
 for (let i=0;i<count;i++) {
 const offset=count===1?0 :-spread / 2 + (spread / (count - 1))*i;
-this.spawnProjectile({
+this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -459,7 +525,7 @@ case "wind_tornado":{
 const bladeCount=1 + Math.min(6,rank);
 for (let i=0;i<bladeCount;i++) {
 const offset=bladeCount===1?0 :(i - (bladeCount - 1) / 2)*0.22;
-this.spawnProjectile({
+this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -521,7 +587,7 @@ case "bone_spear_rain":{
 const spearCount=2 + Math.min(7,rank);
 for (let i=0;i<spearCount;i++) {
 const offset=(i - (spearCount - 1) / 2)*0.15;
-this.spawnProjectile({
+this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -548,7 +614,7 @@ const swordCount=2 + Math.min(8,rank);
 const spread=0.65;
 for (let i=0;i<swordCount;i++) {
 const offset=(i - (swordCount - 1) / 2)*(spread / Math.max(1,swordCount - 1));
-this.spawnProjectile({
+this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -570,7 +636,7 @@ statusEffect:"bleed"
 break;
 }
 case "fire_meteor":{
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -615,7 +681,7 @@ color:"#85c1e9",
 lifesteal:profile.lifesteal||0,
 statusEffect:"chill"
 });
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -639,7 +705,7 @@ totalPower,
 "#b75cff",
 rank
 );
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -654,7 +720,7 @@ statusEffect:"stun"
 break;
 }
 case "poison_miasma":{
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -683,7 +749,7 @@ pullForce:0
 break;
 }
 case "blood_wave":{
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -699,7 +765,7 @@ statusEffect:"bleed"
 const waveCount=1 + Math.min(6,rank);
 for (let i=0;i<waveCount;i++) {
 const offset=waveCount===1?0 :(i - (waveCount - 1) / 2)*0.22;
-this.spawnProjectile({
+this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -720,7 +786,7 @@ statusEffect:"bleed"
 break;
 }
 case "fortress_aegis":{
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -736,7 +802,7 @@ knockbackForce:110 + rank*15
 break;
 }
 case "soul_howl_wave":{
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -770,7 +836,7 @@ break;
 case "dash_blitz":{
 this.iframeTimer=0.45;
 this._dashPlayerAlongAngle(baseAngle,145 + rank*20,"#6ce6b8");
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -790,7 +856,7 @@ this._spawnParticleBurst(this.player.x,this.player.y,"#5cc995",22);
 this.player.x=targetPointX;
 this.player.y=targetPointY;
 }
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -817,7 +883,7 @@ damage:totalPower,
 color:"#f2d16b",
 statusEffect:"stun"
 });
-this.spawnAoEEffect({
+this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
 owner:"player",
 name:move.name,
 skillRank:rank,
@@ -977,11 +1043,13 @@ this.spawnFloatingText(this.player.x,this.player.y - 30,"⏳ Quang Âm Gia Tốc
 },
 spawnProjectile(cfg) {
 if (this.projectiles.length>=36) this.projectiles.shift();
+const tm=(cfg.owner!=="enemy"&&cfg.owner!=="npc")?this._activeGuTraitMods :null;
+const effSpd=(cfg.speed||420)*(tm?(tm.speedMult||1.0) :1.0);
+const effRng=(cfg.maxRange||340)*(tm?(tm.rangeMult||1.0) :1.0);
 this.projectiles.push({
 owner:cfg.owner||"player",
 attackerRef:cfg.attackerRef||null,
 isKillerMove:Boolean(cfg.isKillerMove||this._castingKillerMove),
-attackerRef:cfg.attackerRef||null,
 name:cfg.name||"Cổ Thuật",
 skillRank:cfg.skillRank||1,
 path:cfg.path||"Phong Đạo",
@@ -989,22 +1057,24 @@ x:cfg.x,
 y:cfg.y,
 startX:cfg.x,
 startY:cfg.y,
-vx:Math.cos(cfg.angle)*(cfg.speed||420),
-vy:Math.sin(cfg.angle)*(cfg.speed||420),
-speed:cfg.speed||420,
+vx:Math.cos(cfg.angle)*effSpd,
+vy:Math.sin(cfg.angle)*effSpd,
+speed:effSpd,
 angle:cfg.angle,
 spinAngle:0,
-maxRange:cfg.maxRange||340,
+maxRange:effRng,
 radius:cfg.radius||18,
 damage:cfg.damage||18,
 color:cfg.color||"#38c992",
-slowEffect:cfg.slowEffect||0,
-lifesteal:cfg.lifesteal||0,
-pierce:cfg.pierce||1,
+slowEffect:Math.max(cfg.slowEffect||0,tm?(tm.slowEffect||0) :0),
+lifesteal:(cfg.lifesteal||0) + (tm?(tm.lifestealAdd||0) :0),
+pierce:(cfg.pierce||1) + (tm?(tm.pierceBonus||0) :0),
+armorPenPct:(cfg.armorPenPct||0) + (tm?(tm.armorPenPct||0) :0),
+poiseBonus:(cfg.poiseBonus||0) + (tm?(tm.poiseBonus||0) :0),
 homing:Boolean(cfg.homing),
 spinning:Boolean(cfg.spinning),
 ricochet:cfg.ricochet||0,
-statusEffect:cfg.statusEffect||null,
+statusEffect:cfg.statusEffect||(tm?tm.statusEffect :null)||null,
 trail:[],
 hitTargets:new Set()
 });
@@ -1138,11 +1208,13 @@ currDmg=Math.max(4,Math.round(currDmg*0.80));
 }
 },
 spawnAoEEffect(cfg) {
+const tm=(cfg.owner!=="enemy"&&cfg.owner!=="npc")?this._activeGuTraitMods :null;
 const effect={
 owner:cfg.owner||"player",
 isKillerMove:Boolean(cfg.isKillerMove||this._castingKillerMove),
 name:cfg.name||"Sát Chiêu",
 skillRank:cfg.skillRank||1,
+path:cfg.path||null,
 x:cfg.x,
 y:cfg.y,
 radius:cfg.radius||80,
@@ -1150,9 +1222,11 @@ damage:cfg.damage||25,
 color:cfg.color||"#ff5733",
 duration:cfg.duration||0.45,
 maxDuration:cfg.duration||0.45,
-lifesteal:cfg.lifesteal||0,
-slowEffect:cfg.slowEffect||0,
-statusEffect:cfg.statusEffect||null,
+lifesteal:(cfg.lifesteal||0) + (tm?(tm.lifestealAdd||0) :0),
+slowEffect:Math.max(cfg.slowEffect||0,tm?(tm.slowEffect||0) :0),
+statusEffect:cfg.statusEffect||(tm?tm.statusEffect :null)||null,
+armorPenPct:(cfg.armorPenPct||0) + (tm?(tm.armorPenPct||0) :0),
+poiseBonus:(cfg.poiseBonus||0) + (tm?(tm.poiseBonus||0) :0),
 knockbackForce:cfg.knockbackForce||0
 };
 if (this.aoeEffects.length>=10) this.aoeEffects.shift();

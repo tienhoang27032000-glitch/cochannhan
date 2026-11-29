@@ -99,11 +99,9 @@ return (top + (bot - top)*uy)*2 - 1;
 }
 
 function fbm2D(x,y,seed,octaves=3) {
-let sum=0;
-let amp=0.5;
-let norm=0;
-let px=x;
-let py=y;
+let sum=0;let amp=0.5;let norm=0;
+let px=Number(x)||0;
+let py=Number(y)||0;
 for (let i=0;i<octaves;i++) {
 sum +=valueNoise2D(px,py,seed + i*1013)*amp;
 norm +=amp;
