@@ -323,3 +323,7 @@ body.hide-minimap-pref .minimap-panel,body.hide-minimap-pref .tk-minimap-wrap{di
 .sim-desc{margin:0;font-size:13px;color:#e8e1d5;line-height:1.55}
 .sim-box{padding:9px 11px;background:rgba(12,17,26,0.92);border:1px solid rgba(184,151,88,0.4);border-radius:7px;font-size:12.5px}
 .stage-intro-footer{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;background:rgba(8,12,19,0.95);border-top:1px solid rgba(184,151,88,0.3)}
+
+/* === V83: FIVE REGIONS INFINITE EXPLORER === */
+.fr-interact-banner{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);z-index:24;padding:6px 14px;background:rgba(10,16,24,0.92);border:1.5px solid #ffd700;border-radius:99px;font-size:12px;font-weight:bold;color:#ffd700;pointer-events:none;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.fr-interact-banner.hidden{display:none !important}

@@ -1020,3 +1020,9 @@ body.mobile-ui .qba-eq-grid { grid-template-columns: repeat(4, 1fr) !important; 
 body.mobile-ui .gu-card-icon-wrap { width: 42px; height: 42px; }
 body.mobile-ui .gu-card-art { width: 38px; height: 38px; }
 body.mobile-ui .gu-detail-portrait { width: 64px; height: 64px; min-width: 64px; }
+
+/* === V83: FIVE REGIONS MOBILE FULLSCREEN DECLUTTER === */
+body.mobile-ui #fr-coord,body.mobile-ui #fr-zoom-out,body.mobile-ui #fr-zoom-lbl,body.mobile-ui #fr-zoom-in,body.mobile-ui #fr-btn-bag,body.mobile-ui #fr-btn-ap,body.mobile-ui #fr-act-compass,body.mobile-ui #fr-act-reroll{display:none !important}
+body.mobile-ui #fr-gu-hotbar{display:none !important;position:fixed !important;right:max(8px,var(--safe-right));bottom:calc(max(10px,var(--safe-bottom)) + 48px);max-width:calc(100vw - 116px);z-index:26;padding:5px !important;background:rgba(8,12,20,0.90) !important;border:1.4px solid #d4af37 !important;border-radius:9px !important}
+body.mobile-ui #fr-gu-hotbar.m-hb-open{display:flex !important}
+body.mobile-ui .fr-interact-banner{bottom:54px;font-size:10.5px;padding:4px 10px}
