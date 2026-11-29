@@ -391,6 +391,7 @@ scr.innerHTML=`
 <canvas id="tk-minimap-canvas" width="168" height="112"></canvas>
 <div id="tk-minimap-lbl" class="tk-minimap-lbl">Thanh Đồng Đại Điện</div>
 </div>
+<button id="tk-btn-m-menu" class="btn-mini btn-primary tk-mobile-only" title="Mở Menu Tam Vương">☰</button>
 <div class="tk-top-btns">
 <button id="tk-btn-bag" class="btn-mini btn-secondary" title="Mở Nhanh Kho Đồ / Hành Trang (Phím I)">🎒 [I]</button>
 <button id="tk-btn-ap" class="btn-mini btn-accent" title="Mở Nhanh Không Khiếu & Kho Cổ (Phím O)">☯️ [O]</button>
@@ -463,6 +464,16 @@ scr.innerHTML=`
 document.body.appendChild(scr);
 
 scr.querySelector("#tk-btn-exit").addEventListener("click",()=>this.close(true));
+const tkObjPanel=scr.querySelector(".tk-objective-panel");
+if (tkObjPanel) tkObjPanel.addEventListener("click",()=>{
+if (document.body&&document.body.classList.contains("mobile-ui")) tkObjPanel.classList.toggle("m-expanded");
+});
+const tkMobMenuBtn=scr.querySelector("#tk-btn-m-menu");
+const tkTopBtns=scr.querySelector(".tk-top-btns");
+if (tkMobMenuBtn&&tkTopBtns) {
+tkMobMenuBtn.addEventListener("click",(e)=>{e.stopPropagation();tkTopBtns.classList.toggle("m-open");});
+tkTopBtns.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>tkTopBtns.classList.remove("m-open")));
+}
 scr.querySelector("#tk-btn-sfx").addEventListener("click",(e)=>{
 this.soundEnabled= !this.soundEnabled;
 e.currentTarget.textContent=this.soundEnabled?"🔊" :"🔇";

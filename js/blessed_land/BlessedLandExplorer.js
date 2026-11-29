@@ -571,6 +571,8 @@ scr.innerHTML=`
 <button id="ble-btn-bag" class="btn-mini btn-secondary" title="Mở Kho Đồ / Hành Trang (Phím I)">🎒 Kho Đồ [I]</button>
 <button id="ble-btn-aperture" class="btn-mini btn-accent" title="Mở Không Khiếu & Kho Cổ Trùng (Phím O)">☯️ Khiếu/Cổ [O]</button>
 <button id="ble-btn-collect" class="btn-mini btn-primary">🌾 Thu Hoạch [E]</button>
+<button id="ble-btn-m-gu" class="btn-mini btn-accent ble-mobile-only" title="Bật/Tắt thanh Cổ Trùng & Cổ Ốc">🪲 Cổ</button>
+<button id="ble-btn-m-menu" class="btn-mini btn-primary ble-mobile-only" title="Mở Menu Phúc Địa">☰</button>
 <button id="ble-btn-exit" class="btn-danger" style="padding:5px 10px;font-size:11.5px;">↩️ Rời Phúc Địa</button>
 </div>
 </div>
@@ -588,6 +590,31 @@ scr.innerHTML=`
 <button id="ble-act-edge" class="btn-secondary dream-act-btn">🧭 Tới Khiếu Bích</button>
 <button id="ble-act-home" class="btn-secondary dream-act-btn">🏡 Trung Tâm (0m)</button>
 </div>
+<div id="ble-mobile-menu-modal" class="m-modal-backdrop hidden">
+<div class="m-modal-card">
+<div class="m-modal-head">
+<strong>🏡 Menu Phúc Địa</strong>
+<button id="ble-mm-close" class="btn-mini btn-danger">✕</button>
+</div>
+<div class="m-modal-zoom-row">
+<span>🔍 Tầm Nhìn:</span>
+<button id="ble-mm-zout" class="btn-mini">➖</button>
+<button id="ble-mm-zrst" class="btn-mini" style="color:#ffd700;min-width:52px;">100%</button>
+<button id="ble-mm-zin" class="btn-mini">➕</button>
+</div>
+<div class="m-modal-grid">
+<button id="ble-mm-bag" class="btn-secondary">🎒 Kho Đồ [I]</button>
+<button id="ble-mm-ap" class="btn-accent">☯️ Khiếu &amp; Cổ [O]</button>
+<button id="ble-mm-gh" class="btn-secondary">🏛️ Cổ Ốc (3 Ô)</button>
+<button id="ble-mm-collect" class="btn-primary">🌾 Thu Hoạch [E]</button>
+<button id="ble-mm-bestiary" class="btn-accent">🐾 Đồ Giám (20)</button>
+<button id="ble-mm-reroll" class="btn-secondary">🎲 Tái Tạo Địa Mạch</button>
+<button id="ble-mm-edge" class="btn-secondary">🧭 Tới Khiếu Bích</button>
+<button id="ble-mm-home" class="btn-secondary">🏡 Về Trung Tâm</button>
+<button id="ble-mm-exit" class="btn-danger" style="grid-column:1/-1;">↩️ Rời Khỏi Phúc Địa</button>
+</div>
+</div>
+</div>
 `;
 document.body.appendChild(scr);
 }
@@ -602,6 +629,32 @@ this._ctx=this._canvas.getContext("2d",{alpha:false})||this._canvas.getContext("
 if (!this._bound) {
 this._bound=true;
 scr.querySelector("#ble-btn-exit").addEventListener("click",()=>this.close());
+const mMenu=scr.querySelector("#ble-mobile-menu-modal");
+const mZLbl=scr.querySelector("#ble-mm-zrst");
+const closeMMenu=()=>{if (mMenu) mMenu.classList.add("hidden");};
+scr.querySelector("#ble-btn-m-menu").addEventListener("click",()=>{
+if (!mMenu) return;
+if (mZLbl) mZLbl.textContent=`${Math.round((this.cam.zoom||1)*100)}%`;
+mMenu.classList.remove("hidden");
+});
+scr.querySelector("#ble-btn-m-gu").addEventListener("click",()=>{
+const hb=scr.querySelector("#ble-gu-hotbar");
+if (hb) hb.classList.toggle("m-hb-open");
+});
+scr.querySelector("#ble-mm-close").addEventListener("click",closeMMenu);
+mMenu.addEventListener("click",(e)=>{if (e.target===mMenu) closeMMenu();});
+scr.querySelector("#ble-mm-zout").addEventListener("click",()=>{const z=this._adjustZoom(-0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
+scr.querySelector("#ble-mm-zrst").addEventListener("click",()=>{const z=this._setZoom(1.0);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
+scr.querySelector("#ble-mm-zin").addEventListener("click",()=>{const z=this._adjustZoom(0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
+scr.querySelector("#ble-mm-bag").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
+scr.querySelector("#ble-mm-ap").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
+scr.querySelector("#ble-mm-gh").addEventListener("click",()=>{closeMMenu();if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");});
+scr.querySelector("#ble-mm-collect").addEventListener("click",()=>{closeMMenu();this._interactOrHarvest();});
+scr.querySelector("#ble-mm-bestiary").addEventListener("click",()=>{closeMMenu();this._openBestiaryModal();});
+scr.querySelector("#ble-mm-reroll").addEventListener("click",()=>{closeMMenu();const rb=scr.querySelector("#ble-act-reroll");if (rb) rb.click();});
+scr.querySelector("#ble-mm-edge").addEventListener("click",()=>{closeMMenu();const eb=scr.querySelector("#ble-act-edge");if (eb) eb.click();});
+scr.querySelector("#ble-mm-home").addEventListener("click",()=>{closeMMenu();const hb=scr.querySelector("#ble-act-home");if (hb) hb.click();});
+scr.querySelector("#ble-mm-exit").addEventListener("click",()=>{closeMMenu();this.close();});
 scr.querySelector("#ble-zoom-out").addEventListener("click",()=>{this._adjustZoom(-0.15);});
 scr.querySelector("#ble-zoom-lbl").addEventListener("click",()=>{this._setZoom(1.0);
 this._syncBestiaryBtn();
@@ -748,9 +801,10 @@ this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:m.label,color:m.color,life:1
 
 _handleResize() {
 if (!this._canvas|| !this._screen) return;
+const isMob=document.body&&document.body.classList.contains("mobile-ui");
 const wrap=this._screen.querySelector(".dream-stage-wrap");
-const w=Math.max(320,(wrap?wrap.clientWidth :window.innerWidth) - 8);
-const h=Math.max(240,(wrap?wrap.clientHeight :window.innerHeight - 130) - 8);
+const w=isMob?window.innerWidth :Math.max(320,(wrap?wrap.clientWidth :window.innerWidth) - 8);
+const h=isMob?window.innerHeight :Math.max(240,(wrap?wrap.clientHeight :window.innerHeight - 130) - 8);
 this._canvas.width=w;this._canvas.height=h;
 this._canvas.style.width=`${w}px`;this._canvas.style.height=`${h}px`;
 }

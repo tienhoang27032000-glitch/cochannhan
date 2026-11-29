@@ -448,6 +448,7 @@ this.closeNpcInteractionModal();
 if (screenName==="hub") {
 this.updateHUD();
 this.renderActiveHubTab();
+if (global.vanCoMobileControls&&typeof global.vanCoMobileControls.syncHubState==="function") global.vanCoMobileControls.syncHubState();
 } else if (screenName==="battle") {
 this.updateBattleHUD();
 }
@@ -686,6 +687,14 @@ d.hubStonesCount.textContent=pl.primevalStones;
 d.hubMeritCount.textContent=pl.meritPoints||0;
 d.hubHumanQiCount.textContent=Math.floor(ap.humanQi);
 d.hubImmortalStonesCount.textContent=pl.immortalStones||0;
+const sbTk=document.getElementById("btn-sidebar-three-kings");
+if (sbTk) {
+const tkUnlocked=Boolean(ap&&ap.rank>=4);
+sbTk.classList.toggle("is-locked-story",!tkUnlocked);
+const subSm=sbTk.querySelector("small");
+if (subSm) subSm.textContent=tkUnlocked?"🔓 Đã mở (Tứ Chuyển+)" :"🔒 Mở khóa tại Tứ Chuyển (4C)";
+}
+if (global.vanCoMobileControls&&typeof global.vanCoMobileControls.syncHubState==="function") global.vanCoMobileControls.syncHubState();
 }
 _bindBattleScreenEvents() {
 const d=this.dom;
