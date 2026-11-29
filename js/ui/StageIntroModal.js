@@ -243,13 +243,13 @@ const boonPreviewHtml=D.ROGUELIKE_BOONS.filter(b=>b.rarity==="supreme").map(b=>`
 </div>`).join("");
 
 const bodyHtml=`
-<p class="sim-desc">Bơi ngược dòng nước xiết cuộn trào giữa Thiên Địa Bí Cảnh! Kết hợp <strong>Nhảy [SPACE]</strong> vượt thân gỗ & tảng băng trôi, <strong>Lướt Ngược Dòng [G]</strong> né Hồng Thủy, sau mỗi tầng chọn <strong>1 trong 3 Đạo Ngân / Tiên Cổ Tạm Thời</strong> để cộng dồn sức mạnh vô hạn.</p>
+<p class="sim-desc">Bơi ngược dòng nước xiết cuộn trào giữa Thiên Địa Bí Cảnh! Chiến đấu thuần túy bằng <strong>👊 Đấm Liên Hoàn [1/Click]</strong>, <strong>🦵 Đá Xoay 360° [2/Q]</strong> và <strong>💥 Phi Cước Chấn Lãng [3/E]</strong> kết hợp <strong>Nhảy [SPACE]</strong> &amp; <strong>Lướt Húc Vai [G]</strong>. Sau mỗi tầng chọn <strong>1 trong 3 thẻ cường hóa Võ Đạo / Thể Phách</strong>!</p>
 <div class="sim-box" style="border-color:#ffd700;">
-<strong style="color:#ffd700;">🌊 Luật Áp Chế Nghịch Lưu Hà (Chuẩn Nguyên Tác):</strong>
-<div class="sub-text mt-5">Phong ấn toàn bộ Cổ Trùng & Sát Chiêu dưới <strong>Cửu Chuyển</strong>! Chỉ Cổ 9 Chuyển (+35% uy lực) hoặc <strong>Quyền Cước Ý Chí Kiên Trì</strong> mới thi triển được. Cứ mỗi tầng 3, 6, 9... sẽ gặp Thủ Lĩnh Cổ Tiên / Tôn Giả Phân Thân!</div>
+<strong style="color:#ffd700;">🚫 Luật Nghịch Lưu Hà — Cấm Toàn Bộ Cổ Trùng:</strong>
+<div class="sub-text mt-5">Không thể thúc giục bất kỳ Cổ Trùng, Sát Chiêu hay Tiên Cổ Ốc nào trong Nghịch Lưu Hà! Cả ngươi lẫn đối thủ (kể cả Boss tầng 3, 6, 9...) đều chỉ đánh nhau bằng đấm đá cận chiến tay không!</div>
 </div>
 <div class="sim-box" style="border-color:#4ce6ff;">
-<strong style="color:#7ef7f0;">👑 5 Tiên Cổ Tạm Thời Chí Tôn (trong tổng số ${D.ROGUELIKE_BOONS.length} thẻ Roguelike):</strong>
+<strong style="color:#7ef7f0;">👑 5 Thẻ Võ Đạo / Ý Chí Chí Tôn (trong tổng số ${D.ROGUELIKE_BOONS.length} thẻ cường hóa):</strong>
 <div style="display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px;">${boonPreviewHtml}</div>
 </div>`;
 

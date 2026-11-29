@@ -32,13 +32,13 @@ host.innerHTML=`
 <div>
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
 <h3 style="margin:0;color:#7ef7f0;font-size:17px;">🌊 NGHỊCH LƯU HÀ — LEO TẦNG VÔ TẬN</h3>
-<button id="rf-btn-info-q" class="btn-info-q" title="Xem luật Nghịch Lưu Hà & 18 thẻ cường hóa">?</button>
+<button id="rf-btn-info-q" class="btn-info-q" title="Xem luật Đấm Đá Nghịch Lưu Hà & 18 thẻ Võ Đạo">?</button>
 </div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
 <span class="badge" style="border-color:#ffd700;color:#ffd700;">👑 Kỷ Lục: Tầng ${sys.bestFloor}</span>
 <span class="badge" style="border-color:#7ef7c4;color:#7ef7c4;">🌊 Tổng: ${sys.totalFloorsCleared} tầng</span>
 <span class="badge" style="border-color:#4ce6ff;color:#4ce6ff;">🔁 ${sys.totalRuns} lượt</span>
-<span class="badge" style="border-color:#ff9f43;color:#ff9f43;">🚫 Cấm Cổ &lt; 9 Chuyển</span>
+<span class="badge" style="border-color:#ff9f43;color:#ff9f43;">👊 Cấm Cổ • Đấm Đá Tay Không</span>
 </div>
 </div>
 <button id="rf-btn-start-run" class="btn-primary" style="padding:10px 20px;font-size:14px;font-weight:bold;border-color:#7ef7f0;">

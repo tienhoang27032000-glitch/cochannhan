@@ -524,6 +524,9 @@ break;
 case "tab-reverse-flow":
 this.renderReverseFlowTab();
 break;
+case "tab-five-regions":
+this.renderFiveRegionsTab();
+break;
 case "tab-aperture":
 this.renderApertureTab();
 break;
@@ -997,6 +1000,7 @@ renderBountyPanel(host) {if (global.BountyUI) global.BountyUI.renderBountyPanel.
 updateBattleBountyAlert() {if (global.BountyUI) global.BountyUI.updateBattleBountyAlert.call(this);}
 renderBlessedLandTab() {if (global.BlessedLandUI) global.BlessedLandUI.renderBlessedLandTab.call(this);}
 renderReverseFlowTab() {if (global.ReverseFlowUI) global.ReverseFlowUI.renderReverseFlowTab.call(this);}
+renderFiveRegionsTab() {if (global.FiveRegionsUI) global.FiveRegionsUI.renderFiveRegionsTab.call(this);}
 updateQuickbars() {if (this.battleUI) this.battleUI.updateQuickbars();}
 showStageVictoryModal(stage,rewardData) {if (this.battleUI) this.battleUI.showStageVictoryModal(stage,rewardData);}
 updateInteractionBanner(promptInfo) {if (this.battleUI) this.battleUI.updateInteractionBanner(promptInfo);}

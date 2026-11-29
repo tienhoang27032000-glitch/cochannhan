@@ -18,6 +18,7 @@ const HUB_CATEGORIES=[
 id:"cat_explore",icon:"🗺️",label:"Chinh Phạt",
 tabs:[
 {id:"tab-maps",label:"🗺️ Bản Đồ"},
+{id:"tab-five-regions",label:"🌍 Ngũ Vực"},
 {id:"tab-reverse-flow",label:"🌊 Nghịch Lưu"},
 {id:"__three_kings__",label:"🦋 Tam Vương"}
 ]
@@ -155,6 +156,9 @@ this.game._handleResize();
 }
 if (this.game&&this.game.blessedLand&&this.game.blessedLand.explorer&&this.game.blessedLand.explorer.active) {
 this.game.blessedLand.explorer._handleResize();
+}
+if (this.game&&this.game.fiveRegions&&this.game.fiveRegions.explorer&&this.game.fiveRegions.explorer.active) {
+this.game.fiveRegions.explorer._handleResize();
 }
 this._syncRotateAndFullscreenPrompt();
 }

@@ -51,6 +51,7 @@ return true;
 _getActiveContextTag() {
 const g=this._getGame();
 if (!g) return "hub";
+if (g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active) return "five_regions";
 if (g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active) return "blessed_land";
 if (g.reverseFlow&&g.reverseFlow.arena&&g.reverseFlow.arena.active) return "reverse_flow";
 if (g.threeKingsStory&&g.currentScreen==="tk_story") return "tk_story";
@@ -150,6 +151,10 @@ if (g&&g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active) {
 g.blessedLand.explorer.keys={};
 g.blessedLand.explorer._ptrDown=false;
 }
+if (g&&g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active) {
+g.fiveRegions.explorer.keys={};
+g.fiveRegions.explorer._ptrDown=false;
+}
 if (g&&g.threeKingsStory&&g.currentScreen==="tk_story") {
 g.threeKingsStory._keys={};
 }
@@ -179,6 +184,9 @@ g.ui.renderActiveHubTab();
 if (g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active) {
 if (typeof g.blessedLand.explorer._syncGuHotbar==="function") g.blessedLand.explorer._syncGuHotbar(true);
 }
+if (g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active) {
+if (typeof g.fiveRegions.explorer._syncGuHotbar==="function") g.fiveRegions.explorer._syncGuHotbar(true);
+}
 }
 
 _notify(msg,type="system") {
@@ -195,6 +203,11 @@ _castGuInCurrentWorld(gu) {
 const g=this._getGame();
 if (!g|| !gu) return;
 const ctxTag=this._getActiveContextTag();
+if (ctxTag==="five_regions"&&g.fiveRegions&&g.fiveRegions.explorer) {
+const ok=g.fiveRegions.explorer.castGuInstanceDirect(gu);
+if (ok) {this.close();} else {this.render();}
+return;
+}
 if (ctxTag==="blessed_land"&&g.blessedLand&&g.blessedLand.explorer) {
 const ok=g.blessedLand.explorer.castGuInstanceDirect(gu);
 if (ok) {
@@ -225,7 +238,7 @@ this._notify("🦋 Trong Tam Vương Phúc Địa, Địa Linh Bá Quy đang áp
 return;
 }
 if (ctxTag==="reverse_flow") {
-this._notify("🌊 Trong Nghịch Lưu Hà Vô Tận, chỉ Cổ 9 Chuyển & thẻ cường hóa Roguelike mới có hiệu lực chiến đấu!","warning");
+this._notify("🌊 Trong Nghịch Lưu Hà cấm toàn bộ Cổ Trùng — chỉ có thể đấm đá tay không!","warning");
 return;
 }
 this._notify("Hãy vào Chiến Trường hoặc Phúc Địa để thúc giục Cổ Trùng trực tiếp!","system");
@@ -239,6 +252,7 @@ const pl=g.player;
 const ap=g.aperture;
 const ctxTag=this._getActiveContextTag();
 const ctxLabels={
+five_regions:"🌍 Đang Du Ngoạn Ngũ Vực (Dùng Cổ Trực Tiếp!)",
 blessed_land:"🏡 Đang ở Bên Trong Phúc Địa (Dùng Cổ Trực Tiếp!)",
 battle:"⚔️ Đang trong Chiến Trường / Bí Cảnh",
 tk_story:"🦋 Đang trong Tam Vương Truyền Thừa",
@@ -372,7 +386,7 @@ const pl=g.player;
 const ap=g.aperture;
 if (!gs) return;
 const ctxTag=this._getActiveContextTag();
-const canCastDirect=(ctxTag==="blessed_land"||ctxTag==="battle");
+const canCastDirect=(ctxTag==="blessed_land"||ctxTag==="five_regions"||ctxTag==="battle");
 
 // 1. Equipped 8-slot bar at top (click slot to select target slot for equipping!)
 const slotCards=[];

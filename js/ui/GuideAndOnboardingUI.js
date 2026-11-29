@@ -19,7 +19,7 @@ const GLOSSARY_TERMS=[
 {term:"Đổ Thạch Phường",cat:"Kinh Tế",desc:"Sạp mài đá tại Thương Hội. Mỗi khối đá có ruột cố định — hãy dùng Trí Đạo hoặc Cổ Trinh Sát (Thiên Lý Nhãn / Địa Thính) soi xuyên vỏ đá trước khi mua và tự tay mài mở thưởng."},
 {term:"Tiên Cổ Ốc",cat:"Chiến Đấu",desc:"Tòa thành di động ghép từ 4–5 Cổ Trùng (Bạch Cốt Xa, Huyết Hà Xa, Cận Thủy Lâu Đài, Long Cung, Chân Dương Lâu, Vạn Kiếm Tiên Điện). Bấm [N] để lái trực tiếp và [U] tung Đại Chiêu Trấn Phái."},
 {term:"Truy Nã & Mai Phục Chính – Ma",cat:"Thế Lực",desc:"Sát hại NPC hoặc cướp thương đội làm tăng Độ Truy Nã, khiến Thiết Gia Thần Bộ / Trung Châu Chấp Pháp mai phục giữa trận. Chính Đạo có thể nhận Lệnh Truy Nã săn 8 Ma Đầu đoạt Cổ độc môn."},
-{term:"Nghịch Lưu Hà (Cấm Cổ < 9 Chuyển)",cat:"Bí Cảnh",desc:"Thiên Địa Bí Cảnh đặc biệt áp chế mọi Cổ Trùng & Sát Chiêu dưới Cửu Chuyển! Chỉ Cổ 9 Chuyển hoặc Quyền Cước Ý Chí Kiên Trì mới thi triển được. Hỗ trợ chế độ Leo Tầng Vô Tận chọn 1 trong 3 cường hóa."},
+{term:"Nghịch Lưu Hà (Cấm Cổ • Đấm Đá)",cat:"Bí Cảnh",desc:"Thiên Địa Bí Cảnh phong ấn TOÀN BỘ Cổ Trùng, Sát Chiêu và Tiên Cổ Ốc! Cả người chơi lẫn địch đều chỉ đánh nhau bằng đấm đá tay không cận chiến. Hỗ trợ chế độ Leo Tầng Vô Tận chọn 1 trong 3 cường hóa Võ Đạo."},
 {term:"Tam Vương Truyền Thừa",cat:"Cốt Truyện",desc:"Màn cốt truyện đặc biệt mở khóa tại Tứ Chuyển (4 Chuyển), tái hiện trọn bộ 5 phần hành trình Phương Nguyên đoạt cổ và nghịch thiên luyện thành Lục Chuyển Tiên Cổ Định Tiên Du."},
 {term:"Á Tiên Tôn & Đạo Chủ Cửu Chuyển",cat:"Cổ Tiên",desc:"Vượt 3 Vạn Kiếp tại Bát Chuyển sẽ đạt Á Tiên Tôn. Khi tích đủ 300.000 Đạo Ngân lưu phái chính và phá Phong Tỏa Thiên Đạo (đã vượt Ải 24 Thiên Đình), ngươi sẽ Chứng Đạo Thành Tôn!"}
 ];
@@ -161,7 +161,7 @@ body.innerHTML=`
 <ul class="keybind-guide-list mt-5">
 <li><strong>🦋 Tam Vương Truyền Thừa:</strong> Mở khóa tại <strong>Tứ Chuyển (4 Chuyển)</strong> — 5 phần cốt truyện, 7 thế giới độc lập luyện Tiên Cổ Định Tiên Du.</li>
 <li><strong>🏡 Phúc Địa & Sinh Thái:</strong> Xây Tài Nguyên Điểm nối chuỗi + bấm <strong>🚪 Tiến Vào Phúc Địa</strong> khám phá theo tỷ lệ thực <strong>1 mẫu = 3.600 m²</strong> (bấm <strong>[F]</strong> bay Độn Không x14).</li>
-<li><strong>🌊 Nghịch Lưu Hà:</strong> Áp chế mọi Cổ Trùng dưới <strong>9 Chuyển</strong> (dùng Quyền Cước Ý Chí Kiên Trì hoặc Cổ 9 Chuyển); có chế độ Leo Tầng Vô Tận chọn 1/3 cường hóa.</li>
+<li><strong>🌊 Nghịch Lưu Hà:</strong> <strong>Cấm toàn bộ Cổ Trùng</strong> — chỉ đánh nhau bằng đấm đá cận chiến tay không (Đấm Liên Hoàn, Đá Xoay 360°, Phi Cước); có chế độ Leo Tầng Vô Tận chọn 1/3 cường hóa Võ Đạo.</li>
 <li><strong>🪨 Đổ Thạch Phường (Thương Hội):</strong> Dùng Trí Đạo / Cổ Trinh Sát soi đá rồi tự tay mài từng lớp tìm Cổ quý.</li>
 </ul>
 </div>`;
