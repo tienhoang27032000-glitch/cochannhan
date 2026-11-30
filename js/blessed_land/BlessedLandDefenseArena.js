@@ -207,7 +207,7 @@ const _aDpr=Math.min(2.0,global.vanCoSettings?global.vanCoSettings.getRenderDpr(
 this._dpr=_aDpr;
 if (this._canvas) {this._canvas.width=Math.round(860*_aDpr);this._canvas.height=Math.round(540*_aDpr);}
 if (this._ctx) this._ctx.setTransform(_aDpr,0,0,_aDpr,0,0);
-scr.querySelector("#bld-title").textContent=`${rInfo.icon} Phòng Thủ Phúc Địa — ${rInfo.name}`;
+const _dLName=(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa";scr.querySelector("#bld-title").textContent=`${rInfo.icon} Phòng Thủ ${_dLName} — ${rInfo.name}`;const _retB=scr.querySelector("#bld-btn-return");if (_retB) _retB.textContent=`↩️ Quay Về ${_dLName}`;
 scr.querySelector("#bld-sub").textContent=`Trận Pháp Hộ Địa Cấp ${this.formationLv} • Thú Giữ Nhà: ${this.allies.length} • Di chuyển WASD / Kéo tay, bảo vệ Địa Linh Trụ!`;
 scr.querySelector("#bld-result-overlay").classList.add("hidden");
 scr.classList.remove("hidden");

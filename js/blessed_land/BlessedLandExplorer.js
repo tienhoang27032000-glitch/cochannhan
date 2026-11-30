@@ -361,6 +361,7 @@ this._chunkCreatures.set(key,chunkCreatures);
 const cap=this._dynChunkCap||((document.body&&document.body.classList.contains("mobile-ui"))?56 :110);
 while (this._chunks.size>=cap) {
 const oldK=this._chunks.keys().next().value;
+const oldCv=this._chunks.get(oldK);if (oldCv) {oldCv.width=0;oldCv.height=0;}
 this._chunks.delete(oldK);
 this._chunkWaterSpans.delete(oldK);
 this._chunkProps.delete(oldK);
@@ -1029,7 +1030,7 @@ modal.innerHTML=`
 <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
 <div>
 <h2 id="ble-bestiary-title" style="margin:0;color:#ffd700;font-size:17px;">🐾 Phúc Địa Bách Thú Đồ Giám (40 Loài Sinh Vật & Dị Thú)</h2>
-<span class="sub-text" style="color:#7ef7c4;">Khám phá các sinh cảnh khác nhau trong Phúc Địa để gặp gỡ & ghi nhận đủ 20 loài linh thú!</span>
+<span class="sub-text" style="color:#7ef7c4;">Khám phá các sinh cảnh khác nhau trong Tiên Khiếu để gặp gỡ &amp; ghi nhận đủ 40 loài sinh vật &amp; dị thú!</span>
 </div>
 <button id="ble-bestiary-close" class="btn-mini btn-danger">✕ Đóng</button>
 </div>
@@ -1040,7 +1041,7 @@ modal.querySelector("#ble-bestiary-close").addEventListener("click",()=>modal.cl
 modal.addEventListener("click",(e)=>{if (e.target===modal) modal.classList.add("hidden");});
 }
 const discSet=new Set((this.sys&&Array.isArray(this.sys.discoveredSpecies))?this.sys.discoveredSpecies :[]);
-modal.querySelector("#ble-bestiary-title").textContent=`🐾 Phúc Địa Bách Thú Đồ Giám (${discSet.size} / ${C.SPECIES_LIST.length} Loài Đã Gặp)`;
+const _ltB=(this.sys&&typeof this.sys.getLandTypeName==="function")?this.sys.getLandTypeName() :"Phúc Địa";modal.querySelector("#ble-bestiary-title").textContent=`🐾 ${_ltB} Bách Thú Đồ Giám (${discSet.size} / ${C.SPECIES_LIST.length} Loài Đã Gặp)`;
 const bNames=global.VanCoBlessedLandBiomes||{};
 const grid=modal.querySelector("#ble-bestiary-grid");
 grid.innerHTML=C.SPECIES_LIST.map(sp=>{
@@ -1105,11 +1106,23 @@ this.keys={};this._ptrDown=false;
 
 const scr=this._ensureDOM();
 const ap=this.sys&&this.sys.game&&this.sys.game.aperture;
+if (ap&&typeof ap.syncImmortalLandTitle==="function") ap.syncImmortalLandTitle();
+const landType=(this.sys&&typeof this.sys.getLandTypeName==="function")?this.sys.getLandTypeName() :"Phúc Địa";
+const landIcon=(this.sys&&typeof this.sys.getLandIcon==="function")?this.sys.getLandIcon() :"🏡";
 const title=(ap&&ap.isImmortal)?`${ap.immortalAperture.gradeName}` :"Tiểu Linh Địa Không Khiếu";
 const km2=(this.totalSqM / 1000000).toFixed(2);
 const sideM=Math.round(this.sideMeters);
 const halfM=Math.round(this.halfExtentMeters);
-scr.querySelector("#ble-title").textContent=`🏡 ${title} — ${this.acres.toLocaleString("vi-VN")} mẫu (${km2} km²)`;
+scr.querySelector("#ble-title").textContent=`${landIcon} ${title} — ${this.acres.toLocaleString("vi-VN")} mẫu (${km2} km²)`;
+const exBtn=scr.querySelector("#ble-btn-exit");
+if (exBtn) exBtn.textContent=`↩️ Rời ${landType}`;
+const mmEl=document.getElementById("ble-mobile-menu-modal");
+if (mmEl) {
+const mmH=mmEl.querySelector(".m-modal-head strong");
+if (mmH) mmH.textContent=`${landIcon} Menu ${landType}`;
+const mmEx=mmEl.querySelector("#ble-mm-exit");
+if (mmEx) mmEx.textContent=`↩️ Rời Khỏi ${landType}`;
+}
 scr.querySelector("#ble-sub").textContent=`Thế giới sinh ngẫu nhiên 100% (Mã Địa Mạch #${this.worldGen.seed % 100000}) • ${sideM.toLocaleString("vi-VN")}m × ${sideM.toLocaleString("vi-VN")}m (±${halfM.toLocaleString("vi-VN")}m) • [F] Bay (cần Cổ bay) • [T] Tự do dịch chuyển`;
 const spBtn=scr.querySelector("#ble-act-speed");
 this._syncSpeedBtn();
@@ -1189,8 +1202,8 @@ const edge=Math.max(0,half - 140);
 const ex=this;
 const D=global.VanCoBlessedLandData;
 tm.open({
-title:customTitle||"✨ Địa Linh Thuấn Di — Dịch Chuyển Tự Do Trong Phúc Địa",
-subtitle:`Chủ nhân Phúc Địa (${this.acres.toLocaleString("vi-VN")} mẫu) • Tùy ý dịch chuyển mọi nơi miễn phí (0 Chân Nguyên)!`,
+title:customTitle||`✨ ${(this.sys&&this.sys.getSpiritName)?this.sys.getSpiritName() :"Địa Linh"} Thuấn Di — Dịch Chuyển Tự Do Trong ${(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa"}`,
+subtitle:`Chủ nhân ${(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa"} (${this.acres.toLocaleString("vi-VN")} mẫu) • Tùy ý dịch chuyển mọi nơi miễn phí (0 Chân Nguyên)!`,
 accent:"#7ef7c4",
 player:{x:this.pl.x,y:this.pl.y},
 bounds:half,
@@ -1206,7 +1219,7 @@ return {water:!!s.isWater,name:s.biome?s.biome.name :""};
 },
 markers:()=>{
 const out=[
-{x:0,y:260,name:"Trung Tâm Phúc Địa",icon:"🏯",color:"#ffd700",size:5,shape:"star"},
+{x:0,y:260,name:`Trung Tâm ${(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa"}`,icon:"🏯",color:"#ffd700",size:5,shape:"star"},
 {x:edge,y:0,name:"Khiếu Bích Đông",icon:"🧭",color:"#7ef7f0",size:4},
 {x:-edge,y:0,name:"Khiếu Bích Tây",icon:"🧭",color:"#7ef7f0",size:4},
 {x:0,y:edge,name:"Khiếu Bích Nam",icon:"🧭",color:"#7ef7f0",size:4},
@@ -1247,13 +1260,13 @@ this.cam.x=nx;this.cam.y=ny;
 this._prewarmChunksAround(nx,ny);
 this.aoeRings.push({x:nx,y:ny,r:12,maxR:120,color:"#7ef7c4",life:0.55,maxLife:0.55});
 const dest=marker?marker.name :`(${Math.round(nx/PX_PER_METER).toLocaleString("vi-VN")}m, ${Math.round(ny/PX_PER_METER).toLocaleString("vi-VN")}m)`;
-this.floats.push({x:nx,y:ny - 36,text:`✨ Thuấn Di Phúc Địa → ${dest}!`,color:"#7ef7c4",life:1.6,maxLife:1.6});
+this.floats.push({x:nx,y:ny - 36,text:`✨ Thuấn Di ${(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa"} → ${dest}!`,color:"#7ef7c4",life:1.6,maxLife:1.6});
 if (global.vanCoSfx) global.vanCoSfx.play("dash");
 return true;
 }
 
 _openTeleportMap(gu,fullName) {
-return this._openFreeBlessedLandTeleport(`🦋 ${fullName} — Tự Do Thuấn Di Trong Phúc Địa`);
+return this._openFreeBlessedLandTeleport(`🦋 ${fullName} — Tự Do Thuấn Di Trong ${(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa"}`);
 }
 
 _finishTeleport(gu,fullName,tx,ty,marker) {
@@ -1637,7 +1650,7 @@ ${foodMeta.icon} Cho Ăn 1x ${foodMeta.name} Để Thuần Dưỡng (Đang có: 
 💎 Kết Tụ Linh Thực Thuần Dưỡng (-${stoneCost}💎 Nguyên Thạch)
 </button>
 <button id="ble-tm-harvest" class="btn-secondary" style="padding:7px 12px;">
-🌾 Thu Hoạch Sản Vật Phúc Địa Thay Vì Thuần Dưỡng
+🌾 Thu Hoạch Sản Vật ${(this.sys&&this.sys.getLandTypeName)?this.sys.getLandTypeName() :"Phúc Địa"} Thay Vì Thuần Dưỡng
 </button>
 </div>`;
 
@@ -1717,21 +1730,44 @@ return true;
 return false;
 }
 
+_clearAllChunkCaches() {
+for (const c of this._chunks.values()) {if (c) {c.width=0;c.height=0;}}
+for (const c of this._macroChunks.values()) {if (c) {c.width=0;c.height=0;}}
+for (const c of this._ultraChunks.values()) {if (c) {c.width=0;c.height=0;}}
+this._chunks.clear();this._chunkProps.clear();this._chunkWaterSpans.clear();this._chunkCreatures.clear();
+this._macroChunks.clear();this._macroWaterSpans.clear();this._ultraChunks.clear();this._ultraWaterSpans.clear();
+this._waterPat=null;
+}
 _loop(ts) {
 if (!this.active) {this._rafId=null;return;}
-const dt=Math.min(0.05,Math.max(0.001,(ts - this._lastTs) / 1000));
+if (document.hidden) {
 this._lastTs=ts;
+this._rafId=requestAnimationFrame((nts)=>this._loop(nts));
+return;
+}
+const rawMs=ts - this._lastTs;
+const _stBl=global.vanCoSettings;
+const minMs=(_stBl&&typeof _stBl.getFrameIntervalMs==="function")?_stBl.getFrameIntervalMs() :0;
+if (minMs>0&&rawMs<minMs*0.92) {
+this._rafId=requestAnimationFrame((nts)=>this._loop(nts));
+return;
+}
+const dt=Math.min(0.06,Math.max(0.001,rawMs / 1000));
+this._lastTs=ts;
+if (_stBl&&typeof _stBl.reportFrameTiming==="function") _stBl.reportFrameTiming(rawMs);
 if (!(global.vanCoTeleportMap&&global.vanCoTeleportMap.isOpen())) this._update(dt);
 this._render(ts*0.001);
+const _lowBl=Boolean(_stBl&&typeof _stBl.isLowEndMobile==="function"&&_stBl.isLowEndMobile());
 this._hudTick +=dt;
-if (this._hudTick>=0.16) {
+if (this._hudTick>=(_lowBl?0.30 :0.16)) {
 this._hudTick=0;
 const cEl=this._screen&&this._screen.querySelector("#ble-coord");
 if (cEl&&this.worldGen) {
 const xm=Math.round(this.pl.x / PX_PER_METER);
 const ym=Math.round(this.pl.y / PX_PER_METER);
 const curBm=this.worldGen.sampleTerrain(this.pl.x,this.pl.y).biome;
-cEl.textContent=`📍 (${xm.toLocaleString("vi-VN")}m, ${ym.toLocaleString("vi-VN")}m) • ${curBm.name}`;
+const nextC=`📍 (${xm.toLocaleString("vi-VN")}m, ${ym.toLocaleString("vi-VN")}m) • ${curBm.name}`;
+if (this._lastCoordStr!==nextC) {this._lastCoordStr=nextC;cEl.textContent=nextC;}
 }
 const eEl=this._screen&&this._screen.querySelector("#ble-ess-pill");
 const gRef=this.sys&&this.sys.game;
@@ -1740,7 +1776,8 @@ const ap=gRef.aperture;
 const essStr=ap.isImmortal
 ?`🌟 ${Number((ap.immortalEssence&&ap.immortalEssence[ap.rank])||0).toFixed(1)}`
 :`💧 ${Math.floor(ap.currentEssence||0)}%`;
-eEl.textContent=`❤️ ${Math.ceil(gRef.player.hp)}/${Math.ceil(gRef.player.maxHp)} • ${essStr}`;
+const nextE=`❤️ ${Math.ceil(gRef.player.hp)}/${Math.ceil(gRef.player.maxHp)} • ${essStr}`;
+if (this._lastEssStr!==nextE) {this._lastEssStr=nextE;eEl.textContent=nextE;}
 }
 this._syncGuHotbar(false);
 }
@@ -2027,8 +2064,10 @@ const uEndY=Math.floor((camY + viewH) / ULTRA_PX);
 
 if (!isEagleEye) {
 const visCnt=(cEndX - cStartX + 1)*(cEndY - cStartY + 1);
-this._dynChunkCap=Math.min(180,Math.max(visCnt + 24,isMobBle?56 :110));
-const maxBuilds=isMobBle?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=1?5 :4);
+const _stBlR=global.vanCoSettings;
+const _lowBlR=Boolean(_stBlR&&typeof _stBlR.isLowEndMobile==="function"&&_stBlR.isLowEndMobile());
+this._dynChunkCap=_lowBlR?Math.min(44,Math.max(visCnt + 10,28)) :Math.min(180,Math.max(visCnt + 24,isMobBle?56 :110));
+const maxBuilds=_lowBlR?1 :(isMobBle?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=1?5 :4));
 const centerCX=(camX + viewW*0.5) / CHUNK_PX;
 const centerCY=(camY + viewH*0.5) / CHUNK_PX;
 const missing=[];
@@ -2373,6 +2412,10 @@ if (this._screen) this._screen.classList.add("hidden");
 const _bm=document.getElementById("ble-mobile-menu-modal");if (_bm) _bm.classList.add("hidden");
 const _tm=document.getElementById("ble-tame-modal");if (_tm) _tm.classList.add("hidden");
 const g=this.sys&&this.sys.game;
+if (global.vanCoSettings&&global.vanCoSettings.isLowEndMobile&&global.vanCoSettings.isLowEndMobile()) {
+this._clearAllChunkCaches();
+global.vanCoSettings.flushAllGpuCaches(true);
+}
 if (g&&g.ui) {
 g.ui.updateHubTopbar();
 if (g.ui.activeHubTab==="tab-blessed-land") g.ui.renderBlessedLandTab();

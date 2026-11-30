@@ -346,6 +346,7 @@ if (this.eventManager) {
 this.eventManager.resetBattleEvents();
 }
 this.isBattlePaused=false;
+this.player.isDeadVisual=false;
 this.currentScreen="battle";
 if (!this.hasUserSetZoom) {
 const _prefZoom=global.vanCoSettings?(Number(global.vanCoSettings.get("defaultBattleZoom"))||1.0) :1.0;
@@ -882,6 +883,7 @@ retreatToHub() {
 if (this.autoBattle&&this.autoBattle.enabled) this.autoBattle.toggle(false);
 if (this.beastArmy) this.beastArmy.recallSquadAfterBattle();
 if (this.guHouse) this.guHouse.cleanupAfterBattle();
+if (global.vanCoSettings&&global.vanCoSettings.isLowEndMobile&&global.vanCoSettings.isLowEndMobile()) global.vanCoSettings.flushAllGpuCaches(true);
 if (this.bountySystem) {this.bountySystem.alertBannerTimer=0;this.bountySystem.alertBannerText="";}
 const prevStage=this.activeStage;
 if (prevStage&&(prevStage.isSpecialResourceStage||prevStage.noBoss)) {
@@ -1136,10 +1138,18 @@ this.lastFrameTime=timestamp;
 setTimeout(()=>requestAnimationFrame((ts)=>this._gameLoop(ts)),350);
 return;
 }
-const rawDt=(timestamp - this.lastFrameTime) / 1000;
+const rawDtMs=(timestamp - this.lastFrameTime);
+const rawDt=rawDtMs / 1000;
 if (this.currentScreen==="battle") {
+const _stLoop=global.vanCoSettings;
+const minFrameMs=(_stLoop&&typeof _stLoop.getFrameIntervalMs==="function")?_stLoop.getFrameIntervalMs() :0;
+if (minFrameMs>0&&rawDtMs<minFrameMs*0.92) {
+requestAnimationFrame((ts)=>this._gameLoop(ts));
+return;
+}
 const dt=Math.min(0.1,Math.max(0.001,rawDt));
 this.lastFrameTime=timestamp;
+if (_stLoop&&typeof _stLoop.reportFrameTiming==="function") _stLoop.reportFrameTiming(rawDtMs);
 try {
 this._updateBattleState(dt);
 this._renderBattleArena();
@@ -1178,9 +1188,17 @@ _updateHubState(dt) {
 if (this.isPermadead) return;
 this.aperture.update(dt,this.player);
 if (this.isPermadead) return;
-if (this.player.hp<this.player.maxHp) {
+const _inOpenExplorer=Boolean(
+(this.fiveRegions&&this.fiveRegions.explorer&&this.fiveRegions.explorer.active)||
+(this.blessedLand&&this.blessedLand.explorer&&this.blessedLand.explorer.active)
+);
+if (!_inOpenExplorer&& !this._deathModalActive&&this.player.hp<this.player.maxHp) {
+if (this.player.hp<=0) {
+this.handlePlayerDeath("Đại Bản Doanh",{context:"hub"});
+} else if (!this.player.postDeathWounded) {
 const hubHpRegen=Math.max(2.5,this.player.maxHp*0.025);
 this.player.hp=Math.min(this.player.maxHp,this.player.hp + hubHpRegen*dt);
+}
 }
 if (this.player.mental<this.player.maxMental) {
 const hubMentalRegen=Math.max(2.0,this.player.maxMental*0.02);
@@ -1246,6 +1264,10 @@ this.stageManager.update(dt,this.activeStage,this.player,this.map,this.enemies,t
 if (this.eventManager&&this.activeStage) {
 this.eventManager.updateBattleEvents(dt,this.activeStage,this.player,this.map,this.enemies,this.combat);
 }
+if (this.player.hp<=0) {
+this._handleBattleDefeat();
+return;
+}
 const isArenaDuelActive=Boolean(
 this.stageManager&&
 this.stageManager.activeMechanic&&
@@ -1257,8 +1279,9 @@ this.reinforcementTimer -=dt;
 if (this.reinforcementTimer<=0) {
 this.reinforcementTimer=isSpecialFarm?24 :14;
 const livingMobs=(this.enemies.beasts||[]).filter(b=> !b.isDead&& !b.isStageBoss).length;
-const minMobs=isSpecialFarm?5 :10;
-const spawnBatch=isSpecialFarm?1 :3;
+const _lowBat=Boolean(global.vanCoSettings&&typeof global.vanCoSettings.isLowEndMobile==="function"&&global.vanCoSettings.isLowEndMobile());
+const minMobs=isSpecialFarm?(_lowBat?4 :5) :(_lowBat?6 :10);
+const spawnBatch=isSpecialFarm?1 :(_lowBat?2 :3);
 if (livingMobs<minMobs) {
 for (let i=0;i<spawnBatch;i++) {
 const pt=this.map.getRandomWalkablePoint(
@@ -1306,7 +1329,8 @@ target:`${nearNode.icon||"📦"} ${nearNode.name}`
 this.ui.updateInteractionBanner(null);
 }
 this.hudRefreshTimer +=dt;
-const _hudInterval=(document.body&&document.body.classList.contains("mobile-ui"))?0.22 :0.15;
+const _lowHud=Boolean(global.vanCoSettings&&typeof global.vanCoSettings.isLowEndMobile==="function"&&global.vanCoSettings.isLowEndMobile());
+const _hudInterval=_lowHud?0.32 :((document.body&&document.body.classList.contains("mobile-ui"))?0.22 :0.15);
 if (this.hudRefreshTimer>=_hudInterval) {
 this.hudRefreshTimer=0;
 this.ui.updateBattleHUD();
@@ -1369,38 +1393,112 @@ this.ctx.fillRect(0,0,vw,vh);
 }
 }
 this.map.renderLightingAndWeather(this.ctx,this.player);
+if (this.player&&(this.player.hp<=0||this.player.isDeadVisual)) {
+const cw=this.battleCanvas?this.battleCanvas.width :1280;
+const ch=this.battleCanvas?this.battleCanvas.height :720;
+this.ctx.save();
+const dg=this.ctx.createRadialGradient(cw*0.5,ch*0.5,cw*0.18,cw*0.5,ch*0.5,cw*0.65);
+dg.addColorStop(0,"rgba(120,0,0,0.12)");
+dg.addColorStop(1,"rgba(140,8,16,0.68)");
+this.ctx.fillStyle=dg;
+this.ctx.fillRect(0,0,cw,ch);
+this.ctx.restore();
+}
 if (this.minimapCtx&& !(global.vanCoSettings&& !global.vanCoSettings.get("showMinimap"))) {
-const mmMod=isMob?10 :6;
+const _lowMm=Boolean(global.vanCoSettings&&typeof global.vanCoSettings.isLowEndMobile==="function"&&global.vanCoSettings.isLowEndMobile());
+const mmMod=_lowMm?18 :(isMob?10 :6);
 this._mmTick=((this._mmTick||0) + 1) % mmMod;
 if (this._mmTick===0) {
 this.map.renderMinimap(this.minimapCtx,this.player,this.enemies.beasts,this.enemies.npcs,this.stageManager,this.eventManager);
 }
 }
 }
-_handleBattleDefeat() {
-if (this.isBattlePaused||this.isPermadead) return;
+handlePlayerDeath(locationName="Bản Đồ Lịch Luyện",opts={}) {
+if (this.isPermadead||this._deathModalActive) return;
+this._deathModalActive=true;
+this._deathContext=opts.context||(this.currentScreen==="battle"?"battle" :"hub");
+this._deathExplorer=opts.explorer||null;
 this.isBattlePaused=true;
 this.player.hp=0;
-const stageName=this.activeStage?this.activeStage.name :"Chiến Trường";
+this.player.isDeadVisual=true;
+if (typeof this.resetAllInputs==="function") this.resetAllInputs();
+if (this._deathExplorer) {
+this._deathExplorer.keys={};
+this._deathExplorer._ptrDown=false;
+if (this._deathExplorer._joy&&typeof this._deathExplorer._joy.reset==="function") this._deathExplorer._joy.reset();
+}
+if (this.combat&&typeof this.combat.triggerScreenShake==="function") {
+this.combat.triggerScreenShake(12,0.45);
+}
+if (global.vanCoSfx) global.vanCoSfx.play("hit");
+const locLabel=locationName||(this.activeStage?this.activeStage.name :"Bản Đồ Lịch Luyện");
+
+// Apply cultivation penalty immediately (cannot be bypassed by refresh!) & save snapshot for modal!
 const penalty=this.aperture.applyDeathCultivationPenalty(this.player);
+this._lastDeathPenalty=penalty;
+this._lastDeathLocation=locLabel;
+if (this.ui&&typeof this.ui.addLog==="function") {
 this.ui.addLog(
-`💀 Ngươi đã tử vong khi cạn kiệt Sinh Mệnh tại 【${stageName}】! ${penalty.summary}`,
+`💀 Ngươi đã tử vong (0 HP) tại 【${locLabel}】! [${penalty.penaltyScope}] ${penalty.summary} (Đưa ra ngoài với 1 HP)`,
 "danger"
 );
+}
 this.autoSaveNow("combat_death");
-this.ui.updateBattleHUD();
-if (this.ui&&typeof this.ui.showBattleDefeatModal==="function") {
-this.ui.showBattleDefeatModal(stageName,penalty);
-} else {
+if (this.ui) {
+if (this.currentScreen==="battle"&&typeof this.ui.updateBattleHUD==="function") this.ui.updateBattleHUD();
+if (typeof this.ui.updateHubTopbar==="function") this.ui.updateHubTopbar();
+if (typeof this.ui.showBattleDefeatModal==="function") {
+this.ui.showBattleDefeatModal(locLabel,penalty,{context:this._deathContext});
+return;
+}
+}
 this.respawnAfterCombatDeath();
 }
+_handleBattleDefeat() {
+const stageName=this.activeStage?this.activeStage.name :"Bản Đồ Lịch Luyện";
+this.handlePlayerDeath(stageName,{context:"battle"});
 }
 respawnAfterCombatDeath() {
-this.player.hp=Math.max(10,Math.round(this.player.maxHp*0.5));
+const ctx=this._deathContext||"battle";
+const ex=this._deathExplorer||null;
+const lastPen=this._lastDeathPenalty||null;
+const lastLoc=this._lastDeathLocation||"";
+this._deathModalActive=false;
+this._deathContext=null;
+this._deathExplorer=null;
+this._lastDeathPenalty=null;
+this._lastDeathLocation=null;
+
+// Always exit Battle / Five Regions / Blessed Land back to Hub with EXACTLY 1 HP & deducted cultivation!
+this.player.isDeadVisual=false;
+this.player.hp=1;
+this.player.postDeathWounded=true;
 this.player.mental=Math.max(10,Math.round(this.player.maxMental*0.5));
 this.isBattlePaused=false;
+
+if (ctx==="five_regions"&&ex&&ex.active&&typeof ex.close==="function") {
+if (ex.encounters) {
+ex.encounters.roamers=(ex.encounters.roamers||[]).filter(r=> !r.hostile);
+ex.encounters.enemyProjectiles=[];
+ex.encounters.enemyTelegraphs=[];
+}
+ex.close();
+} else if (ctx==="blessed_land"&&ex&&ex.active&&typeof ex.close==="function") {
+ex.close();
+}
+if (this.currentScreen==="battle") {
 this.retreatToHub();
-this.autoSaveNow("respawn_hub");
+} else if (this.ui) {
+this.ui.showScreen("hub");
+}
+if (this.ui) {
+this.ui.updateHubTopbar();
+if (typeof this.ui.renderHubActiveTab==="function") this.ui.renderHubActiveTab();
+if (lastPen&&typeof this.ui.showToast==="function") {
+this.ui.showToast(`💀 Đã thoát khỏi 【${lastLoc}】 — Tu vi bị trừ • Sinh Mệnh còn 1 HP!`, "danger");
+}
+}
+this.autoSaveNow("respawn_hub_1hp");
 }
 triggerPermadeath(reason="Không Khiếu Thập Tuyệt Thể bạo tạc tan xác!") {
 if (this.isPermadead) return;

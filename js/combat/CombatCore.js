@@ -652,7 +652,8 @@ const _pScale=(global.vanCoSettings&&typeof global.vanCoSettings.getParticleScal
 :1.0;
 const isMob=document.body&&document.body.classList.contains("mobile-ui");
 const _fxR=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
-const cap=_fxR===0?10 :Math.max(20,Math.round((isMob?56 :96)*Math.max(0.35,_pScale)));
+const _lowCc=Boolean(global.vanCoSettings&&typeof global.vanCoSettings.isLowEndMobile==="function"&&global.vanCoSettings.isLowEndMobile());
+const cap=_fxR===0?8 :(_lowCc?16 :Math.max(20,Math.round((isMob?48 :96)*Math.max(0.35,_pScale))));
 const actualCount=Math.max(1,Math.min(14,Math.round((isMob?Math.min(count,8) :Math.min(count,14))*Math.max(0.28,_pScale))));
 if (this.particles.length>=cap) {
 this.particles.splice(0,Math.min(actualCount,this.particles.length));
@@ -722,7 +723,7 @@ if (global.vanCoSettings&& !global.vanCoSettings.get("floatingTextEnabled")) ret
 const isImportant=text.includes("【")||text.includes("PHÁ THẾ")||text.includes("BẠO KÍCH");
 if (!isImportant&&this._fxTextThisFrame>=4) return;
 this._fxTextThisFrame +=1;
-const maxTexts=14;
+const maxTexts=(global.vanCoSettings&&typeof global.vanCoSettings.isLowEndMobile==="function"&&global.vanCoSettings.isLowEndMobile())?6 :14;
 if (this.floatingTexts.length>=maxTexts) this.floatingTexts.shift();
 this.floatingTexts.push({
 x:x + (Math.random() - 0.5)*18,

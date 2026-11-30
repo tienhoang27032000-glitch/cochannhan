@@ -97,6 +97,9 @@ this.innArena=global.FiveRegionsInnArena?new global.FiveRegionsInnArena(this) :n
 }
 
 _clearAllChunkCaches() {
+for (const c of this._chunks.values()) {if (c) {c.width=0;c.height=0;}}
+for (const c of this._macroChunks.values()) {if (c) {c.width=0;c.height=0;}}
+for (const c of this._ultraChunks.values()) {if (c) {c.width=0;c.height=0;}}
 this._chunks.clear();
 this._chunkProps.clear();
 this._chunkWaterSpans.clear();
@@ -351,6 +354,7 @@ this._chunkCreatures.set(key,chunkCreatures);
 const cap=this._dynChunkCap||((document.body&&document.body.classList.contains("mobile-ui"))?56 :110);
 while (this._chunks.size>=cap) {
 const oldK=this._chunks.keys().next().value;
+const oldCv=this._chunks.get(oldK);if (oldCv) {oldCv.width=0;oldCv.height=0;}
 this._chunks.delete(oldK);
 this._chunkWaterSpans.delete(oldK);
 this._chunkProps.delete(oldK);
@@ -1411,30 +1415,46 @@ return false;
 
 _loop(ts) {
 if (!this.active) {this._rafId=null;return;}
-const dt=Math.min(0.05,Math.max(0.001,(ts - this._lastTs) / 1000));
+if (document.hidden) {
 this._lastTs=ts;
+this._rafId=requestAnimationFrame((nts)=>this._loop(nts));
+return;
+}
+const rawMs=ts - this._lastTs;
+const _stFr=global.vanCoSettings;
+const minMs=(_stFr&&typeof _stFr.getFrameIntervalMs==="function")?_stFr.getFrameIntervalMs() :0;
+if (minMs>0&&rawMs<minMs*0.92) {
+this._rafId=requestAnimationFrame((nts)=>this._loop(nts));
+return;
+}
+const dt=Math.min(0.06,Math.max(0.001,rawMs / 1000));
+this._lastTs=ts;
+if (_stFr&&typeof _stFr.reportFrameTiming==="function") _stFr.reportFrameTiming(rawMs);
 try {
 if (!(global.vanCoTeleportMap&&global.vanCoTeleportMap.isOpen())) this._update(dt);
 this._render(ts*0.001);
 } catch (err) {
 console.error("[FiveRegionsExplorer] Lỗi khung hình:",err);
 }
+const _lowFr=Boolean(_stFr&&typeof _stFr.isLowEndMobile==="function"&&_stFr.isLowEndMobile());
 this._hudTick +=dt;
-if (this._hudTick>=0.16) {
+if (this._hudTick>=(_lowFr?0.30 :0.16)) {
 this._hudTick=0;
 const cEl=this._screen&&this._screen.querySelector("#fr-coord");
 if (cEl&&this.worldGen) {
 const xm=Math.round(this.pl.x / PX_PER_METER);
 const ym=Math.round(this.pl.y / PX_PER_METER);
 const curBm=this.worldGen.sampleTerrain(this.pl.x,this.pl.y).biome;
-cEl.textContent=`📍 (${xm.toLocaleString("vi-VN")}m, ${ym.toLocaleString("vi-VN")}m) • ${curBm.name}`;
+const nextC=`📍 (${xm.toLocaleString("vi-VN")}m, ${ym.toLocaleString("vi-VN")}m) • ${curBm.name}`;
+if (this._lastCoordStr!==nextC) {this._lastCoordStr=nextC;cEl.textContent=nextC;}
 }
 const eEl=this._screen&&this._screen.querySelector("#fr-ess-pill");
 const gRef=this.sys&&this.sys.game;
 if (eEl&&gRef&&gRef.aperture&&gRef.player) {
 const ap=gRef.aperture;
 const essStr=ap.isImmortal?`🌟 ${Number((ap.immortalEssence&&ap.immortalEssence[ap.rank])||0).toFixed(1)}` :`💧 ${Math.floor(ap.currentEssence||0)}%`;
-eEl.textContent=`❤️ ${Math.ceil(gRef.player.hp)}/${Math.ceil(gRef.player.maxHp)} • ${essStr}`;
+const nextE=`❤️ ${Math.ceil(gRef.player.hp)}/${Math.ceil(gRef.player.maxHp)} • ${essStr}`;
+if (this._lastEssStr!==nextE) {this._lastEssStr=nextE;eEl.textContent=nextE;}
 }
 this._syncGuHotbar(false);
 }
@@ -1725,8 +1745,10 @@ const uStartY=Math.floor(camY / ULTRA_PX);const uEndY=Math.floor((camY + viewH) 
 // 1. 3-Tier Infinite Chunk Rendering (ALL coordinates rebased to [0..viewW] in 64-bit double!)
 if (!isEagleEye) {
 const visCnt=(cEndX - cStartX + 1)*(cEndY - cStartY + 1);
-this._dynChunkCap=Math.min(180,Math.max(visCnt + 24,isMob?56 :110));
-const maxBuilds=isMob?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=1?5 :4);
+const _stFrR=global.vanCoSettings;
+const _lowFrR=Boolean(_stFrR&&typeof _stFrR.isLowEndMobile==="function"&&_stFrR.isLowEndMobile());
+this._dynChunkCap=_lowFrR?Math.min(44,Math.max(visCnt + 10,28)) :Math.min(180,Math.max(visCnt + 24,isMob?56 :110));
+const maxBuilds=_lowFrR?1 :(isMob?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=1?5 :4));
 const centerCX=(camX + viewW*0.5) / CHUNK_PX;const centerCY=(camY + viewH*0.5) / CHUNK_PX;
 const missing=[];
 const nCX=Math.max(0,Math.min(28,Math.floor(cEndX - cStartX) + 1));
@@ -2078,6 +2100,10 @@ const em=document.getElementById("fr-encounter-modal");if (em) em.classList.add(
 const am=document.getElementById("fr-auction-modal");if (am) am.classList.add("hidden");
 const arm=document.getElementById("fr-arena-modal");if (arm) arm.classList.add("hidden");
 const g=this.sys&&this.sys.game;
+if (global.vanCoSettings&&global.vanCoSettings.isLowEndMobile&&global.vanCoSettings.isLowEndMobile()) {
+this._clearAllChunkCaches();
+global.vanCoSettings.flushAllGpuCaches(true);
+}
 if (g&&g.ui) {
 g.ui.updateHubTopbar();
 if (g.ui.activeHubTab==="tab-five-regions") g.ui.renderFiveRegionsTab();

@@ -2,6 +2,37 @@
 "use strict";
 const {MIN_ASCENSION_HUMAN_QI,VENERABLE_REQ_DAO_MARKS,VENERABLE_REQ_MYRIAD_TRIBULATIONS,APTITUDE_TIERS,TEN_EXTREME_PHYSIQUES,MORTAL_SUBSTAGES,MORTAL_RANKS,IMMORTAL_RANKS,BLESSED_LAND_GRADES,RITUAL_STEPS_DATA}=global.VanCoApertureData;
 Object.assign(global.ApertureSystem.prototype, {
+isGrottoHeaven() {
+return Boolean(this.isImmortal&&(this.rank||1)>=8);
+},
+getImmortalLandTypeName() {
+return this.isGrottoHeaven()?"Động Thiên" :"Phúc Địa";
+},
+getImmortalLandIcon() {
+return this.isGrottoHeaven()?"🌌" :"🏡";
+},
+getSpiritEntityName() {
+return this.isGrottoHeaven()?"Thiên Linh" :"Địa Linh";
+},
+syncImmortalLandTitle() {
+if (!this.isImmortal|| !this.immortalAperture) return;
+const cur=String(this.immortalAperture.gradeName||"").trim();
+if (this.rank>=9) {
+if (!cur||cur.includes("Phúc Địa")||cur==="Chưa Khai Tiên Khiếu") {
+this.immortalAperture.gradeName="Chí Tôn Động Thiên Cửu Chuyển";
+}
+} else if (this.rank===8) {
+if (typeof this.isPseudoVenerable==="function"&&this.isPseudoVenerable()) {
+this.immortalAperture.gradeName="Thái Cổ Động Thiên (Á Tiên Tôn)";
+} else if (!cur||cur==="Chưa Khai Tiên Khiếu") {
+this.immortalAperture.gradeName="Thái Cổ Động Thiên";
+} else if (cur.includes("Phúc Địa")) {
+this.immortalAperture.gradeName=cur.replace(/Phúc Địa/g,"Động Thiên");
+} else if (!cur.includes("Động Thiên")) {
+this.immortalAperture.gradeName=`${cur} Động Thiên`;
+}
+}
+},
 isPseudoVenerable() {
 return Boolean(this.isImmortal&&this.rank===8&&this.subStage===4);
 },
@@ -409,7 +440,7 @@ remnantChance
 },
 collectApertureYield(player) {
 if (!this.isImmortal|| !this.immortalAperture.active) {
-return {success:false,message:"Chỉ Cổ Tiên Lục Chuyển trở lên mới sở hữu Phúc Địa để thu hoạch sản vật!"};
+return {success:false,message:"Chỉ Cổ Tiên Lục Chuyển trở lên mới sở hữu Phúc Địa / Động Thiên để thu hoạch sản vật!"};
 }
 const cdRem=this.getApertureYieldCooldownRemaining();
 if (cdRem>0) {
@@ -418,7 +449,7 @@ const s=String(cdRem % 60).padStart(2,"0");
 return {
 success:false,
 cooldownRemaining:cdRem,
-message:`⏳ Phúc Địa đang tái sinh nguyên khí! Cần chờ thêm ${m}:${s} nữa mới có thể thu hoạch đợt kế tiếp.`
+message:`⏳ ${this.getImmortalLandTypeName()} đang tái sinh nguyên khí! Cần chờ thêm ${m}:${s} nữa mới có thể thu hoạch đợt kế tiếp.`
 };
 }
 this.immortalAperture.lastYieldAt=Date.now();
@@ -629,9 +660,10 @@ this.rank +=1;
 this.subStage=0;
 this.immortalEssence[this.rank]=Math.max(8,(this.immortalEssence[this.rank]||0) + 8);
 if (this.rank===8) {
-this.immortalAperture.gradeName="Thái Cổ Động Thiên";
+this.syncImmortalLandTitle();
 }
-breakthroughMsg=`🌟 Vượt qua Đại Kiếp sinh tử, chính thức bước vào đại cảnh giới mới 【${this.getRealmDisplayName()}】, sở hữu ${IMMORTAL_RANKS[this.rank].essenceName}!`;
+const grottoNote=this.rank===8?` Phúc Địa đã thăng hoa thành 【${this.immortalAperture.gradeName}】 (Địa Linh hóa Thiên Linh)!` :"";
+breakthroughMsg=`🌟 Vượt qua Đại Kiếp sinh tử, chính thức bước vào đại cảnh giới mới 【${this.getRealmDisplayName()}】, sở hữu ${IMMORTAL_RANKS[this.rank].essenceName}!${grottoNote}`;
 }
 const nextReq=this.getManualTribulationRequirements().tribulationsNeededForNextStage;
 this.immortalAperture.subStageTribulationsRequired=nextReq;
@@ -662,50 +694,105 @@ message:didAdvance
 },
 applyDeathCultivationPenalty(player) {
 const details=[];
+const oldRealmName=this.getRealmDisplayName();
+const preservedRank=this.rank||1;
 let droppedSubStage=false;
+let penaltyScope="Cùng Tiểu Cảnh";
+
 if (!this.isImmortal) {
-const wallLoss=Math.max(20,Math.round(this.maxWallProgress*0.30));
-if (this.wallProgress<Math.round(this.maxWallProgress*0.15)&&this.subStage>0) {
-const oldRealm=this.getRealmDisplayName();
+const curMax=Math.max(1,Math.round(this.maxWallProgress||100));
+const wallLoss=Math.max(25,Math.round(curMax*0.40));
+const beforeWall=Math.floor(this.wallProgress||0);
+if (beforeWall>=wallLoss) {
+this.wallProgress=Math.max(0,beforeWall - wallLoss);
+details.push(`Mất -${wallLoss} điểm tu vi Khiếu Bích trong cùng tiểu cảnh (còn ${this.wallProgress}/${curMax}).`);
+} else if (this.subStage>0) {
 this.subStage -=1;
 droppedSubStage=true;
+penaltyScope="Rớt Tiểu Cảnh (Cùng Đại Cảnh)";
 const rankCfg=MORTAL_RANKS[this.rank]||MORTAL_RANKS[1];
 const subCfg=MORTAL_SUBSTAGES[this.subStage]||MORTAL_SUBSTAGES[0];
 this.maxWallProgress=Math.round(rankCfg.baseWallReq*subCfg.statMult);
 this.wallProgress=Math.round(this.maxWallProgress*0.65);
-details.push(`Đạo cơ chấn động, rớt 1 tiểu cảnh giới từ 【${oldRealm}】 xuống 【${this.getRealmDisplayName()}】!`);
+details.push(`Đạo cơ chấn động, rớt 1 tiểu cảnh trong cùng đại cảnh: 【${oldRealmName}】 → 【${this.getRealmDisplayName()}】 (Khiếu Bích còn ${this.wallProgress}/${this.maxWallProgress}).`);
 } else {
-const before=Math.floor(this.wallProgress);
-this.wallProgress=Math.max(0,Math.floor(this.wallProgress - wallLoss));
-const actualLoss=before - this.wallProgress;
-details.push(`Tổn thất -${actualLoss} điểm Ôn Dưỡng Khiếu Bích (còn ${this.wallProgress}/${this.maxWallProgress}).`);
+this.wallProgress=0;
+details.push(beforeWall>0
+?`Tổn thất toàn bộ -${beforeWall} điểm tiến độ trong tiểu cảnh Sơ Giai (về 0/${curMax}) — Đại cảnh giới được bảo toàn!`
+:`Tiến độ tiểu cảnh Sơ Giai đang ở 0/${curMax} — Đại cảnh giới được bảo toàn nguyên vẹn!`);
 }
-const qiLoss=Math.min(Math.floor(this.humanQi),Math.max(1,Math.round(this.humanQi*0.08)));
-this.humanQi=Math.max(0,Number((this.humanQi - qiLoss).toFixed(1)));
-if (qiLoss>0) details.push(`Tán mất -${qiLoss} Nhân Khí.`);
 } else {
-if (!this.isPseudoVenerable()&&(this.immortalAperture.subStageTribulationsPassed||0)>0) {
-this.immortalAperture.subStageTribulationsPassed=Math.max(0,this.immortalAperture.subStageTribulationsPassed - 1);
+const isPseudo=Boolean(typeof this.isPseudoVenerable==="function"&&this.isPseudoVenerable());
+if (isPseudo) {
+const passedMyriad=Math.max(0,Math.floor(this.immortalAperture.myriadTribulationsPassed||0));
+if (passedMyriad>0) {
+this.immortalAperture.myriadTribulationsPassed=passedMyriad - 1;
+this.wallProgress=Math.min(VENERABLE_REQ_MYRIAD_TRIBULATIONS,this.immortalAperture.myriadTribulationsPassed);
+this.maxWallProgress=VENERABLE_REQ_MYRIAD_TRIBULATIONS;
+details.push(`Tiên Khiếu chấn động, mất -1 đợt tiến độ Vạn Kiếp trong cảnh giới Á Tiên Tôn (còn ${this.wallProgress}/${this.maxWallProgress}).`);
+} else {
+this.subStage=3;
+droppedSubStage=true;
+penaltyScope="Rớt Tiểu Cảnh (Cùng Đại Cảnh)";
+const req3=this.getManualTribulationRequirements();
+const need3=Math.max(1,req3.tribulationsNeededForNextStage||36);
+this.immortalAperture.subStageTribulationsRequired=need3;
+this.immortalAperture.subStageTribulationsPassed=Math.round(need3*0.60);
+this.maxWallProgress=need3;
 this.wallProgress=this.immortalAperture.subStageTribulationsPassed;
-details.push(`Tiên Khiếu chấn động, tổn thất -1 tiến độ Độ Tai Kiếp (còn ${this.wallProgress}/${this.maxWallProgress}).`);
+details.push(`Đạo cơ chấn động, rớt 1 tiểu cảnh trong cùng Đại Cảnh Bát Chuyển: 【${oldRealmName}】 → 【${this.getRealmDisplayName()}】 (Độ Kiếp còn ${this.wallProgress}/${this.maxWallProgress}).`);
+}
+} else {
+const reqInfo=this.getManualTribulationRequirements();
+const reqNeed=Math.max(1,this.immortalAperture.subStageTribulationsRequired||reqInfo.tribulationsNeededForNextStage||14);
+const curPassed=Math.max(0,Math.floor(this.immortalAperture.subStageTribulationsPassed||0));
+const tribLoss=Math.max(1,Math.ceil(reqNeed*0.25));
+if (curPassed>=tribLoss) {
+this.immortalAperture.subStageTribulationsPassed=curPassed - tribLoss;
+this.wallProgress=this.immortalAperture.subStageTribulationsPassed;
+this.maxWallProgress=reqNeed;
+details.push(`Tiên Khiếu chấn động, mất -${tribLoss} đợt tiến độ Độ Tai Kiếp trong cùng tiểu cảnh (còn ${this.wallProgress}/${this.maxWallProgress}).`);
+} else if (this.subStage>0) {
+this.subStage -=1;
+droppedSubStage=true;
+penaltyScope="Rớt Tiểu Cảnh (Cùng Đại Cảnh)";
+const nextReq=this.getManualTribulationRequirements();
+const nextNeed=Math.max(1,nextReq.tribulationsNeededForNextStage||14);
+this.immortalAperture.subStageTribulationsRequired=nextNeed;
+this.immortalAperture.subStageTribulationsPassed=Math.round(nextNeed*0.60);
+this.maxWallProgress=nextNeed;
+this.wallProgress=this.immortalAperture.subStageTribulationsPassed;
+details.push(`Tiên Khiếu chấn động, rớt 1 tiểu cảnh trong cùng đại cảnh: 【${oldRealmName}】 → 【${this.getRealmDisplayName()}】 (Độ Kiếp còn ${this.wallProgress}/${this.maxWallProgress}).`);
+} else {
+this.immortalAperture.subStageTribulationsPassed=0;
+this.wallProgress=0;
+this.maxWallProgress=reqNeed;
+if (curPassed>0) {
+details.push(`Tổn thất -${curPassed} đợt tiến độ Độ Tai Kiếp trong tiểu cảnh Sơ Giai (về 0/${reqNeed}) — Đại cảnh giới được bảo toàn!`);
 } else if (player&&player.mainPath) {
-const baseMarkLoss=this.rank>=8?1500 :(this.rank===7?450 :120);
-const lostMarks=Math.min(player.daoMarks[player.mainPath]||0,baseMarkLoss);
-if (lostMarks>0) {
-player.addDaoMarks(player.mainPath,-lostMarks);
-details.push(`Tổn thất -${lostMarks.toLocaleString("vi-VN")} Đạo Ngân ${player.mainPath}.`);
+const curMarks=Math.max(0,Math.floor(player.daoMarks[player.mainPath]||0));
+const markLoss=Math.min(curMarks,Math.min(3000,Math.max(0,Math.round(curMarks*0.05))));
+if (markLoss>0) {
+player.addDaoMarks(player.mainPath,-markLoss);
+details.push(`Tổn hao -${markLoss.toLocaleString("vi-VN")} Đạo Ngân ${player.mainPath} trong tiểu cảnh Sơ Giai — Đại cảnh giới được bảo toàn!`);
+} else {
+details.push(`Tiểu cảnh Sơ Giai đang ở ngưỡng đáy — Đại cảnh giới được bảo toàn nguyên vẹn!`);
+}
+} else {
+details.push(`Tiểu cảnh Sơ Giai đang ở ngưỡng đáy — Đại cảnh giới được bảo toàn nguyên vẹn!`);
 }
 }
-const qiLoss=Math.min(Math.floor(this.humanQi),Math.max(3,Math.round(this.humanQi*0.10)));
-this.humanQi=Math.max(0,Number((this.humanQi - qiLoss).toFixed(1)));
-if (qiLoss>0) details.push(`Tán mất -${qiLoss} Nhân Khí.`);
+}
 }
 if (player&&typeof player.recalculateStats==="function") {
 player.recalculateStats();
 }
 return {
-droppedSubStage:droppedSubStage,
+oldRealmName:oldRealmName,
 newRealmName:this.getRealmDisplayName(),
+preservedRank:preservedRank,
+penaltyScope:penaltyScope,
+droppedSubStage:droppedSubStage,
 details:details,
 summary:details.join(" ")
 };
@@ -1109,6 +1196,7 @@ this.maxWallProgress=this.immortalAperture.subStageTribulationsRequired;
 if (data.ascensionState&&typeof data.ascensionState==="object") {
 this.ascensionState={...this.ascensionState,...data.ascensionState};
 }
+this.syncImmortalLandTitle();
 }
 });
 })(window);

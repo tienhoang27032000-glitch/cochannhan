@@ -623,6 +623,22 @@ essenceCost:0,
 description:"Cần chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ khác nhau để cấu thành Sát Chiêu."
 };
 }
+for (const uid of uniqueIds) {
+if (!this.hasFreeGuForKillerMove(uid)) {
+const hLock=this.getHouseLockForTemplate(uid);
+const tpl=GU_DATABASE[uid];
+return {
+valid:false,
+lockedInHouse:true,
+name:"🔒 Cổ Đang Nằm Trong Tiên Cổ Ốc!",
+typeLabel:"Không Thể Dùng Hợp Sát Chiêu",
+essenceCost:0,
+description:hLock
+?`[${tpl?tpl.name :uid}] đang nằm trong ${hLock.label} — không thể dùng cho Sát Chiêu! Hãy Tháo Dỡ Tiên Cổ Ốc (hoặc kiếm thêm bản sao khác).`
+:`Chưa sở hữu bản sao trống của [${tpl?tpl.name :uid}] để thôi diễn Sát Chiêu.`
+};
+}
+}
 const coreGu=this._getHighestOwnedGuOrTemplate(uniqueIds[0]);
 const subGus=uniqueIds.slice(1).map(id=>this._getHighestOwnedGuOrTemplate(id)).filter(Boolean);
 if (!coreGu||subGus.length===0) {
@@ -682,6 +698,12 @@ if (!coreId||(!sub1Id&& !sub2Id)) {
 return {
 success:false,
 message:"Hãy chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ để thôi diễn Sát Chiêu!"
+};
+}
+if (preview&&preview.lockedInHouse) {
+return {
+success:false,
+message:preview.description||"🔒 Cổ Trùng đang nằm trong Tiên Cổ Ốc, không thể dùng hợp Sát Chiêu!"
 };
 }
 if (player&&player.mental<20) {
@@ -916,6 +938,30 @@ return this.getGuLockMap().get(instanceId)||null;
 isGuLockedInHouse(instanceId) {
 const info=this.getGuLockInfo(instanceId);
 return Boolean(info&&info.source==="gu_house");
+}
+isGuLockedInKillerMove(instanceId) {
+const info=this.getGuLockInfo(instanceId);
+return Boolean(info&&info.source==="killer_move");
+}
+hasFreeGuForKillerMove(templateId) {
+const resolvedId=LEGACY_GU_ALIASES[templateId]?LEGACY_GU_ALIASES[templateId].id :templateId;
+const lockMap=this.getGuLockMap();
+return this.ownedGuList.some(g=>{
+if (g.id!==resolvedId|| !g.isRefined) return false;
+const lk=lockMap.get(g.instanceId);
+return !lk||lk.source!=="gu_house";
+});
+}
+getHouseLockForTemplate(templateId) {
+const resolvedId=LEGACY_GU_ALIASES[templateId]?LEGACY_GU_ALIASES[templateId].id :templateId;
+const lockMap=this.getGuLockMap();
+for (const g of this.ownedGuList) {
+if (g.id===resolvedId&&g.isRefined) {
+const lk=lockMap.get(g.instanceId);
+if (lk&&lk.source==="gu_house") return lk;
+}
+}
+return null;
 }
 enforceExclusiveGuLocks() {
 const lockMap=this.getGuLockMap();

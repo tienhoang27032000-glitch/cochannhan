@@ -1526,23 +1526,31 @@ ctx.restore();
 }
 
 const _CHAR_SPRITE_CACHE=new Map();
+function clearCharSpriteCache() {
+for (const c of _CHAR_SPRITE_CACHE.values()) {if (c) {c.width=0;c.height=0;}}
+_CHAR_SPRITE_CACHE.clear();
+}
 function drawCharacterCached(ctx,skinCfg,state={}) {
 const skin=skinCfg||{};
+const st=global.vanCoSettings;
+const cScale=(st&&typeof st.getSpriteCacheScale==="function")?st.getSpriteCacheScale() :2;
+const lowEnd=(st&&typeof st.isLowEndMobile==="function")?st.isLowEndMobile() :false;
 const facing=state.facing||"down";
 const isFlying=Boolean(state.isFlying);
 const isSwimming=Boolean(state.isSwimming)&& !isFlying;
 const flyStyle=state.flyStyle||"cloud";
 const isMoving=Boolean(state.isMoving||Math.abs(state.legOffset||0)>0.15);
-const frame=(isMoving||isFlying||isSwimming)?(Math.floor(performance.now()*0.010) % 4) :0;
+const fMod=lowEnd?2 :4;
+const frame=(isMoving||isFlying||isSwimming)?(Math.floor(performance.now()*(lowEnd?0.007 :0.010)) % fMod) :0;
 const modeKey=isFlying?flyStyle :(isSwimming?(isMoving?"swm" :"swi") :"g");
-const key=`${skin.id||skin.robeColor||"c"}_${skin.hairStyle||"h"}_${facing}_${modeKey}_${frame}`;
+const key=`${cScale}_${skin.id||skin.robeColor||"c"}_${skin.hairStyle||"h"}_${facing}_${modeKey}_${frame}`;
 let spr=_CHAR_SPRITE_CACHE.get(key);
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=144;
-spr.height=168;
+spr.width=72*cScale;
+spr.height=84*cScale;
 const sctx=spr.getContext("2d");
-sctx.scale(2,2);
+if (cScale!==1) sctx.scale(cScale,cScale);
 sctx.translate(36,48);
 drawCharacter(sctx,skin,{
 facing,
@@ -1553,10 +1561,13 @@ waterColor:state.waterColor,
 waterFoam:state.waterFoam,
 flyStyle,
 flyColor:state.flyColor||"#7ef7f0",
-walkPhase:frame*(Math.PI*0.5)
+walkPhase:frame*(Math.PI*(lowEnd?1.0 :0.5))
 });
-if (_CHAR_SPRITE_CACHE.size>160) {
+const cap=(st&&typeof st.getSpriteCacheCap==="function")?st.getSpriteCacheCap(160) :160;
+while (_CHAR_SPRITE_CACHE.size>=cap) {
 const oldK=_CHAR_SPRITE_CACHE.keys().next().value;
+const oldC=_CHAR_SPRITE_CACHE.get(oldK);
+if (oldC) {oldC.width=0;oldC.height=0;}
 _CHAR_SPRITE_CACHE.delete(oldK);
 }
 _CHAR_SPRITE_CACHE.set(key,spr);
@@ -1574,6 +1585,7 @@ facingFromVector,
 angleFromFacing,
 drawCharacter,
 drawCharacterCached,
+clearCache:clearCharSpriteCache,
 renderPortraitPreview
 };
 })(window);

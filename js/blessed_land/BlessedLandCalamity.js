@@ -66,7 +66,8 @@ timeLeft:150
 };
 ex.floats.push({x:ex.pl.x,y:ex.pl.y - 44,text:`🌩️ TAI KIẾP ĐỘNG GIÁNG LÂM! Dập tắt ${eyeCount} Mắt Bão Thiên Tai trên bản đồ!`,color:"#ff5252",life:2.6,maxLife:2.6});
 if (global.vanCoSfx) global.vanCoSfx.play("boss_alert");
-if (g&&g.ui) g.ui.addLog(`🌩️ [Tai Kiếp Động Phúc Địa] ${eyeCount} Mắt Bão Thiên Tai (Huyết Lôi / Hôi Mộng / Băng Sương) đã giáng xuống Phúc Địa! Hãy dùng [F] bay nhanh hoặc Định Tiên Du tới dập tắt chúng!`,"danger");
+const _lNm=(ex.sys&&ex.sys.getLandTypeName)?ex.sys.getLandTypeName() :"Phúc Địa";
+if (g&&g.ui) g.ui.addLog(`🌩️ [Tai Kiếp Động ${_lNm}] ${eyeCount} Mắt Bão Thiên Tai (Huyết Lôi / Hôi Mộng / Băng Sương) đã giáng xuống Phúc Địa! Hãy dùng [F] bay nhanh hoặc Định Tiên Du tới dập tắt chúng!`,"danger");
 return true;
 }
 
@@ -126,9 +127,13 @@ if (ex.pl.z<20&&Math.hypot(ex.pl.x - eye.x,ex.pl.y - eye.y)<=130) {
 const g=ex.sys&&ex.sys.game;
 const plObj=g&&g.player;
 if (plObj) {
-const dmg=Math.max(8,Math.round(plObj.maxHp*0.06));
-plObj.hp=Math.max(1,plObj.hp - dmg);
+const dmg=Math.max(8,Math.round(plObj.maxHp*0.08));
+plObj.hp=Math.max(0,plObj.hp - dmg);
 ex.floats.push({x:ex.pl.x,y:ex.pl.y - 34,text:`🌩️ Tai Kiếp Xung Kích -${dmg} HP`,color:eye.color,life:1.0,maxLife:1.0});
+if (plObj.hp<=0&&g&&typeof g.handlePlayerDeath==="function") {
+const _calNm=(ex.sys&&ex.sys.getLandTypeName)?`Tai Kiếp Động ${ex.sys.getLandTypeName()}` :"Tai Kiếp Động Phúc Địa";g.handlePlayerDeath(_calNm,{context:"blessed_land",explorer:ex});
+return;
+}
 }
 }
 }
@@ -138,7 +143,7 @@ if (remaining===0) {
 this._completeVictory();
 } else if (c.sanctuaryHp<=0||c.timeLeft<=0) {
 const resMsg=ex.sys.onDefenseCompleted({success:false,raidType:"calamity_siege"});
-ex.floats.push({x:ex.pl.x,y:ex.pl.y - 46,text:"💥 Tai Kiếp làm tổn hại Phúc Địa!",color:"#ff5252",life:2.2,maxLife:2.2});
+const _lDmgNm=(ex.sys&&ex.sys.getLandTypeName)?ex.sys.getLandTypeName() :"Phúc Địa";ex.floats.push({x:ex.pl.x,y:ex.pl.y - 46,text:`💥 Tai Kiếp làm tổn hại ${_lDmgNm}!`,color:"#ff5252",life:2.2,maxLife:2.2});
 if (ex.sys.game&&ex.sys.game.ui) ex.sys.game.ui.addLog(`💥 [Tai Kiếp Động] ${resMsg}`,"warning");
 this.active=null;
 }
@@ -216,7 +221,7 @@ ctx.beginPath();ctx.arc(exX,exY,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();
 const pct=Math.ceil((c.sanctuaryHp / Math.max(1,c.maxSanctuaryHp))*100);
 const alive=c.eyes.filter(e=> !e.destroyed).length;
 ctx.font="bold 9.5px Georgia";ctx.textAlign="center";ctx.fillStyle="#ff8a8a";
-ctx.fillText(`🌩️ Mắt Bão: ${alive}/${c.totalEyes} • Phúc Địa: ${pct}%`,mmX + mmSz*0.5,mmY + mmSz + 22);
+const _mmL=(this.ex&&this.ex.sys&&this.ex.sys.getLandTypeName)?this.ex.sys.getLandTypeName() :"Phúc Địa";ctx.fillText(`🌩️ Mắt Bão: ${alive}/${c.totalEyes} • ${_mmL}: ${pct}%`,mmX + mmSz*0.5,mmY + mmSz + 22);
 }
 }
 

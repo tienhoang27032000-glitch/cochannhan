@@ -37,8 +37,21 @@ isUnlocked() {
 const ap=this.game&&this.game.aperture;
 return Boolean(ap&&ap.isImmortal&&ap.immortalAperture);
 }
+isGrottoHeaven() {
+const ap=this.game&&this.game.aperture;
+return Boolean(ap&&ap.isImmortal&&(ap.rank||1)>=8);
+}
+getLandTypeName() {
+return this.isGrottoHeaven()?"Động Thiên" :"Phúc Địa";
+}
+getLandIcon() {
+return this.isGrottoHeaven()?"🌌" :"🏡";
+}
+getSpiritName() {
+return this.isGrottoHeaven()?"Thiên Linh" :"Địa Linh";
+}
 getLockedMessage() {
-return "🔒 Phúc Địa nằm trong Tiên Khiếu — chỉ Cổ Tiên mới có! Phàm cảnh chỉ có Không Khiếu, không có Tiên Khiếu nên chưa thể vào Phúc Địa. Hãy đột phá lên Lục Chuyển (Cổ Tiên) để khai mở Tiên Khiếu.";
+return "🔒 Phúc Địa (6–7 Chuyển) & Động Thiên (8–9 Chuyển) nằm trong Tiên Khiếu — chỉ Cổ Tiên mới có! Hãy đột phá lên Lục Chuyển để khai mở Tiên Khiếu.";
 }
 _denyLocked() {
 return {success:false,locked:true,message:this.getLockedMessage()};
@@ -241,7 +254,7 @@ if (p&&p.beastUid===beastUid) p.beastUid=null;
 }
 plot.beastUid=beastUid;
 if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("blessed_beast");
-return {success:true,message:`🐺 Đã thả 【${rec.icon} ${rec.name}】 vào Phúc Địa! Thú sẽ tự tăng EXP, buff +30% cho các ô xung quanh và trực tiếp tham chiến phòng thủ!`};
+return {success:true,message:`🐺 Đã thả 【${rec.icon} ${rec.name}】 vào ${this.getLandTypeName()}! Thú sẽ tự tăng EXP, buff +30% cho các ô xung quanh và trực tiếp tham chiến phòng thủ!`};
 }
 
 upgradeDefenseFormation() {
@@ -290,10 +303,10 @@ collectedLabels.push(`+${whole}x ${meta.icon} ${meta.name}`);
 }
 }
 if (collectedLabels.length===0) {
-return {success:false,message:"Sản vật trong Phúc Địa đang tích tụ — hãy chờ thêm một chút hoặc xây thêm Tài Nguyên Điểm!"};
+return {success:false,message:`${this.getLandTypeName()} đang tích tụ sản vật — hãy chờ thêm một chút hoặc xây thêm Tài Nguyên Điểm!`};
 }
 if (g.autoSaveNow) g.autoSaveNow("blessed_collect");
-return {success:true,message:`🌾 [Thu Hoạch Phúc Địa] Đã thu về: ${collectedLabels.join(", ")}!`};
+return {success:true,message:`🌾 [Thu Hoạch ${this.getLandTypeName()}] Đã thu về: ${collectedLabels.join(", ")}!`};
 }
 
 // ============================================================================
@@ -374,7 +387,7 @@ this.storedItems[k]=Math.max(0,(this.storedItems[k]||0)*0.65);
 const tInfo=D.RAID_TYPES[this.activeThreat.type]||D.RAID_TYPES.thief_raid;
 this.activeThreat=null;
 if (g.ui) {
-g.ui.addLog(`⚠️ [Phúc Địa Bị Tổn Thất] Không kịp về phòng thủ ${tInfo.name}! Bị tổn thất -${stolenStones}💎 & 35% sản vật chưa thu hoạch!`,"danger");
+g.ui.addLog(`⚠️ [${this.getLandTypeName()} Bị Tổn Thất] Không kịp về phòng thủ ${tInfo.name}! Bị tổn thất -${stolenStones}💎 & 35% sản vật chưa thu hoạch!`,"danger");
 }
 this._syncSidebarAlertBadge();
 }
@@ -388,7 +401,7 @@ const info=D.RAID_TYPES[raidType]||D.RAID_TYPES.thief_raid;
 this.activeThreat={type:info.id,deadlineSec:180};
 const g=this.game;
 if (g&&g.ui) {
-g.ui.addLog(`🚨 [CẢNH BÁO PHÚC ĐỊA] ${info.icon} ${info.name}! Hãy mở tab 【🏡 Phúc Địa & Sinh Thái】 để dịch chuyển về trực tiếp chiến đấu bảo vệ cơ nghiệp!`,"danger");
+g.ui.addLog(`🚨 [CẢNH BÁO ${this.getLandTypeName().toUpperCase()}] ${info.icon} ${info.name}! Hãy mở tab 【${this.getLandIcon()} ${this.getLandTypeName()} & Sinh Thái】 để dịch chuyển về trực tiếp chiến đấu bảo vệ cơ nghiệp!`,"danger");
 }
 this._syncSidebarAlertBadge();
 }
@@ -406,7 +419,7 @@ const sp=C.getSpecies(speciesId);
 if (!sp) return {success:false,message:"Không xác định được loài sinh vật."};
 if (!Array.isArray(this.tamedWildlife)) this.tamedWildlife=[];
 if (this.tamedWildlife.length>=12) {
-return {success:false,message:"Phúc Địa đã đạt tối đa 12 Linh Thú thuần dưỡng! Hãy phóng sinh bớt trước."};
+return {success:false,message:`${this.getLandTypeName()} đã đạt tối đa 12 Linh Thú thuần dưỡng! Hãy phóng sinh bớt trước.`};
 }
 const foodId=sp.favoriteFood||"spirit_herb";
 const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
@@ -437,7 +450,7 @@ assignedPlotIdx:null
 if (g.autoSaveNow) g.autoSaveNow("blessed_tame_wildlife");
 return {
 success:true,
-message:`💖 [Thuần Dưỡng Thành Công] 【${sp.name}】 (${sp.rarity}) đã quy thuận và định cư trong Phúc Địa! (${this.tamedWildlife.length}/12)`
+message:`💖 [Thuần Dưỡng Thành Công] 【${sp.name}】 (${sp.rarity}) đã quy thuận và định cư trong ${this.getLandTypeName()}! (${this.tamedWildlife.length}/12)`
 };
 }
 feedTamedWildlife(uid) {
@@ -492,7 +505,7 @@ if (g&&g.player&&typeof g.player.addPathAttainmentExp==="function") {
 g.player.addPathAttainmentExp("Nô Đạo",20 + (tw.level||1)*5);
 }
 if (g&&g.autoSaveNow) g.autoSaveNow("blessed_release_wildlife");
-return {success:true,message:`🕊️ Đã phóng sinh 【${tw.name}】 về thiên nhiên Phúc Địa (+${qiGain} Nhân Khí & +Lĩnh Ngộ Nô Đạo)!`};
+return {success:true,message:`🕊️ Đã phóng sinh 【${tw.name}】 về thiên nhiên ${this.getLandTypeName()} (+${qiGain} Nhân Khí & +Lĩnh Ngộ Nô Đạo)!`};
 }
 markSpeciesDiscovered(speciesId) {
 if (!speciesId) return false;
@@ -509,7 +522,7 @@ return this.worldSeed;
 }
 openExplorer() {
 if (!this.isUnlocked()) return this._denyLocked();
-if (!this.explorer) return {success:false,message:"Chưa nạp chế độ khám phá Phúc Địa."};
+if (!this.explorer) return {success:false,message:`Chưa nạp chế độ khám phá ${this.getLandTypeName()}.`};
 this.explorer.open();
 return {success:true};
 }

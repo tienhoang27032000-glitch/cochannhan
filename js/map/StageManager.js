@@ -460,7 +460,7 @@ this.hazardTimer=0;
 const inSafe=this.props.some(p=>p.activated&&Math.hypot(player.x - p.x,player.y - p.y)<=135);
 if (!inSafe) {
 const dmg=Math.max(4,Math.round(player.maxHp*0.045));
-player.hp=Math.max(1,player.hp - dmg);
+player.hp=Math.max(0,player.hp - dmg);
 if (combatSystem) combatSystem.spawnFloatingText(player.x,player.y - 26,`☠️ Chướng Khí -${dmg}`,"#9b59b6");
 } else {
 const heal=Math.max(3,Math.round(player.maxHp*0.04));
@@ -476,7 +476,7 @@ if (this.hazardTelegraphTimer<=0) {
 const inOasis=this.props.some(p=>Math.hypot(player.x - p.x,player.y - p.y)<=125);
 if (!inOasis) {
 const dmg=Math.max(8,Math.round(player.maxHp*0.12));
-player.hp=Math.max(1,player.hp - dmg);
+player.hp=Math.max(0,player.hp - dmg);
 if (combatSystem) {
 combatSystem.triggerScreenShake(8,0.35);
 combatSystem.spawnFloatingText(player.x,player.y - 30,`🔥 BÃO CÁT LỬA -${dmg}!`,"#ff5733");
@@ -516,7 +516,7 @@ this.hazardTimer=0;
 const openRifts=this.props.filter(p=> !p.activated).length;
 if (openRifts>0&&combatSystem) {
 const dmg=Math.max(15,Math.round(player.maxHp*0.025*openRifts));
-player.hp=Math.max(1,player.hp - dmg);
+player.hp=Math.max(0,player.hp - dmg);
 combatSystem.spawnFloatingText(player.x,player.y - 28,`🌌 Hỗn Độn Thiên Ngoại Khí -${dmg}`,"#00e5ff");
 }
 }

@@ -418,7 +418,7 @@ if (!this.isAwakened) {
 return {success:false,message:"Chưa Khai Khiếu, không thể hấp thu Nguyên Thạch!"};
 }
 if (this.isImmortal) {
-return {success:false,message:"Cổ Tiên dùng Tiên Nguyên Thạch hoặc chờ Phúc Địa sinh Tiên Nguyên!"};
+return {success:false,message:`Cổ Tiên dùng Tiên Nguyên Thạch hoặc chờ ${this.getImmortalLandTypeName?this.getImmortalLandTypeName() :"Tiên Khiếu"} sinh Tiên Nguyên!`};
 }
 if (!player||player.primevalStones<=0) {
 return {success:false,message:"Không còn Nguyên Thạch trong hành trang!"};

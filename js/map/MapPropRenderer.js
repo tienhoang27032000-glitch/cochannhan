@@ -974,21 +974,34 @@ const _PROP_H=112;
 const _PROP_AX=48;
 const _PROP_AY=80;
 
+function clearPropSpriteCache() {
+for (const c of _PROP_SPRITE_CACHE.values()) {if (c) {c.width=0;c.height=0;}}
+_PROP_SPRITE_CACHE.clear();
+}
 function drawCachedProp(ctx,x,y,type) {
-let spr=_PROP_SPRITE_CACHE.get(type);
+const st=global.vanCoSettings;
+const cScale=(st&&typeof st.getSpriteCacheScale==="function")?st.getSpriteCacheScale() :2;
+const key=`${cScale}_${type}`;
+let spr=_PROP_SPRITE_CACHE.get(key);
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=_PROP_W*2;
-spr.height=_PROP_H*2;
+spr.width=_PROP_W*cScale;
+spr.height=_PROP_H*cScale;
 const sctx=spr.getContext("2d");
-sctx.scale(2,2);
+if (cScale!==1) sctx.scale(cScale,cScale);
 if (!LIVING_FLOWER_TYPES.has(type)) {
 sctx.fillStyle="rgba(0,0,0,0.22)";
 sctx.beginPath();sctx.ellipse(_PROP_AX + 6,_PROP_AY + 4,22,8,0.18,0,Math.PI*2);sctx.fill();
 }
 renderProp(sctx,_PROP_AX,_PROP_AY,type,0);
-if (_PROP_SPRITE_CACHE.size>96) _PROP_SPRITE_CACHE.clear();
-_PROP_SPRITE_CACHE.set(type,spr);
+const cap=(st&&typeof st.getSpriteCacheCap==="function")?st.getSpriteCacheCap(96) :96;
+while (_PROP_SPRITE_CACHE.size>=cap) {
+const oldK=_PROP_SPRITE_CACHE.keys().next().value;
+const oldC=_PROP_SPRITE_CACHE.get(oldK);
+if (oldC) {oldC.width=0;oldC.height=0;}
+_PROP_SPRITE_CACHE.delete(oldK);
+}
+_PROP_SPRITE_CACHE.set(key,spr);
 }
 ctx.drawImage(spr,x - _PROP_AX,y - _PROP_AY,_PROP_W,_PROP_H);
 }
@@ -1041,6 +1054,7 @@ ctx.restore();
 global.MapArtRenderer=global.MapArtRenderer||{};
 global.MapArtRenderer.renderProp=renderProp;
 global.MapArtRenderer.drawCachedProp=drawCachedProp;
+global.MapArtRenderer.clearPropCache=clearPropSpriteCache;
 global.MapArtRenderer.drawDynamicProp=drawDynamicProp;
 global.MapArtRenderer.isLivingTree=isLivingTree;
 global.MapArtRenderer.isLivingFlower=isLivingFlower;

@@ -665,25 +665,31 @@ ctx.beginPath();ctx.arc(0,isAir? -10 :0,16*scale,0,Math.PI*2);ctx.fill();
 ctx.globalAlpha=1;
 }
 
-// High-Zoom Live Crisp Vector (>= 1.45x up to 2000%!) vs Fast 2-Frame Sprite Cache!
-if (zoom>=1.45) {
+const _stC=global.vanCoSettings;
+const _lowC=Boolean(_stC&&typeof _stC.isLowEndMobile==="function"&&_stC.isLowEndMobile());
+const _liveZ=_lowC?2.6 :1.45;
+if (zoom>=_liveZ) {
 ctx.scale(faceDir*scale,scale);
 _drawSpeciesVector(ctx,sp.id,t,cr.phase||0);
 } else {
-const animF=Math.floor(t*4.0 + (cr.phase||0)) % 4;
-const key=`${sp.id}_${faceDir}_${animF}`;
+const cScale=(_stC&&typeof _stC.getSpriteCacheScale==="function")?_stC.getSpriteCacheScale() :2;
+const animF=Math.floor(t*(_lowC?2.2 :4.0) + (cr.phase||0)) % (_lowC?2 :4);
+const key=`${cScale}_${sp.id}_${faceDir}_${animF}`;
 let spr=_CREATURE_SPRITE_CACHE.get(key);
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=144;spr.height=144;
+spr.width=72*cScale;spr.height=72*cScale;
 const sctx=spr.getContext("2d");
-sctx.scale(2,2);
+if (cScale!==1) sctx.scale(cScale,cScale);
 sctx.translate(36,42);
 sctx.scale(faceDir,1);
-const _cTimes=[0.20,0.98,1.76,2.54];
+const _cTimes=_lowC?[0.20,1.76] :[0.20,0.98,1.76,2.54];
 _drawSpeciesVector(sctx,sp.id,_cTimes[animF]||0.20,0);
-if (_CREATURE_SPRITE_CACHE.size>=220) {
+const cap=(_stC&&typeof _stC.getSpriteCacheCap==="function")?_stC.getSpriteCacheCap(220) :220;
+while (_CREATURE_SPRITE_CACHE.size>=cap) {
 const oldK=_CREATURE_SPRITE_CACHE.keys().next().value;
+const oldC=_CREATURE_SPRITE_CACHE.get(oldK);
+if (oldC) {oldC.width=0;oldC.height=0;}
 _CREATURE_SPRITE_CACHE.delete(oldK);
 }
 _CREATURE_SPRITE_CACHE.set(key,spr);
@@ -719,6 +725,7 @@ SPECIES_BY_BIOME,
 getSpecies,
 pickSpeciesForBiome,
 drawCreature,
-renderPortraitToCanvas
+renderPortraitToCanvas,
+clearCache:()=>{for (const c of _CREATURE_SPRITE_CACHE.values()) {if (c) {c.width=0;c.height=0;}}_CREATURE_SPRITE_CACHE.clear();}
 };
 })(window);

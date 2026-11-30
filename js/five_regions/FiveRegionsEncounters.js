@@ -687,20 +687,18 @@ return;
 }
 rawDmg=abs.remaining;
 }
-const taken=plObj.takeDamage(rawDmg,"Tán Tu Ngũ Vực");
-ex.floats.push({x:ex.pl.x,y:ex.pl.y - 30,text:`💥 -${taken} HP`,color:"#ff5252",life:0.95,maxLife:0.95});
+const dmgRes=plObj.takeDamage(rawDmg,"Tán Tu Ngũ Vực");
+const taken=(dmgRes&&typeof dmgRes.damageTaken==="number")?dmgRes.damageTaken :rawDmg;
+ex.floats.push({x:ex.pl.x,y:ex.pl.y - 30,text:`💥 -${Math.round(taken)} HP`,color:"#ff5252",life:0.95,maxLife:0.95});
 if (global.vanCoSfx) global.vanCoSfx.play("hit");
 
 if (plObj.hp<=0) {
-// Rescue player back to nearest Village/Town Inn safely!
-const nearestSt=ex.worldGen?ex.worldGen.findNearestSettlement(ex.pl.x,ex.pl.y,null) :null;
-const safePt=nearestSt?{x:nearestSt.x,y:nearestSt.y + 45} :(ex.worldGen?ex.worldGen.findDrySpawnNear(0,0) :{x:0,y:0});
-plObj.hp=Math.max(20,Math.round(plObj.maxHp*0.35));
-ex.pl.x=safePt.x;ex.pl.y=safePt.y;ex.cam.x=safePt.x;ex.cam.y=safePt.y;
-this.roamers=this.roamers.filter(r=> !r.hostile);
 this.enemyProjectiles=[];
 this.enemyTelegraphs=[];
-ex.floats.push({x:safePt.x,y:safePt.y - 42,text:`🏥 Được dân làng cứu về ${nearestSt?nearestSt.name :"nơi an toàn"}!`,color:"#7ef7c4",life:2.2,maxLife:2.2});
+const regName=(ex.regionCfg&&ex.regionCfg.name)?`Ngũ Vực — ${ex.regionCfg.name}` :"Ngũ Vực Khám Phá";
+if (g&& !g._deathModalActive&&typeof g.handlePlayerDeath==="function") {
+g.handlePlayerDeath(regName,{context:"five_regions",explorer:ex});
+}
 }
 }
 

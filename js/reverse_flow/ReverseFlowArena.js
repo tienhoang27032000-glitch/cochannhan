@@ -299,10 +299,12 @@ cv.style.height=cssH + "px";
 const prefDpr=(global.vanCoSettings&&typeof global.vanCoSettings.getRenderDpr==="function")
 ?global.vanCoSettings.getRenderDpr()
 :(window.devicePixelRatio||1);
+const isMobRf=Boolean((document.body&&document.body.classList.contains("mobile-ui"))||(global.vanCoSettings&&global.vanCoSettings.isLowEndMobile&&global.vanCoSettings.isLowEndMobile()));
 const nativeDpr=Math.max(1,Number(window.devicePixelRatio)||1);
 const sharpRank=(global.vanCoSettings&&typeof global.vanCoSettings.getSharpnessRank==="function")?global.vanCoSettings.getSharpnessRank() :2;
-const minSharp=sharpRank>=3?Math.max(1.5,nativeDpr) :(sharpRank===2?Math.max(1.25,nativeDpr) :prefDpr);
-const effDpr=Math.max(0.75,Math.min(2.5,Math.max(prefDpr,minSharp)));
+const effDpr=isMobRf
+?Math.max(0.45,Math.min(1.15,prefDpr))
+:Math.max(0.75,Math.min(2.0,Math.max(prefDpr,sharpRank>=3?Math.max(1.35,nativeDpr) :1.0)));
 const bw=Math.round(cssW*effDpr);
 const bh=Math.round(cssH*effDpr);
 if (cv.width!==bw||cv.height!==bh) {
@@ -740,15 +742,31 @@ const ov=this._screen.querySelector("#rf-result-overlay");
 ov.querySelector("#rf-res-title").textContent=res.isNewRecord
 ?`👑 KỶ LỤC MỚI: VƯỢT TẦNG ${this.floorsCleared} NGHỊCH LƯU HÀ!`
 :(voluntaryRetreat?`🌊 RÚT LUI AN TOÀN TẠI TẦNG ${this.floor}` :`💥 KẾT THÚC HÀNH TRÌNH TẠI TẦNG ${this.floor}`);
-ov.querySelector("#rf-res-summary").textContent=`Vượt thành công ${this.floorsCleared} tầng (Đấm đá tay không) • Hạ gục ${this.totalKills} đối thủ • ${this.activeBoons.length} cường hóa Võ Đạo.`;
+let _deathNote="";
+if (!voluntaryRetreat&&this.sys&&this.sys.game&&this.sys.game.aperture&&this.sys.game.player) {
+const _gRf=this.sys.game;
+const _rfPen=_gRf.aperture.applyDeathCultivationPenalty(_gRf.player);
+_deathNote=` 💀 Hết máu tử vong [${_rfPen.penaltyScope}]: ${_rfPen.summary}`;
+if (_gRf.ui&&typeof _gRf.ui.addLog==="function") {
+_gRf.ui.addLog(`💀 Tử vong tại Tầng ${this.floor} Nghịch Lưu Hà! [${_rfPen.penaltyScope}] ${_rfPen.summary}`,"danger");
+}
+if (typeof _gRf.autoSaveNow==="function") _gRf.autoSaveNow("combat_death");
+}
+ov.querySelector("#rf-res-summary").textContent=`Vượt thành công ${this.floorsCleared} tầng (Đấm đá tay không) • Hạ gục ${this.totalKills} đối thủ • ${this.activeBoons.length} cường hóa Võ Đạo.${_deathNote}`;
 ov.querySelector("#rf-res-reward").textContent=res.rewardLine;
 ov.classList.remove("hidden");
 }
 
 _loop(ts) {
 if (!this.active) {this._rafId=null;return;}
-const dt=Math.min(0.05,Math.max(0.001,(ts - this._lastTs) / 1000));
+if (document.hidden) {this._lastTs=ts;this._rafId=requestAnimationFrame((nts)=>this._loop(nts));return;}
+const rawMs=ts - this._lastTs;
+const _stRf=global.vanCoSettings;
+const minMs=(_stRf&&typeof _stRf.getFrameIntervalMs==="function")?_stRf.getFrameIntervalMs() :0;
+if (minMs>0&&rawMs<minMs*0.92) {this._rafId=requestAnimationFrame((nts)=>this._loop(nts));return;}
+const dt=Math.min(0.06,Math.max(0.001,rawMs / 1000));
 this._lastTs=ts;
+if (_stRf&&typeof _stRf.reportFrameTiming==="function") _stRf.reportFrameTiming(rawMs);
 if (!this.pausedForBoon&& !this.finished) this._update(dt);
 this._render(ts*0.001);
 this._hudTick +=dt;

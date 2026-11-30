@@ -271,16 +271,26 @@ const freeOwned=gs.ownedGuList
 .filter(x=>{
 if (x.id!==gid|| !x.isRefined||usedTemp.has(x.instanceId)) return false;
 const lk=lockMap.get(x.instanceId);
-return !lk||lk.source!=="gu_house";
+return !lk;
 })
 .sort((a,b)=>(b.rank - a.rank)||(b.power - a.power))[0];
 if (freeOwned) {
 usedTemp.add(freeOwned.instanceId);
-return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:true,lockedInOther:false,instanceId:freeOwned.instanceId};
+return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:true,lockedInOther:false,lockedSource:null,instanceId:freeOwned.instanceId};
 }
-const anyInHouse=gs.ownedGuList.find(x=>x.id===gid&&x.isRefined&&lockMap.get(x.instanceId)&&lockMap.get(x.instanceId).source==="gu_house");
-const otherName=anyInHouse?lockMap.get(anyInHouse.instanceId).ownerName :"";
-return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:false,lockedInOther:Boolean(anyInHouse),otherHouseName:otherName};
+const anyLocked=gs.ownedGuList.find(x=>x.id===gid&&x.isRefined&&lockMap.has(x.instanceId));
+const lkObj=anyLocked?lockMap.get(anyLocked.instanceId) :null;
+const otherName=lkObj?lkObj.ownerName :"";
+const lockedSource=lkObj?lkObj.source :null;
+return {
+id:gid,
+name:dbTpl.name,
+icon:dbTpl.icon||"🪲",
+has:false,
+lockedInOther:Boolean(lkObj),
+lockedSource:lockedSource,
+otherHouseName:otherName
+};
 });
 if (this.ownedHouses[houseId]) {
 return {canAssemble:false,alreadyOwned:true,missing:[],guChecks};
@@ -292,7 +302,13 @@ missing.push(`Cần tu vi ${tpl.reqRank} Chuyển`);
 }
 for (const gc of guChecks) {
 if (!gc.has) {
-missing.push(gc.lockedInOther?`${gc.name} (đang nằm trong ${gc.otherHouseName})` :`Thiếu ${gc.name}`);
+if (gc.lockedSource==="killer_move") {
+missing.push(`${gc.name} (đang trong Sát Chiêu 【${gc.otherHouseName}】 — hãy Giải Tán Sát Chiêu trước)`);
+} else if (gc.lockedInOther) {
+missing.push(`${gc.name} (đang trong Tiên Cổ Ốc 【${gc.otherHouseName}】)`);
+} else {
+missing.push(`Thiếu ${gc.name}`);
+}
 }
 }
 const c=tpl.assembleCost;

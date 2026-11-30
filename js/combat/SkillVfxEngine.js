@@ -378,7 +378,7 @@ ctx.translate(sx,sy);
 // Additive Energy Aura Bloom around projectile head
 if (fx>=2) {
 ctx.save();
-ctx.globalCompositeOperation="lighter";
+if (fx>=3) ctx.globalCompositeOperation="lighter";
 ctx.globalAlpha=fx>=2?0.36 :0.24;
 ctx.fillStyle=col;
 ctx.beginPath();ctx.arc(0,0,r*1.28,0,Math.PI*2);ctx.fill();

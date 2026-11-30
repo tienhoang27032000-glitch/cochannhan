@@ -781,6 +781,11 @@ getWorldClockText() {
 const hInfo=this.getCurrentHourInfo();
 return `Năm ${this.worldTime.year} - Ngày ${this.worldTime.day} - ${hInfo.name}`;
 }
+clearChunkCache() {
+if (!this._chunkCache) return;
+for (const cv of this._chunkCache.values()) {if (cv) {cv.width=0;cv.height=0;}}
+this._chunkCache.clear();
+}
 _getOrBuildTerrainChunk(cxIdx,cyIdx,allowBuild=true,maxCacheSize=160) {
 const key=`${cxIdx}_${cyIdx}`;
 const cached=this._chunkCache.get(key);
@@ -825,9 +830,11 @@ const dec=decs[i];
 this._renderDecorationProp(octx,dec.x - ox,dec.y - oy,dec.type,0);
 }
 }
-const cap=Math.max(64,maxCacheSize||160);
+const cap=Math.max(24,maxCacheSize||160);
 while (this._chunkCache.size>=cap) {
 const oldestKey=this._chunkCache.keys().next().value;
+const oldCv=this._chunkCache.get(oldestKey);
+if (oldCv) {oldCv.width=0;oldCv.height=0;}
 this._chunkCache.delete(oldestKey);
 }
 this._chunkCache.set(key,off);
@@ -851,10 +858,15 @@ const cEndY=Math.min(maxChunkY,Math.floor((camY + this.camera.height) / chunkPx)
 const isMob=document.body&&document.body.classList.contains("mobile-ui");
 const visibleCount=(cEndX - cStartX + 1)*(cEndY - cStartY + 1);
 // Dynamic LRU cache capacity GUARANTEES visible chunks NEVER evict each other at ANY zoom!
-const dynamicCap=Math.min(272,Math.max(visibleCount + 40,isMob?96 :220));
-// Progressive frame budget scales gently on wide zoom-out without frame drops!
+const _stM=global.vanCoSettings;
+const _lowM=Boolean(_stM&&typeof _stM.isLowEndMobile==="function"&&_stM.isLowEndMobile());
+const dynamicCap=_lowM
+?Math.min(52,Math.max(visibleCount + 14,28))
+:Math.min(272,Math.max(visibleCount + 40,isMob?80 :220));
 const wideZoom=(this.camera.zoom||1.0)<0.45;
-const maxNewBuildsPerFrame=(this._chunkCache.size===0)?(isMob?4 :8) :(wideZoom?(isMob?3 :6) :(isMob?2 :4));
+const maxNewBuildsPerFrame=_lowM
+?(this._chunkCache.size===0?2 :1)
+:((this._chunkCache.size===0)?(isMob?4 :8) :(wideZoom?(isMob?3 :6) :(isMob?2 :4)));
 const centerCX=(camX + this.camera.width*0.5) / chunkPx;
 const centerCY=(camY + this.camera.height*0.5) / chunkPx;
 const th=this.activeTheme||STAGE_THEMES.stage_1;

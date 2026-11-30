@@ -66,27 +66,38 @@ hairColor:"#12151c",hairStyle:"long_flowing",skinTone:"#edd2b5",eyeColor:"#5aa9e
 crownColor:"#e2bf75",auraColor:"rgba(90,169,230,0.24)",particleColor:"#e2bf75",specialFeature:""
 };
 },
+clearBeastSpriteCache() {
+if (!this._beastSpriteCache) return;
+for (const c of this._beastSpriteCache.values()) {if (c) {c.width=0;c.height=0;}}
+this._beastSpriteCache.clear();
+},
 _drawBeastArt(ctx,b,t) {
-// Fast Offscreen Sprite Cache for regular & elite mobs (cuts 30-mob zoom-out cost by ~12x!)
+// Fast Offscreen Sprite Cache for regular & elite mobs (1x on low-end mobile = 75% less VRAM!)
 if (!b.isBoss&& !b.isVenerable) {
 if (!this._beastSpriteCache) this._beastSpriteCache=new Map();
+const st=global.vanCoSettings;
+const cScale=(st&&typeof st.getSpriteCacheScale==="function")?st.getSpriteCacheScale() :2;
+const lowEnd=(st&&typeof st.isLowEndMobile==="function")?st.isLowEndMobile() :false;
 const r0=Math.round(b.radius||16);
 const fDir=(this.player&&this.player.x<b.x)? -1 :1;
-const animF=Math.floor((t*2.4) + (b.x||0)*0.01) % 4;
-const key=`${b.typeId||"wolf"}_${b.color||""}_${b.isElite?1 :0}_${b.enraged?1 :0}_${r0}_${fDir}_${animF}`;
+const animF=Math.floor((t*(lowEnd?1.8 :2.4)) + (b.x||0)*0.01) % (lowEnd?2 :4);
+const key=`${cScale}_${b.typeId||"wolf"}_${b.color||""}_${b.isElite?1 :0}_${b.enraged?1 :0}_${r0}_${fDir}_${animF}`;
 let spr=this._beastSpriteCache.get(key);
 const dim=Math.max(92,Math.ceil(r0*5.4));
 const half=dim*0.5;
 if (!spr) {
 spr=document.createElement("canvas");
-spr.width=dim*2;spr.height=dim*2;
+spr.width=dim*cScale;spr.height=dim*cScale;
 const sctx=spr.getContext("2d");
-sctx.scale(2,2);
+if (cScale!==1) sctx.scale(cScale,cScale);
 sctx.translate(half,half);
-const _fTimes=[0.20,0.98,1.76,2.54];
+const _fTimes=lowEnd?[0.20,1.76] :[0.20,0.98,1.76,2.54];
 this._drawBeastArtDirect(sctx,b,_fTimes[animF]||0.20,fDir);
-if (this._beastSpriteCache.size>=180) {
+const cap=(st&&typeof st.getSpriteCacheCap==="function")?st.getSpriteCacheCap(180) :180;
+while (this._beastSpriteCache.size>=cap) {
 const oldK=this._beastSpriteCache.keys().next().value;
+const oldC=this._beastSpriteCache.get(oldK);
+if (oldC) {oldC.width=0;oldC.height=0;}
 this._beastSpriteCache.delete(oldK);
 }
 this._beastSpriteCache.set(key,spr);

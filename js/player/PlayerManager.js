@@ -720,15 +720,35 @@ if (actualDamage<=0) break;
 }
 }
 this.hp=Math.max(0,Number((this.hp - actualDamage).toFixed(1)));
+const diedNow=(this.hp<=0);
+if (diedNow) {
+this.hp=0;
+this.isDeadVisual=true;
+const gRef=global.vanCoTienDoGame;
+if (gRef&& !gRef.isPermadead&& !gRef._deathModalActive&&typeof gRef.handlePlayerDeath==="function") {
+if (gRef.currentScreen==="battle") {
+const stName=gRef.activeStage?gRef.activeStage.name :"Bản Đồ Lịch Luyện";
+gRef.handlePlayerDeath(stName,{context:"battle"});
+} else if (gRef.fiveRegions&&gRef.fiveRegions.explorer&&gRef.fiveRegions.explorer.active) {
+const ex=gRef.fiveRegions.explorer;
+const regName=(ex.regionCfg&&ex.regionCfg.name)?`Ngũ Vực — ${ex.regionCfg.name}` :"Ngũ Vực";
+gRef.handlePlayerDeath(regName,{context:"five_regions",explorer:ex});
+} else if (gRef.blessedLand&&gRef.blessedLand.explorer&&gRef.blessedLand.explorer.active) {
+const _blNm=(gRef.aperture&&gRef.aperture.rank>=8)?"Động Thiên" :"Phúc Địa";gRef.handlePlayerDeath(_blNm,{context:"blessed_land",explorer:gRef.blessedLand.explorer});
+}
+}
+}
 return {
 damageTaken:Number(actualDamage.toFixed(1)),
-isDead:this.hp<=0,
+isDead:diedNow,
 source:sourceName
 };
 }
 heal(amount) {
+if (this.hp<=0||this.isDeadVisual) return 0;
 const before=this.hp;
 this.hp=Math.min(this.maxHp,Number((this.hp + amount).toFixed(1)));
+if (this.hp>before) this.postDeathWounded=false;
 return Number((this.hp - before).toFixed(1));
 }
 addItem(itemId,count=1) {
@@ -1052,7 +1072,14 @@ const _liq=(this.isSwimming&&_gMap&&typeof _gMap.getLiquidStyle==="function")?_g
 const _wCol=_liq?(_liq.kind==="blood"?"rgba(145, 16, 28, 0.56)" :(_liq.kind==="lava"?"rgba(195, 58, 16, 0.56)" :(_liq.kind==="poison"?"rgba(68, 28, 92, 0.54)" :(_liq.kind==="time_river"?"rgba(105, 128, 86, 0.52)" :"rgba(24, 128, 168, 0.48)")))) :"rgba(24, 128, 168, 0.48)";
 const _fCol=(_liq&&_liq.foam)||"rgba(220, 252, 255, 0.88)";
 const _wf=this._waterFlyInfo;
-if (this.isFlyingOverWater&&zH<=2) ctx.translate(0,-14);
+const _isFallen=(this.hp<=0||this.isDeadVisual);
+if (_isFallen) {
+ctx.translate(0,8);
+ctx.rotate(Math.PI*0.48);
+ctx.globalAlpha=0.72;
+} else if (this.isFlyingOverWater&&zH<=2) {
+ctx.translate(0,-14);
+}
 PlayerManager.drawSkinPixelSprite(ctx,skin,{
 bobY:0,
 legOffset:legOffset,
@@ -1089,6 +1116,15 @@ ctx.restore();
 }
 // Close Jump Elevation Transform
 ctx.restore();
+if (this.hp<=0||this.isDeadVisual) {
+ctx.save();
+ctx.fillStyle="rgba(165,18,28,0.42)";
+ctx.beginPath();ctx.ellipse(0,11,18,6.5,0,0,Math.PI*2);ctx.fill();
+const sRise=((rt*18) % 24);
+ctx.strokeStyle="rgba(190,245,255,0.65)";ctx.lineWidth=1.5;
+ctx.beginPath();ctx.arc(0,4 - sRise,6 + sRise*0.18,0,Math.PI*2);ctx.stroke();
+ctx.restore();
+}
 
 // Translucent Live Water Ring around ankles when wading in water!
 if (this.isInWater&& !this.isSwimming&&zH<=2) {
