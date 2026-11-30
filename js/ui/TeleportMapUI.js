@@ -320,7 +320,7 @@ const b=this._getCoordBounds();
 const limEl=this._el.querySelector("#tpm-coord-limit");
 if (limEl) {
 limEl.textContent=b.bounded
-?`Biên giới Phúc Địa: ±${b.maxM.toLocaleString("vi-VN")}m`
+?`Biên giới ${(global.vanCoTienDoGame&&global.vanCoTienDoGame.aperture&&global.vanCoTienDoGame.aperture.rank>=8)?"Động Thiên" :"Phúc Địa"}: ±${b.maxM.toLocaleString("vi-VN")}m`
 :"Ngũ Vực: Không giới hạn tọa độ (đơn vị: mét)";
 }
 const cBox=this._el.querySelector("#tpm-coord-box");
@@ -377,7 +377,7 @@ this._inpY.value=String(finalYm);
 
 if (wasClamped&&b.bounded) {
 this._setCoordMsg(
-`⚠️ Tọa độ vượt ngoài Khiếu Bích Phúc Địa (±${b.maxM.toLocaleString("vi-VN")}m) — đã tự giới hạn vào sát biên (${finalXm.toLocaleString("vi-VN")}m, ${finalYm.toLocaleString("vi-VN")}m).${andTeleport?" Bấm [🦋 Dịch Chuyển] nếu muốn tới điểm này." :""}`,
+`⚠️ Tọa độ vượt ngoài Khiếu Bích ${(global.vanCoTienDoGame&&global.vanCoTienDoGame.aperture&&global.vanCoTienDoGame.aperture.rank>=8)?"Động Thiên" :"Phúc Địa"} (±${b.maxM.toLocaleString("vi-VN")}m) — đã tự giới hạn vào sát biên (${finalXm.toLocaleString("vi-VN")}m, ${finalYm.toLocaleString("vi-VN")}m).${andTeleport?" Bấm [🦋 Dịch Chuyển] nếu muốn tới điểm này." :""}`,
 "#ff9f43"
 );
 return true;

@@ -290,7 +290,7 @@ if (global.vanCoMobileControls&&typeof global.vanCoMobileControls.requestSync===
 global.vanCoMobileControls.requestSync(false);
 }
 }
-function _showBattleDefeatModal(stageName,penalty) {
+function _showBattleDefeatModal(stageName,penalty,opts={}) {
 const d=this.dom;
 if (!d.battleDefeatModal|| !d.battleDefeatSummary) return;
 global.UIManager._clearEl(d.battleDefeatSummary);
@@ -298,18 +298,20 @@ const p1=document.createElement("p");
 const stEl=document.createElement("strong");
 stEl.className="highlight-gold";
 stEl.textContent=String(stageName||"Chiến Trường");
-p1.append(document.createTextNode("Ngươi đã cạn kiệt Sinh Mệnh (0 HP) khi chiến đấu tại "),stEl,document.createTextNode("!"));
+p1.append(document.createTextNode("Ngươi đã cạn kiệt Sinh Mệnh (0 HP) tại "),stEl,document.createTextNode("!"));
 d.battleDefeatSummary.appendChild(p1);
 const box=document.createElement("div");
 box.className="mt-10";
 const headP=document.createElement("p");
 const headStrong=document.createElement("strong");
-headStrong.textContent="⚖️ Hình Phạt Tổn Thất Tu Vi:";
+const scopeTag=(penalty&&penalty.penaltyScope)?` [${penalty.penaltyScope}]` :"";
+headStrong.textContent=`⚖️ Tổn Thất Tu Vi${scopeTag}:`;
+headStrong.style.color=(penalty&&penalty.droppedSubStage)?"#ff6b6b" :"#ffd700";
 headP.appendChild(headStrong);
 box.appendChild(headP);
 const lines=(penalty&&Array.isArray(penalty.details)&&penalty.details.length>0)
 ?penalty.details
-:["Đạo cơ chấn động, tổn thất một phần tiến độ tu luyện."];
+:["Đạo cơ chấn động, tổn thất một phần tiến độ tu luyện trong cùng tiểu cảnh."];
 for (const line of lines) {
 const lp=document.createElement("p");
 lp.style.color="#ff9c9c";
@@ -318,12 +320,20 @@ box.appendChild(lp);
 }
 const realmP=document.createElement("p");
 realmP.className="mt-5";
+const oldR=penalty&&penalty.oldRealmName?penalty.oldRealmName :"";
+const newR=penalty&&penalty.newRealmName?penalty.newRealmName :(this.aperture?this.aperture.getRealmDisplayName() :"---");
 const realmStrong=document.createElement("strong");
 realmStrong.className="highlight-gold";
-realmStrong.textContent=penalty&&penalty.newRealmName?penalty.newRealmName :(this.aperture?this.aperture.getRealmDisplayName() :"---");
+realmStrong.textContent=(oldR&&oldR!==newR)?`${oldR} → ${newR}` :newR;
 realmP.append(document.createTextNode("Cảnh giới hiện tại: "),realmStrong);
 box.appendChild(realmP);
 d.battleDefeatSummary.appendChild(box);
+const hpLine=document.createElement("p");
+hpLine.className="mt-5";
+hpLine.style.color="#ff6b6b";
+hpLine.innerHTML=`❤️ Sinh Mệnh khi ra ngoài: <strong>1 / ${this.player?this.player.maxHp :100} HP</strong>`;
+box.appendChild(hpLine);
+d.battleDefeatModal.style.zIndex="9999";
 d.battleDefeatModal.classList.remove("hidden");
 }
 function _showPermadeathModal(reason) {
@@ -366,7 +376,7 @@ this._updateMomentumHudBar();
 updateQuickbars() {if (this.ui) _updateQuickbars.call(this.ui);}
 showStageVictoryModal(stage,rewardData) {if (this.ui) _showStageVictoryModal.call(this.ui,stage,rewardData);}
 updateInteractionBanner(promptInfo) {if (this.ui) _updateInteractionBanner.call(this.ui,promptInfo);}
-showBattleDefeatModal(stageName,penalty) {if (this.ui) _showBattleDefeatModal.call(this.ui,stageName,penalty);}
+showBattleDefeatModal(stageName,penalty,opts={}) {if (this.ui) _showBattleDefeatModal.call(this.ui,stageName,penalty,opts);}
 showPermadeathModal(reason) {if (this.ui) _showPermadeathModal.call(this.ui,reason);}
 _updateCreativeObjectiveBanner() {
 const ui=this.ui;

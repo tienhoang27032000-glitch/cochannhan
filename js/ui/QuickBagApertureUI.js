@@ -258,7 +258,7 @@ const ap=g.aperture;
 const ctxTag=this._getActiveContextTag();
 const ctxLabels={
 five_regions:"🌍 Đang Du Ngoạn Ngũ Vực (Dùng Cổ Trực Tiếp!)",
-blessed_land:"🏡 Đang ở Bên Trong Phúc Địa (Dùng Cổ Trực Tiếp!)",
+blessed_land:(g&&g.aperture&&g.aperture.rank>=8)?"🌌 Đang ở Bên Trong Động Thiên (Dùng Cổ Trực Tiếp!)" :"🏡 Đang ở Bên Trong Phúc Địa (Dùng Cổ Trực Tiếp!)",
 battle:"⚔️ Đang trong Chiến Trường / Bí Cảnh",
 tk_story:"🦋 Đang trong Tam Vương Truyền Thừa",
 reverse_flow:"🌊 Đang trong Nghịch Lưu Hà",
@@ -650,7 +650,7 @@ if (ap.isImmortal&&ap.immortalAperture) {
 const ia=ap.immortalAperture;
 immHtml=`
 <div class="recipe-preview-box mt-10" style="border-color:#5cc995;">
-<strong style="color:#7ef7c4;">🌌 Tiên Khiếu: ${_esc(ia.gradeName||"Phúc Địa")} • ${(ia.spaceAcres||0).toLocaleString("vi-VN")} mẫu (${((ia.spaceAcres||0)*3600/1000000).toFixed(2)} km²)</strong>
+<strong style="color:#7ef7c4;">🌌 Tiên Khiếu: ${_esc(ia.gradeName||(ap.rank>=8?"Động Thiên" :"Phúc Địa"))} • ${(ia.spaceAcres||0).toLocaleString("vi-VN")} mẫu (${((ia.spaceAcres||0)*3600/1000000).toFixed(2)} km²)</strong>
 <div class="info-list mt-5">
 <div class="info-row"><span>Tiên Nguyên Lục / Thất / Bát / Cửu:</span> <strong style="color:#ffd700;">${Number(ap.immortalEssence[6]||0).toFixed(1)} | ${Number(ap.immortalEssence[7]||0).toFixed(1)} | ${Number(ap.immortalEssence[8]||0).toFixed(1)} | ${Number(ap.immortalEssence[9]||0).toFixed(1)}</strong></div>
 <div class="info-row"><span>Nhân Khí tích lũy:</span> <strong>☯ ${Math.floor(ap.humanQi||0)}</strong></div>

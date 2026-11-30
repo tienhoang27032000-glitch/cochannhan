@@ -111,6 +111,13 @@ return;
 const prod=sys.getProductionSummary();
 const bCount=sys.getBuildingCount();
 const rank=(ap&&ap.rank)?ap.rank :1;
+if (ap&&typeof ap.syncImmortalLandTitle==="function") ap.syncImmortalLandTitle();
+const isGrotto=Boolean(sys.isGrottoHeaven&&sys.isGrottoHeaven());
+const landTypeName=isGrotto?"Động Thiên" :"Phúc Địa";
+const landIcon=isGrotto?"🌌" :"🏡";
+const spiritName=isGrotto?"Thiên Linh" :"Địa Linh";
+const tabHead=document.getElementById("bl-tab-main-heading");
+if (tabHead) tabHead.textContent=`${landIcon} Xây Dựng & Phòng Thủ ${landTypeName}`;
 const landTitle=(ap&&ap.isImmortal)?`${ap.immortalAperture.gradeName} (${ap.immortalAperture.spaceAcres.toLocaleString("vi-VN")} mẫu)` :"Tiểu Linh Địa Trong Không Khiếu";
 const fCost=D.getFormationUpgradeCost(sys.formationLevel);
 
@@ -209,23 +216,23 @@ ${threatBannerHtml}
 <div class="card-box mb-10" style="border-color:#5cc995;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
 <div>
-<strong style="color:#ffd700;font-size:15px;">🏡 ${_esc(landTitle)} — ${bCount}/20 Ô Đã Xây • ${prod.totalSynergyCount} Chuỗi Sinh Thái</strong>
+<strong style="color:#ffd700;font-size:15px;">${landIcon} ${_esc(landTitle)} — ${bCount}/20 Ô Đã Xây • ${prod.totalSynergyCount} Chuỗi Sinh Thái</strong> <span class="badge" style="border-color:${isGrotto?"#7ef7f0" :"#5cc995"};color:${isGrotto?"#7ef7f0" :"#7ef7c4"};">${isGrotto?"🌌 Động Thiên (8–9C • Thiên Linh)" :"🏡 Phúc Địa (6–7C • Địa Linh)"}</span>
 <div class="sub-text" style="margin-top:3px;">Sản lượng tự động: <strong style="color:#7ef7c4;">💎 +${prod.stonesPerMin}/phút</strong>${prod.immPerMin>0?` • <strong style="color:#ffd700;">🌟 +${prod.immPerMin}/phút</strong>` :""} • Trận Pháp Hộ Địa: <strong style="color:#4ce6ff;">Lv.${sys.formationLevel}/5</strong> • Thắng Phòng Thủ: <strong>${sys.defensesWon}</strong></div>
 <div class="sub-text" style="margin-top:3px;color:#ffeaa7;">Kho đang tích tụ: <strong>${storedText}</strong></div>
 </div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-<button id="bl-btn-enter-world" class="btn-primary" style="padding:7px 13px;border-color:#7ef7f0;color:#7ef7f0;">🚪 Tiến Vào Phúc Địa (Khám Phá)</button>
+<button id="bl-btn-enter-world" class="btn-primary" style="padding:7px 13px;border-color:#7ef7f0;color:#7ef7f0;">🚪 Tiến Vào ${landTypeName} (Khám Phá)</button>
 <button id="bl-btn-collect" class="btn-primary" style="padding:7px 12px;">🌾 Thu Hoạch Tất Cả</button>
 <button id="bl-btn-up-form" class="btn-accent" style="padding:7px 12px;" ${sys.formationLevel>=5?"disabled" :""}>${sys.formationLevel>=5?"🛡️ Trận Pháp Lv.5 (Max)" :`🛡️ Nâng Trận Pháp Lv.${sys.formationLevel + 1} (💎${fCost.stones})`}</button>
 <button id="bl-btn-drill-thief" class="btn-secondary" style="padding:7px 10px;" title="Chủ động đón đánh Cổ Tiên trộm đồ để kiếm thưởng">🦹 Đánh Đạo Tặc</button>
-<button id="bl-btn-drill-calamity" class="btn-danger" style="padding:7px 10px;" title="Chủ động dẫn Thiên Kiếp / Địa Tai vào Phúc Địa để độ kiếp trực tiếp">🌩️ Đón Tai Kiếp</button>
+<button id="bl-btn-drill-calamity" class="btn-danger" style="padding:7px 10px;" title="Chủ động dẫn Thiên Kiếp / Địa Tai / Hạo Kiếp vào ${landTypeName} để độ kiếp trực tiếp">🌩️ Đón Tai Kiếp</button>
 </div>
 </div>
 </div>
 
 <div class="split-2">
 <div class="card-box">
-<h3>🗺️ Bản Đồ Phúc Địa Tương Tác (Nhấn vào ô để Xây / Nâng Cấp)</h3>
+<h3>🗺️ Bản Đồ ${landTypeName} Tương Tác (Nhấn vào ô để Xây / Nâng Cấp • ${spiritName} Quản Lý)</h3>
 <canvas id="blessedLandMapCanvas" width="520" height="330" style="width:100%;height:auto;border:1.5px solid #5cc995;border-radius:8px;cursor:pointer;"></canvas>
 <p class="sub-text mt-5">Đường sáng nối giữa các ô biểu thị <strong>Chuỗi Sinh Thái Cộng Hưởng</strong> đang hoạt động! Nhấn vào ô bất kỳ để chỉnh sửa.</p>
 </div>
@@ -237,7 +244,7 @@ ${inspectorHtml}
 <div class="card-box mt-10" style="border-color:#7ef7c4;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
 <h3 style="margin:0;color:#7ef7c4;">🐾 Sinh Thái Thuần Dưỡng (${sys.getTamedWildlifeCount()}/12 Linh Thú Định Cư)</h3>
-<span class="sub-text">Tiến vào Phúc Địa lại gần 40 loài sinh vật & dị thú và nhấn <strong>[E]</strong> để thuần dưỡng! Phân công vào ô công trình để tăng +25% đặc sản &amp; buff ô đó.</span>
+<span class="sub-text">Tiến vào ${landTypeName} lại gần 40 loài sinh vật & dị thú và nhấn <strong>[E]</strong> để thuần dưỡng! Phân công vào ô công trình để tăng +25% đặc sản &amp; buff ô đó.</span>
 </div>
 <div id="bl-tamed-wildlife-grid" class="maps-grid mt-10"></div>
 </div>
@@ -273,7 +280,7 @@ const res=sys.openExplorer();
 if (res&&res.success===false&&this.addLog) this.addLog(res.message,"warning");
 } catch (err) {
 console.error("[BlessedLandUI] openExplorer error:",err);
-if (this.addLog) this.addLog("Không thể mở Phúc Địa: " + (err&&err.message?err.message :err),"warning");
+if (this.addLog) this.addLog(`Không thể mở ${landTypeName}: ` + (err&&err.message?err.message :err),"warning");
 }
 });
 const bCol=host.querySelector("#bl-btn-collect");
@@ -332,7 +339,7 @@ const C=global.BlessedLandCreatures;
 const tamedArr=Array.isArray(sys.tamedWildlife)?sys.tamedWildlife :[];
 if (twGrid&&C) {
 if (tamedArr.length===0) {
-twGrid.innerHTML=`<p class="empty-hint" style="grid-column:1/-1;">Chưa thuần dưỡng sinh vật nào! Hãy bấm <strong>🚪 Tiến Vào Phúc Địa (Khám Phá)</strong>, lại gần Bạch Lộc, Tiên Hạc, Trúc Hùng, Kim Thiềm... và nhấn <strong>[E]</strong> để thuần dưỡng!</p>`;
+twGrid.innerHTML=`<p class="empty-hint" style="grid-column:1/-1;">Chưa thuần dưỡng sinh vật nào! Hãy bấm <strong>🚪 Tiến Vào ${landTypeName} (Khám Phá)</strong>, lại gần Bạch Lộc, Tiên Hạc, Trúc Hùng, Kim Thiềm... và nhấn <strong>[E]</strong> để thuần dưỡng!</p>`;
 } else {
 const builtOpts=[`<option value="">🌿 Thảo Nguyên Trung Tâm (Tự Do)</option>`];
 for (let pi=0;pi<sys.plots.length;pi++) {
@@ -396,7 +403,7 @@ this.renderBlessedLandTab();
 });
 twGrid.querySelectorAll(".bl-tw-release").forEach(btn=>{
 btn.addEventListener("click",()=>{
-if (confirm("Phóng sinh Linh Thú này về thiên nhiên Phúc Địa (nhận Nhân Khí & Lĩnh Ngộ Nô Đạo)?")) {
+if (confirm(`Phóng sinh Linh Thú này về thiên nhiên ${landTypeName} (nhận Nhân Khí & Lĩnh Ngộ Nô Đạo)?`)) {
 const res=sys.releaseTamedWildlife(btn.getAttribute("data-uid"));
 this.addLog(res.message,"loot");
 this.updateHubTopbar();

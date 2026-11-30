@@ -140,6 +140,7 @@ else if (this.modePreference==="off") this.isMobileActive=false;
 else this.isMobileActive=this._detectTouchDevice();
 
 document.body.classList.toggle("mobile-ui",this.isMobileActive);
+this._syncOrientationClasses();
 this._joystickMetrics=null;
 
 // Relocate #minimapCanvas cleanly between desktop slot & mobile floating slot!
@@ -163,7 +164,18 @@ this.game.fiveRegions.explorer._handleResize();
 }
 this._syncRotateAndFullscreenPrompt();
 }
+_syncOrientationClasses() {
+if (!document.body) return;
+if (!this.isMobileActive) {
+document.body.classList.remove("mobile-landscape","mobile-portrait");
+return;
+}
+const isLand=(window.innerWidth>=window.innerHeight&&window.innerWidth>=540);
+document.body.classList.toggle("mobile-landscape",isLand);
+document.body.classList.toggle("mobile-portrait",!isLand);
+}
 _syncRotateAndFullscreenPrompt() {
+this._syncOrientationClasses();
 const ov=document.getElementById("mobile-rotate-overlay");
 if (!ov) return;
 if (!this.isMobileActive) {
@@ -368,6 +380,7 @@ header.innerHTML=`
 <span id="m-hub-realm" class="m-pill-realm">1C Sơ</span>
 </div>
 <div class="m-hub-res">
+<span id="m-hub-hp" class="m-hub-hp-pill" title="Sinh Mệnh">❤️ 100/100</span>
 <span id="m-hub-stones" title="Nguyên Thạch">💎 0</span>
 <span id="m-hub-imm" title="Tiên Thạch">🌟 0</span>
 </div>
@@ -381,8 +394,18 @@ hubScreen.insertBefore(header,hubScreen.firstChild);
 }
 this.el.mHubName=header.querySelector("#m-hub-name");
 this.el.mHubRealm=header.querySelector("#m-hub-realm");
+this.el.mHubHp=header.querySelector("#m-hub-hp");
 this.el.mHubStones=header.querySelector("#m-hub-stones");
 this.el.mHubImm=header.querySelector("#m-hub-imm");
+this._on(this.el.mHubHp,"click",()=>{
+if (this.game&&this.game.player&&this.game.player.postDeathWounded) {
+this.game.player.postDeathWounded=false;
+if (this.game.ui) {
+this.game.ui.addLog("🏥 Ngươi bắt đầu tĩnh dưỡng tại Đại Bản Doanh — Sinh Mệnh đang hồi phục trở lại!","cultivation");
+this.game.ui.updateHubTopbar();
+}
+}
+});
 
 this._on(header.querySelector("#m-hub-id-btn"),"click",()=>{
 if (this.game&&this.game.ui) this.game.ui.switchHubTab("tab-aperture");
@@ -412,14 +435,23 @@ this._on(closeBtn,"click",()=>rightLog.classList.remove("drawer-open"));
 }
 }
 
-// 2. Mobile Bottom Navigation Dock + Sub-Tab Pill Bar
+// 2. Direct Sub-Tab Pill Bar (sits under Header in both Landscape & Portrait!)
+let subBar=document.getElementById("m-hub-subbar");
+if (!subBar) {
+subBar=document.createElement("div");
+subBar.id="m-hub-subbar";
+subBar.className="m-hub-subbar";
+if (header&&header.nextSibling) hubScreen.insertBefore(subBar,header.nextSibling);
+else hubScreen.appendChild(subBar);
+}
+
+// 3. Mobile 5-Category Navigation Rail (Left Rail in Landscape / Bottom Dock in Portrait!)
 let dockWrap=document.getElementById("m-hub-dock-wrap");
 if (!dockWrap) {
 dockWrap=document.createElement("div");
 dockWrap.id="m-hub-dock-wrap";
 dockWrap.className="m-hub-dock-wrap";
 dockWrap.innerHTML=`
-<div id="m-hub-subbar" class="m-hub-subbar"></div>
 <nav id="m-hub-bottom-nav" class="m-hub-bottom-nav">
 ${HUB_CATEGORIES.map(c=>`
 <button class="m-dock-btn" data-mcat="${c.id}">
@@ -429,7 +461,7 @@ ${HUB_CATEGORIES.map(c=>`
 </nav>`;
 hubScreen.appendChild(dockWrap);
 }
-this.el.mHubSubbar=dockWrap.querySelector("#m-hub-subbar");
+this.el.mHubSubbar=subBar;
 this.el.mHubDockBtns=Array.from(dockWrap.querySelectorAll(".m-dock-btn"));
 
 this.el.mHubDockBtns.forEach(btn=>{
@@ -458,6 +490,12 @@ if (this.el.mHubRealm) {
 const subNames=["Sơ","Trung","Cao","Đỉnh"];
 const shortR=ap.isImmortal?`${ap.rank}C Tiên` :`${ap.rank}C ${subNames[ap.subStage]||""}`;
 this.el.mHubRealm.textContent=shortR.trim();
+}
+if (this.el.mHubHp) {
+const hpCur=Math.ceil(pl.hp||0);
+const hpMax=Math.max(1,Math.ceil(pl.maxHp||100));
+this.el.mHubHp.textContent=pl.postDeathWounded?`🩸 ${hpCur}/${hpMax}` :`❤️ ${fmtCompact(hpCur)}/${fmtCompact(hpMax)}`;
+this.el.mHubHp.classList.toggle("is-wounded",Boolean(pl.postDeathWounded));
 }
 if (this.el.mHubStones) this.el.mHubStones.textContent=`💎 ${fmtCompact(pl.primevalStones)}`;
 if (this.el.mHubImm) {
@@ -495,7 +533,8 @@ const isAct=(t.id===curTab);
 const isTk=(t.id==="__three_kings__");
 const tkLock=isTk&&ap&&(ap.rank||1)<4;
 const alertTag=(t.id==="tab-blessed-land"&&hasThreat)?" 🚨" :"";
-return `<button class="m-sub-pill ${isAct?"active" :""} ${tkLock?"locked" :""}" data-mtab="${t.id}">${t.label}${tkLock?" 🔒" :""}${alertTag}</button>`;
+const dynLabel=(t.id==="tab-blessed-land"&&ap&&ap.isImmortal&&(ap.rank||1)>=8)?"🌌 Động Thiên" :t.label;
+return `<button class="m-sub-pill ${isAct?"active" :""} ${tkLock?"locked" :""}" data-mtab="${t.id}">${dynLabel}${tkLock?" 🔒" :""}${alertTag}</button>`;
 }).join("");
 
 this.el.mHubSubbar.querySelectorAll(".m-sub-pill").forEach(pill=>{

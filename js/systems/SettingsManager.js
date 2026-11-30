@@ -91,10 +91,13 @@ items:[
 
 const DEFAULT_SETTINGS={
 // Graphics & Display
-graphicsQuality:"medium", // "lowest" | "low" | "medium" | "high"
+graphicsQuality:"medium", // "lowest" | "low" | "medium" | "high" | "ultra_lite"
 sharpnessLevel:"medium", // "lowest" | "low" | "medium" | "high"
 detailLevel:"medium", // "lowest" | "low" | "medium" | "high"
 effectsLevel:"medium", // "lowest" | "low" | "medium" | "high"
+lowEndMobileMode:"auto", // "auto" | "on" | "off"
+fpsCap:0, // 0=Auto (30fps máy yếu / 60+ PC), 30, 45, 60, -1=Không giới hạn
+autoDynamicScale:true,
 weatherEffects:true,
 vignetteEnabled:true,
 floatingTextEnabled:true,
@@ -169,7 +172,23 @@ this._audioCtx=null;
 this._boundGlobalKeys=false;
 this._listeningAction=null;
 this._rebindNotice="";
+this._dynResMult=1.0;
+this._perfSamples=[];
+this._perfLastAdjust=0;
+this._hwProfile=this._detectHardwareProfile();
 this.load();
+}
+_detectHardwareProfile() {
+const ua=(typeof navigator!=="undefined"&&navigator.userAgent)?navigator.userAgent :"";
+const isMobUa=/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua);
+const isCoarse=typeof window!=="undefined"&&window.matchMedia&&window.matchMedia("(pointer: coarse)").matches;
+const minDim=typeof window!=="undefined"?Math.min(window.innerWidth||9999,window.innerHeight||9999) :9999;
+const isMobile=Boolean(isMobUa||(isCoarse&&minDim<=920));
+const mem=(typeof navigator!=="undefined"&&Number(navigator.deviceMemory))||0;
+const cores=(typeof navigator!=="undefined"&&Number(navigator.hardwareConcurrency))||0;
+const saveData=Boolean(typeof navigator!=="undefined"&&navigator.connection&&navigator.connection.saveData);
+const isWeakMobile=Boolean(isMobile&&((mem>0&&mem<=4)||(cores>0&&cores<=4)||saveData||minDim<=430));
+return {isMobile,isWeakMobile,mem,cores,saveData};
 }
 
 load() {
@@ -194,6 +213,17 @@ this.settings.bgmTrack="auto";
 const legacyMob=localStorage.getItem("vanco_mobile_ui_mode");
 if (legacyMob&&["auto","on","off"].includes(legacyMob)&& !raw) {
 this.settings.mobileMode=legacyMob;
+}
+if (!raw&&this._hwProfile&&this._hwProfile.isWeakMobile) {
+this.settings.graphicsQuality="low";
+this.settings.sharpnessLevel="low";
+this.settings.detailLevel="low";
+this.settings.effectsLevel="low";
+this.settings.weatherEffects=false;
+this.settings.vignetteEnabled=false;
+this.settings.fpsCap=0;
+this.settings.lowEndMobileMode="auto";
+this.settings.autoDynamicScale=true;
 }
 } catch (e) {
 this.settings={...DEFAULT_SETTINGS,keybinds:{...DEFAULT_KEYBINDS}};
@@ -382,20 +412,125 @@ getSmoothingQuality() {
 const r=this.getSharpnessRank();
 return r>=3?"medium" :"low";
 }
+isLowEndMobile() {
+const pref=(this.settings&&this.settings.lowEndMobileMode)||"auto";
+if (pref==="on") return true;
+if (pref==="off") return false;
+const isMobUi=Boolean(document.body&&document.body.classList.contains("mobile-ui"));
+if (this._hwProfile&&this._hwProfile.isWeakMobile) return true;
+if (isMobUi&&(this.getSharpnessRank()<=1||this.getDetailRank()<=1||this.getEffectsRank()<=1)) return true;
+return false;
+}
+getTargetFps() {
+const cap=Number(this.settings&&this.settings.fpsCap);
+if (cap===-1) return 0; // Explicitly uncapped
+if (cap===30||cap===45||cap===60) return cap;
+// Auto mode: 30 FPS on low-end mobile (prevents 90Hz/120Hz thermal throttle), 60 FPS on normal mobile, uncapped on PC
+if (this.isLowEndMobile()) return 30;
+if ((this._hwProfile&&this._hwProfile.isMobile)||(document.body&&document.body.classList.contains("mobile-ui"))) return 60;
+return 0;
+}
+getFrameIntervalMs() {
+const fps=this.getTargetFps();
+return fps>0?(1000 / fps) :0;
+}
+getSpriteCacheScale() {
+if (this.isLowEndMobile()||this.getSharpnessRank()<=1) return 1;
+return 2;
+}
+getSpriteCacheCap(baseCap=160) {
+if (this.isLowEndMobile()) return Math.max(24,Math.round(baseCap*0.30));
+if (document.body&&document.body.classList.contains("mobile-ui")) return Math.max(40,Math.round(baseCap*0.55));
+return baseCap;
+}
+getChunkCacheCap(baseCap=110,visibleCount=12) {
+if (this.isLowEndMobile()) return Math.min(44,Math.max(visibleCount + 10,28));
+if (document.body&&document.body.classList.contains("mobile-ui")) return Math.min(72,Math.max(visibleCount + 18,48));
+return Math.max(visibleCount + 24,baseCap);
+}
+getMaxChunkBuildsPerFrame(defaultVal=3) {
+if (this.isLowEndMobile()) return 1;
+if (document.body&&document.body.classList.contains("mobile-ui")) return Math.min(2,defaultVal);
+return defaultVal;
+}
 getRenderDpr() {
 const r=this.getSharpnessRank();
 const nativeDpr=Math.max(1,Number(window.devicePixelRatio)||1);
-if (r===0) return 0.55;
-if (r===1) return 0.75;
-if (r===2) return 1.0;
-return Number(Math.min(1.35,Math.max(1.0,nativeDpr)).toFixed(2));
+const lowMob=this.isLowEndMobile();
+let base=1.0;
+if (r===0) base=lowMob?0.48 :0.55;
+else if (r===1) base=lowMob?0.65 :0.75;
+else if (r===2) base=lowMob?0.82 :1.0;
+else base=lowMob?0.95 :Math.min(1.35,Math.max(1.0,nativeDpr));
+const dyn=this.settings&&this.settings.autoDynamicScale?(this._dynResMult||1.0) :1.0;
+return Number(Math.max(0.42,Math.min(1.35,base*dyn)).toFixed(2));
 }
 getChunkScale() {
 const r=this.getSharpnessRank();
+if (this.isLowEndMobile()) {
+if (r===0) return 0.50;
+if (r===1) return 0.68;
+return 0.82;
+}
 if (r===0) return 0.65;
 if (r===1) return 0.85;
 if (r===2) return 1.0;
 return 1.25;
+}
+reportFrameTiming(dtMs) {
+if (!this.settings|| !this.settings.autoDynamicScale) return;
+if (!this.isLowEndMobile()&& !(document.body&&document.body.classList.contains("mobile-ui"))) return;
+if (!Number.isFinite(dtMs)||dtMs<=0||dtMs>400) return;
+this._perfSamples.push(dtMs);
+if (this._perfSamples.length<45) return;
+const now=performance.now();
+if (now - (this._perfLastAdjust||0)<3200) {
+this._perfSamples.length=0;
+return;
+}
+let sum=0;
+for (let i=0;i<this._perfSamples.length;i++) sum +=this._perfSamples[i];
+const avgMs=sum / this._perfSamples.length;
+this._perfSamples.length=0;
+const avgFps=1000 / Math.max(1,avgMs);
+const target=this.getTargetFps()||45;
+let nextMult=this._dynResMult||1.0;
+if (avgFps<Math.min(23,target*0.72)&&nextMult>0.65) {
+nextMult=Number(Math.max(0.65,nextMult - 0.12).toFixed(2));
+} else if (avgFps>=Math.min(target - 2,28)&&nextMult<1.0) {
+nextMult=Number(Math.min(1.0,nextMult + 0.06).toFixed(2));
+}
+if (nextMult!==this._dynResMult) {
+this._dynResMult=nextMult;
+this._perfLastAdjust=now;
+const gNow=global.vanCoTienDoGame;
+if (gNow) {
+if (gNow.currentScreen==="battle"&&typeof gNow._handleResize==="function") gNow._handleResize();
+if (gNow.fiveRegions&&gNow.fiveRegions.explorer&&gNow.fiveRegions.explorer.active) gNow.fiveRegions.explorer._handleResize();
+if (gNow.blessedLand&&gNow.blessedLand.explorer&&gNow.blessedLand.explorer.active) gNow.blessedLand.explorer._handleResize();
+if (gNow.reverseFlow&&gNow.reverseFlow.arena&&gNow.reverseFlow.arena.active) gNow.reverseFlow.arena._fitCanvas();
+}
+}
+}
+flushAllGpuCaches(silent=true) {
+const gNow=global.vanCoTienDoGame;
+if (gNow) {
+if (gNow.map&&typeof gNow.map.clearChunkCache==="function") gNow.map.clearChunkCache();
+if (gNow.enemies&&typeof gNow.enemies.clearBeastSpriteCache==="function") gNow.enemies.clearBeastSpriteCache();
+if (gNow.blessedLand&&gNow.blessedLand.explorer&&typeof gNow.blessedLand.explorer._clearAllChunkCaches==="function"&& !gNow.blessedLand.explorer.active) {
+gNow.blessedLand.explorer._clearAllChunkCaches();
+}
+if (gNow.fiveRegions&&gNow.fiveRegions.explorer&&typeof gNow.fiveRegions.explorer._clearAllChunkCaches==="function"&& !gNow.fiveRegions.explorer.active) {
+gNow.fiveRegions.explorer._clearAllChunkCaches();
+}
+}
+if (global.CharacterArtRenderer&&typeof global.CharacterArtRenderer.clearCache==="function") global.CharacterArtRenderer.clearCache();
+if (global.BlessedLandCreatures&&typeof global.BlessedLandCreatures.clearCache==="function") global.BlessedLandCreatures.clearCache();
+if (global.MapArtRenderer&&typeof global.MapArtRenderer.clearPropCache==="function") global.MapArtRenderer.clearPropCache();
+if (global.VanCoGuHouseRenderer&&typeof global.VanCoGuHouseRenderer.clearCache==="function") global.VanCoGuHouseRenderer.clearCache();
+if (!silent&&gNow&&gNow.ui&&typeof gNow.ui.addLog==="function") {
+gNow.ui.addLog("🧹 Đã giải phóng toàn bộ bộ nhớ đệm ảnh & bản đồ (RAM/VRAM) cho thiết bị di động!","system");
+}
 }
 applyAll() {
 const s=this.settings;
@@ -405,6 +540,7 @@ if (document.body) {
 document.body.style.fontSize=`${(14*scalePct/100).toFixed(1)}px`;
 document.body.classList.toggle("hide-minimap-pref",!s.showMinimap);
 document.body.classList.toggle("low-fx-mode",this.getEffectsRank()<=1);
+document.body.classList.toggle("low-end-mobile",this.isLowEndMobile());
 }
 
 // Sync BGM Engine
@@ -467,13 +603,14 @@ const mobSel=document.getElementById("mobile-ui-mode-select");
 if (mobSel) mobSel.value=s.mobileMode;
 }
 
-const _curQ=`${s.sharpnessLevel||"medium"}|${s.detailLevel||"high"}|${s.effectsLevel||"high"}`;
+const _curQ=`${s.sharpnessLevel||"medium"}|${s.detailLevel||"high"}|${s.effectsLevel||"high"}|${s.lowEndMobileMode||"auto"}|${s.fpsCap||0}`;
 if (this._lastAppliedQuality!==_curQ) {
 this._lastAppliedQuality=_curQ;
 const gNow=global.vanCoTienDoGame;
 if (gNow) {
 if (typeof gNow._handleResize==="function") gNow._handleResize();
-if (gNow.map&&gNow.map._chunkCache) gNow.map._chunkCache.clear();
+if (gNow.map&&typeof gNow.map.clearChunkCache==="function") gNow.map.clearChunkCache();else if (gNow.map&&gNow.map._chunkCache) gNow.map._chunkCache.clear();
+this.flushAllGpuCaches(true);
 if (gNow.blessedLand&&gNow.blessedLand.explorer) {
 const ex=gNow.blessedLand.explorer;
 if (ex._chunks) ex._chunks.clear();
@@ -643,11 +780,54 @@ body.innerHTML=`
 <small>Chọn "Thấp Nhất" để cắt sạch cây cỏ, hoa lá, đất đá &amp; đưa chiêu thức về dạng thô sơ siêu nhẹ (FPS cao nhất).</small>
 </div>
 <select id="set-graphics-quality" class="ext-set-select">
+<option value="ultra_lite" ${s.graphicsQuality==="ultra_lite"?"selected" :""}>📱 Siêu Mượt Máy Yếu (30 FPS • Giảm 75% RAM/VRAM • Tắt bóng)</option>
 <option value="lowest" ${s.graphicsQuality==="lowest"?"selected" :""}>Thấp Nhất (Cắt cây cỏ, đất đá &amp; chiêu thức tối giản)</option>
 <option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (Giảm cảnh quan &amp; hiệu ứng nhẹ)</option>
 <option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (Chuẩn PC — Ổn định 60–144 FPS)</option>
 <option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Đầy đủ cây cỏ, nước chảy &amp; Bloom điện ảnh)</option>
 </select>
+</div>
+
+<div class="ext-set-row" style="border-color:rgba(126,247,196,0.45);background:rgba(14,32,28,0.55);">
+<div class="ext-set-info">
+<strong style="color:#7ef7c4;">📱 Chế Độ Tối Ưu Máy Điện Thoại Yếu (Giảm 75% RAM/GPU)</strong>
+<small>Dùng sprite 1x thay vì 2x, tắt bóng đổ CSS/filter, tự xả bộ nhớ khi đổi bản đồ &amp; giảm số khối tải mỗi khung hình (${this.isLowEndMobile()?"ĐANG BẬT" :"ĐANG TẮT"}).</small>
+</div>
+<select id="set-low-end-mobile" class="ext-set-select">
+<option value="auto" ${s.lowEndMobileMode==="auto"?"selected" :""}>Tự Động (Nhận diện máy RAM ≤4GB / ≤4 nhân)</option>
+<option value="on" ${s.lowEndMobileMode==="on"?"selected" :""}>Luôn Bật (Khuyên dùng cho điện thoại yếu)</option>
+<option value="off" ${s.lowEndMobileMode==="off"?"selected" :""}>Tắt (Dành cho máy mạnh / PC)</option>
+</select>
+</div>
+
+<div class="ext-set-row">
+<div class="ext-set-info">
+<strong>⏱️ Giới Hạn Khung Hình (FPS Cap — Chống Nóng &amp; Hao Pin)</strong>
+<small>Khóa 30 FPS giúp điện thoại yếu chạy ổn định, không giật tụt xung do quá nhiệt màn hình 90Hz/120Hz.</small>
+</div>
+<select id="set-fps-cap" class="ext-set-select">
+<option value="0" ${Number(s.fpsCap)===0?"selected" :""}>Tự Động (30 FPS máy yếu • 60 FPS di động • Không khóa PC)</option>
+<option value="30" ${Number(s.fpsCap)===30?"selected" :""}>30 FPS (Mát máy &amp; Siêu ổn định cho máy yếu)</option>
+<option value="45" ${Number(s.fpsCap)===45?"selected" :""}>45 FPS (Cân bằng mượt &amp; mát máy)</option>
+<option value="60" ${Number(s.fpsCap)===60?"selected" :""}>60 FPS (Mượt chuẩn)</option>
+<option value="-1" ${Number(s.fpsCap)===-1?"selected" :""}>Không Giới Hạn (Tối đa tần số quét)</option>
+</select>
+</div>
+
+<div class="ext-set-row">
+<div class="ext-set-info">
+<strong>🎚️ Tự Động Hạ Độ Phân Giải Khi Tụt FPS</strong>
+<small>Nếu FPS tụt dưới 23 FPS trên di động, game tự hạ nhẹ độ phân giải Canvas để giữ mượt ngay lập tức.</small>
+</div>
+<label class="ext-switch"><input type="checkbox" id="set-auto-dyn-scale" ${s.autoDynamicScale?"checked" :""}><span></span></label>
+</div>
+
+<div class="ext-set-row">
+<div class="ext-set-info">
+<strong>🧹 Giải Phóng Bộ Nhớ Đệm (RAM / VRAM)</strong>
+<small>Xóa sạch bản đồ &amp; sprite cũ trong bộ nhớ ngay lập tức nếu chơi lâu cảm thấy máy hơi ấm hoặc chậm.</small>
+</div>
+<button id="btn-flush-gpu-cache" class="btn-mini btn-accent" style="padding:6px 12px;">🧹 Dọn RAM Ngay</button>
 </div>
 
 <div class="ext-set-row">
@@ -746,6 +926,17 @@ body.innerHTML=`
 body.querySelector("#set-graphics-quality").addEventListener("change",(e)=>{
 const v=e.target.value;
 this.settings.graphicsQuality=v;
+if (v==="ultra_lite") {
+this.settings.sharpnessLevel="lowest";
+this.settings.detailLevel="lowest";
+this.settings.effectsLevel="lowest";
+this.settings.lowEndMobileMode="on";
+this.settings.fpsCap=30;
+this.settings.autoDynamicScale=true;
+this.settings.weatherEffects=false;
+this.settings.vignetteEnabled=false;
+this.settings.screenShakeEnabled=false;
+} else {
 this.settings.sharpnessLevel=v;
 this.settings.detailLevel=v;
 this.settings.effectsLevel=v;
@@ -755,8 +946,19 @@ this.settings.vignetteEnabled=false;
 } else {
 this.settings.weatherEffects=true;
 this.settings.vignetteEnabled=true;
+if (v==="high") this.settings.lowEndMobileMode="off";
 }
-this._save();this.applyAll();this._renderTabBody();
+}
+this._dynResMult=1.0;
+this.save();this.applyAll();this._renderActiveTabBody();
+});
+body.querySelector("#set-low-end-mobile").addEventListener("change",(e)=>{this._dynResMult=1.0;this.set("lowEndMobileMode",e.target.value);this._renderActiveTabBody();});
+body.querySelector("#set-fps-cap").addEventListener("change",(e)=>this.set("fpsCap",parseInt(e.target.value,10)||0));
+body.querySelector("#set-auto-dyn-scale").addEventListener("change",(e)=>{this._dynResMult=1.0;this.set("autoDynamicScale",e.target.checked);});
+body.querySelector("#btn-flush-gpu-cache").addEventListener("click",()=>{
+this.flushAllGpuCaches(false);
+const btn=body.querySelector("#btn-flush-gpu-cache");
+if (btn) {btn.textContent="✅ Đã Dọn Sạch RAM!";setTimeout(()=>{btn.textContent="🧹 Dọn RAM Ngay";},1600);}
 });
 body.querySelector("#set-sharpness-level").addEventListener("change",(e)=>this.set("sharpnessLevel",e.target.value));
 body.querySelector("#set-detail-level").addEventListener("change",(e)=>this.set("detailLevel",e.target.value));

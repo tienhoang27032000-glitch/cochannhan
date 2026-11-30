@@ -226,10 +226,10 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-blessed-land">
-<span class="nav-icon">🏡</span>
+<span id="bl-sidebar-icon" class="nav-icon">🏡</span>
 <div style="flex:1;">
-<strong>Phúc Địa & Sinh Thái <span id="bl-sidebar-alert-dot" class="bl-alert-dot hidden">🚨</span></strong>
-<small>Tiên Khiếu • Chỉ Cổ Tiên</small>
+<strong><span id="bl-sidebar-title-text">Phúc Địa &amp; Sinh Thái</span> <span id="bl-sidebar-alert-dot" class="bl-alert-dot hidden">🚨</span></strong>
+<small id="bl-sidebar-sub">Tiên Khiếu • Chỉ Cổ Tiên</small>
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-gu-storage">
@@ -448,7 +448,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 <h3 class="mt-15">🏅 Danh Hiệu Giang Hồ &amp; Tiên Đạo (Cộng Chỉ Số Vĩnh Viễn)</h3>
 <div id="hub-titles-grid" class="maps-grid mt-5"></div>
-<h3 class="mt-15">Phúc Địa / Động Thiên (Dành cho Cổ Tiên Lục Chuyển+)</h3>
+<h3 id="ap-immortal-land-heading" class="mt-15">Phúc Địa / Động Thiên (6–7 Chuyển: Phúc Địa • 8–9 Chuyển: Động Thiên)</h3>
 <canvas id="immortalApertureCanvas" width="340" height="175"></canvas>
 <div id="immortal-aperture-controls" class="action-row mt-10">
 <button id="btn-collect-aperture-yield" class="btn-secondary">Thu Hoạch Sản Vật Tiên Khiếu</button>
@@ -475,7 +475,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </section>
 <section id="tab-blessed-land" class="hub-tab-panel hidden">
 <div class="panel-header">
-<h2>🏡 Xây Dựng & Phòng Thủ Phúc Địa / Động Thiên</h2>
+<h2 id="bl-tab-main-heading">🏡 Xây Dựng &amp; Phòng Thủ Phúc Địa / Động Thiên</h2>
 <p class="sub-text">Bố trí Tài Nguyên Điểm tạo Chuỗi Sinh Thái tự động sản sinh tài nguyên, thả Dị Thú nuôi dưỡng & trực tiếp phòng thủ chống Đạo Tặc / Thiên Kiếp!</p>
 </div>
 <div id="blessed-land-tab-root"></div>
@@ -975,21 +975,22 @@ Nhấn <span class="key-badge">E</span> để giao lưu NPC / thu thập Cổ T�
 </div>
 </div>
 </div>
-<div id="battle-defeat-modal" class="modal-backdrop hidden" style="z-index: 90;">
-<div class="modal-window defeat-modal-window" style="max-width: 500px;">
+<div id="battle-defeat-modal" class="modal-backdrop hidden" style="z-index: 9999 !important; pointer-events: auto !important;">
+<div class="modal-window defeat-modal-window" style="max-width: 520px;">
 <div class="modal-header defeat-modal-header">
-<h2>💀 Đạo Hữu Đã Tử Vong Trên Chiến Trường!</h2>
+<h2>💀 Sinh Mệnh Cạn Kiệt (0 HP) — Đạo Hữu Đã Tử Vong!</h2>
 </div>
 <div class="modal-body">
 <div id="battle-defeat-summary" class="recipe-preview-box"></div>
-<p class="sub-text mt-10">May mắn một tia tàn hồn thoát khỏi vòng vây, nhưng đạo cơ chịu trọng thương khiến tu vi sụt giảm. Hãy hồi phục và củng cố thực lực trước khi tái chiến.</p>
-<div class="action-row mt-15" style="justify-content: flex-end;">
-<button id="btn-defeat-respawn-hub" class="btn-danger">🏯 Hồi Sinh Về Đại Bản Doanh</button>
+<p class="sub-text mt-10" style="color:#ff9f43;">⚠️ Khi đưa ra ngoài Đại Bản Doanh: <strong>Tu vi đã bị trừ</strong> theo bảng trên và <strong>Sinh Mệnh sẽ về đúng 1 HP</strong> (hãy tĩnh dưỡng hoặc dùng đan dược/Cổ trị liệu để hồi máu).</p>
+<p class="sub-text mt-5" style="color:#7ef7c4;">🛡️ Đại Cảnh Giới, Cổ Trùng, Tiên Cổ Ốc, Thú Triều &amp; Hành Trang được bảo toàn 100%.</p>
+<div class="action-row mt-15" style="justify-content: flex-end;gap:8px;flex-wrap:wrap;">
+<button id="btn-defeat-respawn-hub" class="btn-danger" style="width:100%;">🏯 Đưa Ra Ngoài Đại Bản Doanh (1 HP)</button>
 </div>
 </div>
 </div>
 </div>
-<div id="permadeath-modal" class="modal-backdrop hidden" style="z-index: 120;">
+<div id="permadeath-modal" class="modal-backdrop hidden" style="z-index: 980;">
 <div class="modal-window permadeath-modal-window" style="max-width: 540px;">
 <div class="modal-header permadeath-modal-header">
 <h2>💥 KHÔNG KHIẾU BẠO TẠC — THÂN TỬ ĐẠO TIÊU!</h2>

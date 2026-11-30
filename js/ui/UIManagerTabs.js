@@ -443,8 +443,9 @@ for (const gu of refinedGu) {
 const opt=document.createElement("option");
 opt.value=gu.id;
 const fullName=G.formatGuNameWithRank?G.formatGuNameWithRank(gu) :`${gu.name} ${gu.rank} Chuyển`;
-const _inHouse=(typeof this.guSystem.isGuLockedInHouse==="function"&&this.guSystem.isGuLockedInHouse(gu.instanceId));
-opt.textContent=`${gu.icon} ${fullName} (Uy lực ${gu.power} - ${gu.path})${_inHouse?" [🔒 Trong Tiên Cổ Ốc]" :""}`;
+const _noFreeForKm=(typeof this.guSystem.hasFreeGuForKillerMove==="function"&& !this.guSystem.hasFreeGuForKillerMove(gu.id));
+if (_noFreeForKm) opt.disabled=true;
+opt.textContent=`${gu.icon} ${fullName} (Uy lực ${gu.power} - ${gu.path})${_noFreeForKm?" [🔒 Trong Tiên Cổ Ốc — Không thể dùng]" :""}`;
 selectEl.appendChild(opt);
 }
 };
@@ -497,7 +498,11 @@ ${cInfo.counters.length>0?`<div style="font-size:11px;color:#00e5ff;margin-top:2
                                 🧩 Cổ thành phần: ${escapeHtml(compNames)}
 </div>
 <p class="sub-text">${escapeHtml(move.description)}</p>
-<div class="sub-text" style="color:#ff9f43;font-size:11px;margin-top:3px;">🔒 Cổ thành phần đang nằm trong Sát Chiêu này (không thể lắp vào Ô 1–8 cho tới khi Giải Tán).</div>
+${(()=>{
+const _vChk=this.guSystem.validateKillerMoveComponents(move);
+if (!_vChk.valid) return `<div class="sub-text" style="color:#ff6b6b;font-size:11.5px;margin-top:3px;">⚠️ ${escapeHtml(_vChk.reason)}</div>`;
+return `<div class="sub-text" style="color:#ff9f43;font-size:11px;margin-top:3px;">🔒 Cổ thành phần đang nằm trong Sát Chiêu này (không thể lắp Ô 1–8 và không thể dùng lắp Tiên Cổ Ốc cho tới khi Giải Tán).</div>`;
+})()}
 <div class="action-row mt-5">
                                 ${keys.map((k,kIdx)=>{
 const isBound=this.guSystem.equippedKillerSlots[kIdx]===move.id;

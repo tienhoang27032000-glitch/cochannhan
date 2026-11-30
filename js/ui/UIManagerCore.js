@@ -689,7 +689,10 @@ d.hubEssenceCapMarker.classList.add("hidden");
 d.hubEssenceFill.className=`progress-fill ${ap.getEssenceCssClass()}`;
 d.hubEssenceFill.style.width="100%";
 }
-d.hubHpText.textContent=`${Math.ceil(pl.hp)}/${pl.maxHp}`;
+d.hubHpText.textContent=pl.postDeathWounded?`${Math.ceil(pl.hp)}/${pl.maxHp} 🩸 (Bấm Tĩnh Dưỡng)` :`${Math.ceil(pl.hp)}/${pl.maxHp}`;
+d.hubHpText.style.color=pl.postDeathWounded?"#ff4d4d" :"";
+d.hubHpText.style.cursor=pl.postDeathWounded?"pointer" :"";
+d.hubHpText.title=pl.postDeathWounded?"Vừa tử vong còn 1 HP — Bấm vào đây để Tĩnh Dưỡng hồi phục (hoặc dùng vật phẩm/Cổ trị liệu)" :"";
 d.hubMentalText.textContent=`${Math.floor(pl.mental)}/${pl.maxMental}`;
 d.hubStonesCount.textContent=pl.primevalStones;
 d.hubMeritCount.textContent=pl.meritPoints||0;
@@ -708,6 +711,23 @@ if (cBadge&&qmRef&&typeof qmRef.getReadyAchievementCount==="function") {
 const rc=qmRef.getReadyAchievementCount();
 cBadge.textContent=`+${rc}`;
 cBadge.classList.toggle("hidden",rc<=0);
+}
+const isGrottoNow=Boolean(ap&&ap.isImmortal&&(ap.rank||1)>=8);
+const blSbIcon=document.getElementById("bl-sidebar-icon");
+const blSbTxt=document.getElementById("bl-sidebar-title-text");
+const blSbSub=document.getElementById("bl-sidebar-sub");
+if (blSbIcon) blSbIcon.textContent=isGrottoNow?"🌌" :"🏡";
+if (blSbTxt) blSbTxt.textContent=isGrottoNow?"Động Thiên & Sinh Thái" :"Phúc Địa & Sinh Thái";
+if (blSbSub) blSbSub.textContent=ap&&ap.isImmortal?(isGrottoNow?"Tiên Khiếu Bát–Cửu Chuyển (Động Thiên)" :"Tiên Khiếu Lục–Thất Chuyển (Phúc Địa)") :"Tiên Khiếu • Chỉ Cổ Tiên";
+const apLandHead=document.getElementById("ap-immortal-land-heading");
+if (apLandHead) {
+apLandHead.textContent=ap&&ap.isImmortal
+?(isGrottoNow?`🌌 Động Thiên (${ap.rank>=9?"Cửu Chuyển Chí Tôn Động Thiên" :"Bát Chuyển Động Thiên"})` :`🏡 Phúc Địa (${ap.rank===7?"Thất Chuyển" :"Lục Chuyển"} Phúc Địa)`)
+:"Phúc Địa / Động Thiên (6–7 Chuyển: Phúc Địa • 8–9 Chuyển: Động Thiên)";
+}
+const blTabHead=document.getElementById("bl-tab-main-heading");
+if (blTabHead&&ap&&ap.isImmortal) {
+blTabHead.textContent=isGrottoNow?"🌌 Xây Dựng & Phòng Thủ Động Thiên" :"🏡 Xây Dựng & Phòng Thủ Phúc Địa";
 }
 const sbTk=document.getElementById("btn-sidebar-three-kings");
 if (sbTk) {
@@ -834,6 +854,15 @@ if (d.btnDefeatRespawnHub) {
 d.btnDefeatRespawnHub.addEventListener("click",()=>{
 if (d.battleDefeatModal) d.battleDefeatModal.classList.add("hidden");
 if (this.game) this.game.respawnAfterCombatDeath();
+});
+}
+if (d.hubHpText) {
+d.hubHpText.addEventListener("click",()=>{
+if (this.player&&this.player.postDeathWounded) {
+this.player.postDeathWounded=false;
+this.addLog("🏥 Ngươi bắt đầu tĩnh dưỡng tại Đại Bản Doanh — Sinh Mệnh đang dần hồi phục trở lại!","cultivation");
+this.updateHubTopbar();
+}
 });
 }
 if (d.btnPermadeathNewLife) {
@@ -1023,7 +1052,7 @@ renderCodexTab() {if (global.CodexAndAchievementsUI) global.CodexAndAchievements
 updateQuickbars() {if (this.battleUI) this.battleUI.updateQuickbars();}
 showStageVictoryModal(stage,rewardData) {if (this.battleUI) this.battleUI.showStageVictoryModal(stage,rewardData);}
 updateInteractionBanner(promptInfo) {if (this.battleUI) this.battleUI.updateInteractionBanner(promptInfo);}
-showBattleDefeatModal(stageName,penalty) {if (this.battleUI) this.battleUI.showBattleDefeatModal(stageName,penalty);}
+showBattleDefeatModal(stageName,penalty,opts={}) {if (this.battleUI) this.battleUI.showBattleDefeatModal(stageName,penalty,opts);}
 showPermadeathModal(reason) {if (this.battleUI) this.battleUI.showPermadeathModal(reason);}
 updateKeybindLabels() {
 const st=global.vanCoSettings;

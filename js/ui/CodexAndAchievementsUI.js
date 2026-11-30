@@ -193,7 +193,7 @@ const catDefs=[
 {id:"combat",label:"⚔️ Chiến Đấu"},
 {id:"gu",label:"🪲 Cổ & Cổ Ốc"},
 {id:"regions",label:"🌍 Ngũ Vực"},
-{id:"blessed",label:"🏡 Phúc Địa"},
+{id:"blessed",label:(this.aperture&&this.aperture.rank>=8)?"🌌 Động Thiên" :"🏡 Phúc Địa"},
 {id:"world",label:"🌊 Nghịch Lưu & Thế Lực"}
 ];
 
@@ -475,7 +475,7 @@ const ghSys=this.game&&this.game.guHouse;
 
 body.innerHTML=`
 <div class="card-box mb-10" style="border-color:#7ef7c4;">
-<h3 style="margin:0 0 8px 0;color:#7ef7c4;">🐾 Bách Thú Đồ Giám Phúc Địa (${discSet.size} / ${C?C.SPECIES_LIST.length :20} Loài Đã Gặp)</h3>
+<h3 style="margin:0 0 8px 0;color:#7ef7c4;">🐾 Bách Thú Đồ Giám ${(this.aperture&&this.aperture.rank>=8)?"Động Thiên" :"Phúc Địa"} (${discSet.size} / ${C?C.SPECIES_LIST.length :20} Loài Đã Gặp)</h3>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:8px;">
 ${C?C.SPECIES_LIST.map(sp=>{
 const found=discSet.has(sp.id);

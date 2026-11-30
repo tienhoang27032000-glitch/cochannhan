@@ -77,7 +77,8 @@ const upCost=owned?D.getUpgradeCost(h,lv) :null;
 
 const guChips=(chk.guChecks||[]).map(gc=>{
 const img=global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gc.id,20,"gu-inline-art") :_esc(gc.icon);
-return `<span class="gh-gu-chip ${gc.has?"has" :"miss"}" title="${gc.lockedInOther?`Đang nằm trong ${_esc(gc.otherHouseName)}` :""}">${img} ${_esc(gc.name)} ${gc.has?(owned?"🔒" :"✓") :(gc.lockedInOther?"🔒" :"✕")}</span>`;
+const _lTip=gc.lockedSource==="killer_move"?`Đang nằm trong Sát Chiêu 【${_esc(gc.otherHouseName)}】 — không thể dùng lắp Cổ Ốc` :(gc.lockedInOther?`Đang nằm trong Tiên Cổ Ốc 【${_esc(gc.otherHouseName)}】` :"");
+return `<span class="gh-gu-chip ${gc.has?"has" :"miss"}" title="${_lTip}">${img} ${_esc(gc.name)} ${gc.has?(owned?"🔒" :"✓") :(gc.lockedSource==="killer_move"?"🔒⚡" :(gc.lockedInOther?"🔒🏛️" :"✕"))}</span>`;
 }).join("");
 
 const c=h.assembleCost;
@@ -90,7 +91,7 @@ const upLabel=lv>=10?"Đã Đỉnh Phong (Lv.10)" :`⬆️ Cường Hóa Lv.${lv
 const targetSlotNum=(sys.selectedUiSlot||0) + 1;
 const equipLabel=eqSlot>=0?`✅ Đang ở Ô ${eqSlot + 1} → Chuyển Ô ${targetSlotNum}` :`🏛️ Lắp Vào Ô ${targetSlotNum}`;
 actionArea=`
-<div class="sub-text mt-5" style="color:#7ef7f0;font-size:11px;">🔒 Các Cổ lõi trên đang nằm bên trong Cổ Ốc (không thể lắp vào Ô 1–8 cho tới khi Tháo Dỡ).</div>
+<div class="sub-text mt-5" style="color:#7ef7f0;font-size:11px;">🔒 Các Cổ lõi trên đang nằm bên trong Cổ Ốc (không thể lắp Ô 1–8 và không thể dùng cho Sát Chiêu cho tới khi Tháo Dỡ).</div>
 <div class="action-grid-2 mt-5">
 <button class="btn-mini ${eqSlot===sys.selectedUiSlot?"btn-secondary" :"btn-primary"} gh-btn-equip" data-hid="${h.id}" ${eqSlot===sys.selectedUiSlot?"disabled" :""}>${eqSlot===sys.selectedUiSlot?`✅ Đang ở Ô ${eqSlot + 1}` :equipLabel}</button>
 <button class="btn-mini btn-accent gh-btn-upgrade" data-hid="${h.id}" ${lv>=10?"disabled" :""}>${upLabel}</button>

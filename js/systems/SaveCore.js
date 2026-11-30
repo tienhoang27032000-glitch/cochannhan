@@ -327,7 +327,7 @@ const rawLiv=_isPlainObject(rawImmAp.livingBeings)?rawImmAp.livingBeings :{};
 const cleanImmAp={
 active:Boolean(rawImmAp.active||isImmortal),
 gradeId:_sanitizeSaveString(rawImmAp.gradeId,isImmortal?"MEDIUM" :"NONE",24),
-gradeName:_sanitizeSaveString(rawImmAp.gradeName,isImmortal?"Phúc Địa Thượng Đẳng" :"Chưa Khai Tiên Khiếu",64),
+gradeName:(()=>{let g=_sanitizeSaveString(rawImmAp.gradeName,isImmortal?(rank>=9?"Chí Tôn Động Thiên Cửu Chuyển" :(rank>=8?"Thái Cổ Động Thiên" :"Phúc Địa Thượng Đẳng")) :"Chưa Khai Tiên Khiếu",64);if (isImmortal&&rank>=8&&g.includes("Phúc Địa")) g=g.replace(/Phúc Địa/g,"Động Thiên");return g;})(),
 spaceAcres:Math.floor(_safeFiniteNumber(rawImmAp.spaceAcres,isImmortal?6000 :0,0,9999999)),
 timeRatio:_safeFiniteNumber(rawImmAp.timeRatio,isImmortal?12 :1,1,120),
 internalDays:_safeFiniteNumber(rawImmAp.internalDays,0,0,99999999),

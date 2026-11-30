@@ -1,6 +1,9 @@
 /* ==============================================================================
-   VẠN CỔ TIÊN ĐỒ — BRAND-NEW GROUND-UP MOBILE UI STYLESHEET (v78)
-   Zero clutter • Zero overlapping menus • 100% fullscreen maps • 60 FPS GPU-safe
+   VẠN CỔ TIÊN ĐỒ — WIDESCREEN LEFT-RIGHT SPATIAL MOBILE UI (v129)
+   - Maximizes Left & Right screen space with multi-column grids & side rails
+   - Never stretches single cards across the entire landscape width!
+   - Keeps the center viewport wide open in Battle, Five Regions & Grotto-Heaven
+   - Full portrait fallback + v128 Low-End Mobile GPU optimization preserved
    ============================================================================== */
 
 :root {
@@ -10,10 +13,11 @@
   --safe-left: env(safe-area-inset-left, 0px);
 }
 
-/* Hide mobile-only shells on PC */
+/* Hide mobile-only shells on Desktop */
 #mobile-rotate-overlay,
 #mobile-battle-controls,
 #m-hub-header,
+#m-hub-subbar,
 #m-hub-dock-wrap,
 .ble-mobile-only,
 .tk-mobile-only,
@@ -21,17 +25,18 @@
   display: none;
 }
 
-/* Base GPU & Touch Ergonomics on Mobile */
 body.mobile-ui {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  font-size: 12.5px;
 }
+
 body.mobile-ui button,
-body.mobile-ui .m-btn,
-body.mobile-ui .nav-btn,
-body.mobile-ui .tab-btn {
+body.mobile-ui .skill-slot,
+body.mobile-ui .item-card {
   touch-action: manipulation;
 }
+
 body.mobile-ui .modal-backdrop,
 body.mobile-ui .ext-settings-backdrop,
 body.mobile-ui .hud-panel,
@@ -39,49 +44,49 @@ body.mobile-ui #mobile-battle-controls * {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-body.mobile-ui .gu-art-img,
-body.mobile-ui .gu-km-art,
-body.mobile-ui .gu-card-art {
-  filter: none !important;
-}
-body.mobile-ui .stage-map-card,
-body.mobile-ui .card-box {
-  box-shadow: none !important;
-}
 
-/* Move FPS Counter safely to bottom-center on Mobile so it NEVER covers any title! */
-body.mobile-ui #vanco-fps-badge {
-  top: auto !important;
+/* Hide desktop floating F2 Settings button on mobile */
+body.mobile-ui .ext-top-settings-btn {
+  display: none !important;
+}
+body.mobile-ui #character-creation-screen.active ~ .ext-top-settings-btn,
+body.mobile-ui #character-creation-screen .ext-top-settings-btn {
+  display: inline-flex !important;
+  top: max(6px, var(--safe-top));
+  right: max(8px, var(--safe-right));
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+}
+body.mobile-ui .ext-fps-badge {
+  top: max(4px, var(--safe-top)) !important;
   left: 50% !important;
-  bottom: 2px !important;
   transform: translateX(-50%);
   font-size: 9.5px !important;
   padding: 1px 6px !important;
-  opacity: 0.72;
-  pointer-events: none;
 }
 
-/* Portrait Rotate Hint (non-blocking) */
+/* Portrait Rotate & Fullscreen Prompt Overlay */
 #mobile-rotate-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999;
-  background: rgba(6, 9, 15, 0.96);
+  z-index: 9999;
+  background: radial-gradient(circle at center, #141b28 0%, #06090e 100%);
+  color: #f0ebe1;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 24px;
   gap: 12px;
+  padding: 20px;
 }
-#mobile-rotate-overlay .rotate-phone-icon { font-size: 46px; }
-#mobile-rotate-overlay h2 { margin: 0; color: #ffd700; font-size: 20px; }
-#mobile-rotate-overlay p { max-width: 320px; color: #cfc9bc; font-size: 13px; margin: 0; line-height: 1.45; }
+#mobile-rotate-overlay.is-visible { display: flex !important; }
+#mobile-rotate-overlay .rotate-icon { font-size: 46px; line-height: 1; }
+#mobile-rotate-overlay h2 { margin: 0; color: #ffd700; font-size: 17px; }
+#mobile-rotate-overlay p { max-width: 340px; color: #cfc9bc; font-size: 12.5px; margin: 0; line-height: 1.45; }
 #mobile-rotate-overlay .rotate-actions { display: flex; flex-direction: column; gap: 8px; width: min(260px, 84vw); }
-#mobile-rotate-overlay.is-visible { display: flex !important; pointer-events: auto !important; }
 
 /* ==============================================================================
-   1. SHARED CENTERED MODAL MENU (Battle / Blessed Land) — NEVER OVERLAPS HUD!
+   1. SHARED CENTERED MODAL MENU (Battle / Explorer) — COMPACT 2-COL GRID
    ============================================================================== */
 body.mobile-ui .m-modal-backdrop {
   display: flex;
@@ -92,102 +97,180 @@ body.mobile-ui .m-modal-backdrop {
   background: rgba(4, 7, 13, 0.82);
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 10px;
 }
-body.mobile-ui .m-modal-backdrop.hidden {
-  display: none !important;
-}
+body.mobile-ui .m-modal-backdrop.hidden { display: none !important; }
 .m-modal-card {
-  pointer-events: auto !important;
-  width: min(360px, 92vw);
+  width: min(440px, 92vw);
   max-height: 88dvh;
   overflow-y: auto;
-  background: rgba(12, 17, 26, 0.98);
+  background: linear-gradient(180deg, #161d29 0%, #0c1018 100%);
   border: 1.8px solid #d4af37;
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72);
 }
 .m-modal-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  color: #ffd700;
-  font-size: 14.5px;
-  border-bottom: 1px solid rgba(184, 151, 88, 0.35);
-  padding-bottom: 7px;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  padding-bottom: 6px;
 }
+.m-modal-head strong { color: #ffd700; font-size: 14px; }
 .m-modal-zoom-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 6px 8px;
-  background: rgba(20, 28, 40, 0.9);
-  border-radius: 7px;
-  font-size: 12px;
-  color: #cfe6dc;
+  padding: 5px 8px;
+  background: rgba(10, 15, 24, 0.85);
+  border: 1px solid rgba(184, 151, 88, 0.35);
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: #e6dfd5;
 }
 .m-modal-grid {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+body.mobile-ui.mobile-portrait .m-modal-grid {
   grid-template-columns: repeat(2, 1fr);
-  gap: 7px;
 }
 .m-modal-grid button {
-  padding: 9px 8px !important;
-  font-size: 12px !important;
+  padding: 7px 6px !important;
+  font-size: 11px !important;
   font-weight: bold;
   border-radius: 7px;
+  text-align: center;
 }
 
 /* ==============================================================================
-   2. BRAND-NEW MOBILE HUB UI (38px Header + Full-Width Content + 5-Tab Bottom Dock)
+   2. CHARACTER CREATION SCREEN ON MOBILE — 2-COL LANDSCAPE, ZERO STRETCH!
+   ============================================================================== */
+body.mobile-ui #character-creation-screen {
+  padding: max(8px, var(--safe-top)) max(10px, var(--safe-right)) max(8px, var(--safe-bottom)) max(10px, var(--safe-left)) !important;
+}
+body.mobile-ui .creation-wrapper {
+  width: min(96vw, 860px) !important;
+  max-width: 96vw !important;
+  padding: 12px 16px !important;
+  margin: auto !important;
+}
+body.mobile-ui .creation-header {
+  margin-bottom: 8px !important;
+}
+body.mobile-ui .creation-header .game-title {
+  font-size: 20px !important;
+  margin-bottom: 2px !important;
+}
+body.mobile-ui .creation-header .game-subtitle {
+  font-size: 11px !important;
+}
+body.mobile-ui .creation-panel h2 {
+  font-size: 14px !important;
+  margin-bottom: 8px !important;
+}
+body.mobile-ui.mobile-landscape .form-row-2 {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+}
+body.mobile-ui.mobile-landscape .skin-selection-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 8px 10px !important;
+}
+body.mobile-ui.mobile-landscape .creation-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+
+/* ==============================================================================
+   3. MOBILE HUB — LEFT RAIL + MULTI-COLUMN MASTER-DETAIL (LANDSCAPE)
+                     + COMPACT RESPONSIVE STACK (PORTRAIT)
    ============================================================================== */
 body.mobile-ui #hub-screen {
   display: none;
-  flex-direction: column;
   height: 100dvh;
+  width: 100vw;
   overflow: hidden;
   background: #080b10;
 }
-body.mobile-ui #hub-screen.active {
-  display: flex !important;
-}
 
-/* Completely replace bulky desktop topbar & 15-item cramped sidebar on Mobile! */
+/* Hide bulky desktop header & 15-item sidebar */
 body.mobile-ui .hub-topbar,
 body.mobile-ui .hub-sidebar {
   display: none !important;
 }
 
+/* --- LANDSCAPE HUB GRID: Left Rail (5 Categories) + Right Workspace (Header + Subbar + Multi-Col Content) --- */
+body.mobile-ui.mobile-landscape #hub-screen.active {
+  display: grid !important;
+  grid-template-columns: calc(68px + var(--safe-left)) minmax(0, 1fr);
+  grid-template-rows: 34px 28px minmax(0, 1fr);
+  grid-template-areas:
+    "rail header"
+    "rail subbar"
+    "rail content";
+}
+
+/* --- PORTRAIT HUB GRID: Header + Subbar + Content + Bottom Dock --- */
+body.mobile-ui.mobile-portrait #hub-screen.active {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 36px 30px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "header"
+    "subbar"
+    "content"
+    "rail";
+}
+
+/* Slim Header */
 body.mobile-ui #m-hub-header {
+  grid-area: header;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  height: 40px;
-  flex-shrink: 0;
-  padding: 0 max(8px, var(--safe-right)) 0 max(8px, var(--safe-left));
+  height: 100%;
+  padding: 0 max(8px, var(--safe-right)) 0 10px;
   background: linear-gradient(180deg, #141b26 0%, #0d121a 100%);
-  border-bottom: 1.5px solid rgba(212, 175, 55, 0.48);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.42);
   z-index: 30;
+  min-width: 0;
+}
+body.mobile-ui.mobile-portrait #m-hub-header {
+  padding-left: max(8px, var(--safe-left));
 }
 .m-hub-id {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   cursor: pointer;
 }
 .m-hub-id strong {
-  font-size: 12.5px;
+  font-size: 12px;
   color: #f4ece0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 112px;
+  max-width: 140px;
+}
+body.mobile-ui.mobile-portrait .m-hub-id strong {
+  max-width: 92px;
 }
 .m-pill-realm {
   font-size: 10px;
@@ -203,10 +286,27 @@ body.mobile-ui #m-hub-header {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: bold;
   color: #ffd700;
   white-space: nowrap;
+}
+.m-hub-hp-pill {
+  color: #ff8a8a;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(65, 16, 20, 0.65);
+  border: 1px solid rgba(224, 82, 82, 0.45);
+}
+.m-hub-hp-pill.is-wounded {
+  color: #ff4d4d;
+  border-color: #ff4d4d;
+  background: rgba(110, 14, 18, 0.85);
+  cursor: pointer;
+}
+body.mobile-ui.mobile-portrait .m-hub-hp-pill {
+  display: none;
 }
 .m-hub-res .hidden { display: none !important; }
 .m-hub-tools {
@@ -216,158 +316,42 @@ body.mobile-ui #m-hub-header {
   flex-shrink: 0;
 }
 .m-ico-btn {
-  width: 30px;
-  height: 28px;
+  width: 28px;
+  height: 25px;
   padding: 0 !important;
   border-radius: 6px;
   border: 1px solid rgba(184, 151, 88, 0.45);
   background: rgba(20, 26, 38, 0.92);
   color: #f0ebe1;
-  font-size: 13px;
+  font-size: 12.5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
 }
 
-/* Main Content occupies 100% width cleanly between Header & Bottom Dock! */
-body.mobile-ui .hub-main-layout {
-  display: flex !important;
-  flex: 1 !important;
-  min-height: 0 !important;
-  width: 100% !important;
-  height: auto !important;
-  grid-template-columns: none !important;
-  overflow: hidden;
-}
-body.mobile-ui .hub-content-area {
-  flex: 1 !important;
-  width: 100% !important;
-  height: 100% !important;
-  padding: 8px max(10px, var(--safe-right)) 14px max(10px, var(--safe-left)) !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* Compact Tab Headers & Grids inside Mobile Hub (Less Scrolling!) */
-body.mobile-ui .panel-header {
-  padding-bottom: 6px !important;
-  margin-bottom: 8px !important;
-  flex-direction: column;
-  align-items: flex-start !important;
-  gap: 6px !important;
-}
-body.mobile-ui .panel-header h2 {
-  font-size: 15px !important;
-  margin: 0 !important;
-}
-body.mobile-ui .panel-header .sub-text {
-  font-size: 11px !important;
-  margin: 2px 0 0 0 !important;
-}
-body.mobile-ui .filter-tabs {
-  display: flex;
-  flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  width: 100%;
-  gap: 4px !important;
-  padding-bottom: 2px;
-  -webkit-overflow-scrolling: touch;
-}
-body.mobile-ui .filter-tabs .tab-btn {
-  flex: 0 0 auto !important;
-  white-space: nowrap;
-  padding: 4px 8px !important;
-  font-size: 11px !important;
-}
-body.mobile-ui .card-box {
-  padding: 9px 10px !important;
-}
-body.mobile-ui .split-2,
-body.mobile-ui .split-3,
-body.mobile-ui .gh-slots-row,
-body.mobile-ui .bnt-status-row,
-body.mobile-ui .bnt-bounty-grid,
-body.mobile-ui .onboarding-steps,
-body.mobile-ui .glossary-grid {
-  grid-template-columns: 1fr !important;
-  gap: 8px !important;
-}
-@media (min-width: 640px) {
-  body.mobile-ui .maps-grid,
-  body.mobile-ui .market-container,
-  body.mobile-ui .gh-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
-  }
-  body.mobile-ui .gh-slots-row {
-    grid-template-columns: repeat(3, 1fr) !important;
-  }
-}
-@media (max-width: 639px) {
-  body.mobile-ui .maps-grid,
-  body.mobile-ui .market-container,
-  body.mobile-ui .gh-grid {
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
-  }
-}
-body.mobile-ui .item-grid {
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)) !important;
-  gap: 6px !important;
-}
-body.mobile-ui .ba-squad-row {
-  grid-template-columns: repeat(3, 1fr) !important;
-  gap: 5px !important;
-}
-body.mobile-ui .bl-build-grid {
-  grid-template-columns: repeat(2, 1fr) !important;
-  gap: 6px !important;
-}
-
-/* Mobile Slide-In World Log Drawer */
-body.mobile-ui .hub-right-log {
-  display: flex !important;
-  position: fixed !important;
-  top: 40px;
-  right: 0;
-  bottom: 78px;
-  width: min(310px, 84vw);
-  z-index: 120;
-  background: rgba(10, 14, 22, 0.98);
-  border-left: 1.5px solid #b89758;
-  transform: translateX(106%);
-  transition: transform 0.2s ease-out;
-}
-body.mobile-ui .hub-right-log.drawer-open {
-  transform: translateX(0);
-}
-
-/* Bottom Sub-Tab Strip + 5-Category App Dock */
-body.mobile-ui #m-hub-dock-wrap {
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  background: #0c1018;
-  border-top: 1.5px solid rgba(212, 175, 55, 0.48);
-  padding-bottom: var(--safe-bottom);
-  z-index: 35;
-}
-.m-hub-subbar {
+/* Sub-Tab Strip (Right Workspace Row 2) */
+body.mobile-ui #m-hub-subbar {
+  grid-area: subbar;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
-  padding: 4px 6px;
-  background: rgba(16, 22, 34, 0.96);
-  border-bottom: 1px solid rgba(184, 151, 88, 0.22);
+  padding: 2px max(8px, var(--safe-right)) 2px 10px;
+  background: rgba(14, 20, 30, 0.96);
+  border-bottom: 1px solid rgba(184, 151, 88, 0.25);
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  z-index: 28;
+}
+body.mobile-ui.mobile-portrait #m-hub-subbar {
+  justify-content: center;
+  padding-left: max(8px, var(--safe-left));
 }
 .m-sub-pill {
   flex: 0 0 auto;
-  padding: 4px 9px;
-  font-size: 11px;
+  padding: 2px 9px;
+  font-size: 10.5px;
   font-weight: bold;
   border-radius: 99px;
   border: 1px solid rgba(184, 151, 88, 0.35);
@@ -381,13 +365,50 @@ body.mobile-ui #m-hub-dock-wrap {
   border-color: #ffd700;
   color: #ffd700;
 }
-.m-sub-pill.locked {
-  opacity: 0.72;
+.m-sub-pill.locked { opacity: 0.72; }
+
+/* Navigation Dock — Vertical LEFT RAIL in Landscape, Horizontal BOTTOM DOCK in Portrait! */
+body.mobile-ui #m-hub-dock-wrap {
+  grid-area: rail;
+  display: flex;
+  background: #0c1018;
+  z-index: 35;
 }
-.m-hub-bottom-nav {
+body.mobile-ui.mobile-landscape #m-hub-dock-wrap {
+  flex-direction: column;
+  height: 100%;
+  border-right: 1.5px solid rgba(212, 175, 55, 0.45);
+  padding-left: var(--safe-left);
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+body.mobile-ui.mobile-landscape .m-hub-bottom-nav {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(5, 1fr);
+  height: 100%;
+  width: 100%;
+}
+body.mobile-ui.mobile-landscape .m-dock-btn {
+  border-bottom: 1px solid rgba(184, 151, 88, 0.14);
+  border-left: 2.5px solid transparent;
+  padding: 3px 2px;
+}
+body.mobile-ui.mobile-landscape .m-dock-btn.active {
+  border-left-color: #ffd700;
+  background: rgba(212, 175, 55, 0.18);
+}
+
+body.mobile-ui.mobile-portrait #m-hub-dock-wrap {
+  flex-direction: column;
+  border-top: 1.5px solid rgba(212, 175, 55, 0.48);
+  padding-bottom: var(--safe-bottom);
+}
+body.mobile-ui.mobile-portrait .m-hub-bottom-nav {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   height: 44px;
+  width: 100%;
 }
 .m-dock-btn {
   border: none;
@@ -397,37 +418,263 @@ body.mobile-ui #m-hub-dock-wrap {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 2px;
   padding: 2px;
   cursor: pointer;
   position: relative;
 }
 .m-dock-btn.active {
   color: #ffd700;
-  background: rgba(212, 175, 55, 0.12);
+  background: rgba(212, 175, 55, 0.14);
 }
 .m-dock-btn.has-alert::after {
   content: "🚨";
   position: absolute;
   top: 2px;
-  right: 14%;
+  right: 8%;
   font-size: 9px;
 }
 .m-dock-ico { font-size: 16px; line-height: 1.05; }
-.m-dock-lbl { font-size: 9.5px; font-weight: bold; white-space: nowrap; }
+.m-dock-lbl { font-size: 9px; font-weight: bold; white-space: nowrap; }
 
-/* Landscape Mobile Hub: Even slimmer bottom dock so vertical content space is maximized! */
-@media (max-height: 460px) {
-  body.mobile-ui #m-hub-header { height: 34px; }
-  .m-hub-bottom-nav { height: 36px; }
-  .m-dock-btn { flex-direction: row; gap: 4px; }
-  .m-dock-ico { font-size: 13px; }
-  .m-hub-subbar { padding: 3px 6px; }
-  .m-sub-pill { padding: 2px 8px; font-size: 10.5px; }
+/* Main Content Area */
+body.mobile-ui .hub-main-layout {
+  grid-area: content;
+  display: flex !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  grid-template-columns: none !important;
+  overflow: hidden;
+}
+body.mobile-ui .hub-content-area {
+  flex: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 7px max(10px, var(--safe-right)) 12px 10px !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+body.mobile-ui.mobile-portrait .hub-content-area {
+  padding-left: max(8px, var(--safe-left)) !important;
+}
+
+/* Compact Panel Header: Left Title + Right Filters on Landscape! */
+body.mobile-ui .panel-header {
+  padding-bottom: 5px !important;
+  margin-bottom: 7px !important;
+  gap: 6px !important;
+}
+body.mobile-ui.mobile-landscape .panel-header {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+}
+body.mobile-ui.mobile-portrait .panel-header {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+}
+body.mobile-ui .panel-header h2 {
+  font-size: 14px !important;
+  margin: 0 !important;
+}
+body.mobile-ui .panel-header .sub-text {
+  font-size: 10.5px !important;
+  margin: 1px 0 0 0 !important;
+}
+body.mobile-ui .filter-tabs {
+  display: flex;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  max-width: 100%;
+  gap: 4px !important;
+  padding-bottom: 1px;
+  -webkit-overflow-scrolling: touch;
+}
+body.mobile-ui .filter-tabs .tab-btn {
+  flex: 0 0 auto !important;
+  white-space: nowrap;
+  padding: 3px 8px !important;
+  font-size: 10.5px !important;
+}
+body.mobile-ui .card-box {
+  padding: 8px 10px !important;
+  font-size: 12px;
+}
+body.mobile-ui .card-box h3 {
+  font-size: 13px !important;
+  margin-bottom: 6px !important;
+}
+body.mobile-ui .info-row {
+  font-size: 11.5px !important;
+  padding: 2px 0 !important;
+}
+body.mobile-ui .sub-text {
+  font-size: 11px !important;
 }
 
 /* ==============================================================================
-   3. BRAND-NEW MOBILE BATTLE HUD — ZERO TOP CLUTTER, 2-DECK MOBA ACTION PAD!
+   MULTI-COLUMN LEFT-RIGHT LAYOUTS (NEVER STRETCH 1-COL ON LANDSCAPE!)
+   ============================================================================== */
+/* Landscape: True 2-Column Side-by-Side Master-Detail & 2-3 Column Card Grids */
+body.mobile-ui.mobile-landscape .split-2 {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+  align-items: start;
+}
+body.mobile-ui.mobile-landscape .split-3,
+body.mobile-ui.mobile-landscape .gh-slots-row,
+body.mobile-ui.mobile-landscape .ba-squad-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+body.mobile-ui.mobile-landscape .bnt-status-row,
+body.mobile-ui.mobile-landscape .bnt-bounty-grid,
+body.mobile-ui.mobile-landscape .glossary-grid,
+body.mobile-ui.mobile-landscape .onboarding-steps,
+body.mobile-ui.mobile-landscape .refine-controls-grid,
+body.mobile-ui.mobile-landscape .action-grid-2,
+body.mobile-ui.mobile-landscape .bl-build-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+body.mobile-ui.mobile-landscape .maps-grid,
+body.mobile-ui.mobile-landscape .market-container,
+body.mobile-ui.mobile-landscape .gh-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+@media (min-width: 820px) {
+  body.mobile-ui.mobile-landscape .maps-grid,
+  body.mobile-ui.mobile-landscape .market-container,
+  body.mobile-ui.mobile-landscape .gh-grid,
+  body.mobile-ui.mobile-landscape .bnt-bounty-grid,
+  body.mobile-ui.mobile-landscape .glossary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+body.mobile-ui.mobile-landscape .dao-marks-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  max-height: none !important;
+}
+@media (max-width: 679px) {
+  body.mobile-ui.mobile-landscape .dao-marks-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+body.mobile-ui.mobile-landscape .item-grid {
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)) !important;
+  gap: 5px !important;
+  max-height: 54dvh !important;
+}
+body.mobile-ui.mobile-landscape .slot-grid-8 {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100%;
+}
+body.mobile-ui.mobile-landscape .slot-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+body.mobile-ui.mobile-landscape .slot-grid-8 .skill-slot,
+body.mobile-ui.mobile-landscape .slot-grid-4 .skill-slot {
+  width: 100% !important;
+  height: 42px !important;
+}
+
+/* Portrait: Compact Multi-Column where space allows, Clean 1-Col only for wide forms */
+body.mobile-ui.mobile-portrait .split-2,
+body.mobile-ui.mobile-portrait .split-3,
+body.mobile-ui.mobile-portrait .bnt-status-row,
+body.mobile-ui.mobile-portrait .bnt-bounty-grid,
+body.mobile-ui.mobile-portrait .onboarding-steps,
+body.mobile-ui.mobile-portrait .glossary-grid {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+body.mobile-ui.mobile-portrait .maps-grid,
+body.mobile-ui.mobile-portrait .market-container,
+body.mobile-ui.mobile-portrait .gh-grid {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+@media (min-width: 480px) {
+  body.mobile-ui.mobile-portrait .maps-grid,
+  body.mobile-ui.mobile-portrait .market-container,
+  body.mobile-ui.mobile-portrait .gh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+body.mobile-ui.mobile-portrait .gh-slots-row,
+body.mobile-ui.mobile-portrait .ba-squad-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+body.mobile-ui.mobile-portrait .bl-build-grid,
+body.mobile-ui.mobile-portrait .action-grid-2,
+body.mobile-ui.mobile-portrait .dao-marks-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+body.mobile-ui.mobile-portrait .item-grid {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)) !important;
+  gap: 5px !important;
+}
+body.mobile-ui.mobile-portrait .slot-grid-8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100%;
+}
+
+/* Compact Gu Storage Cards so more items fit left-right without giant zoom */
+body.mobile-ui .item-card {
+  padding: 5px 4px !important;
+}
+body.mobile-ui .item-card .name {
+  font-size: 10.5px !important;
+}
+body.mobile-ui .item-card .rank-tag {
+  font-size: 9px !important;
+}
+body.mobile-ui .gu-card-icon-wrap { width: 38px; height: 38px; }
+body.mobile-ui .gu-card-art { width: 34px; height: 34px; }
+body.mobile-ui .gu-detail-portrait { width: 58px; height: 58px; min-width: 58px; }
+
+/* Mobile Slide-In World Log Drawer */
+body.mobile-ui .hub-right-log {
+  display: flex !important;
+  position: fixed !important;
+  top: 34px;
+  right: 0;
+  bottom: 0;
+  width: min(300px, 78vw);
+  z-index: 120;
+  background: rgba(10, 14, 22, 0.98);
+  border-left: 1.5px solid #b89758;
+  transform: translateX(106%);
+  transition: transform 0.2s ease-out;
+}
+body.mobile-ui.mobile-portrait .hub-right-log {
+  top: 36px;
+  bottom: 46px;
+}
+body.mobile-ui .hub-right-log.drawer-open {
+  transform: translateX(0);
+}
+
+/* ==============================================================================
+   4. MOBILE BATTLE HUD — EDGE-ANCHORED LEFT & RIGHT WINGS, OPEN CENTER VIEWPORT!
    ============================================================================== */
 body.mobile-ui .battle-hud-top-left,
 body.mobile-ui .battle-hud-top-center,
@@ -444,9 +691,10 @@ body.mobile-ui #mobile-battle-controls {
   user-select: none;
 }
 
+/* Top Bar: Left Wing Status + Right Wing Objective & Tools (Center Top stays WIDE OPEN!) */
 .m-bat-topbar {
   position: absolute;
-  top: max(6px, var(--safe-top));
+  top: max(5px, var(--safe-top));
   left: max(8px, var(--safe-left));
   right: max(8px, var(--safe-right));
   display: flex;
@@ -456,9 +704,9 @@ body.mobile-ui #mobile-battle-controls {
   pointer-events: none;
 }
 .m-bat-status {
-  width: 134px;
+  width: 142px;
   padding: 4px 7px;
-  background: rgba(8, 12, 20, 0.78);
+  background: rgba(8, 12, 20, 0.76);
   border: 1px solid rgba(184, 151, 88, 0.45);
   border-radius: 7px;
   display: flex;
@@ -486,9 +734,11 @@ body.mobile-ui #mobile-battle-controls {
 .m-micro-fill.ess { background: linear-gradient(90deg, #1b8a6b, #7ef7f0); }
 .m-micro-fill.prog { background: linear-gradient(90deg, #b89758, #ffd700); }
 
+/* Push Objective pill toward top-right beside menu icons so center-top stays completely clear! */
 .m-bat-obj {
-  flex: 0 1 210px;
-  max-width: 40vw;
+  margin-left: auto;
+  flex: 0 1 185px;
+  max-width: 34vw;
   padding: 4px 8px;
   background: rgba(8, 12, 20, 0.72);
   border: 1px solid rgba(184, 151, 88, 0.35);
@@ -499,7 +749,7 @@ body.mobile-ui #mobile-battle-controls {
   gap: 3px;
 }
 .m-bat-objtxt {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: bold;
   color: #ffd700;
   white-space: nowrap;
@@ -509,17 +759,17 @@ body.mobile-ui #mobile-battle-controls {
 .m-bat-right-tools {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   pointer-events: auto;
 }
 .m-top-ico {
-  width: 34px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1.4px solid rgba(212, 175, 55, 0.6);
+  width: 32px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1.3px solid rgba(212, 175, 55, 0.6);
   background: rgba(10, 15, 24, 0.86);
   color: #ffd700;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: bold;
   display: flex;
   align-items: center;
@@ -527,14 +777,14 @@ body.mobile-ui #mobile-battle-controls {
   cursor: pointer;
 }
 .m-top-menu {
-  width: 42px;
+  width: 38px;
   border-color: #ffd700;
   background: rgba(38, 28, 12, 0.92);
 }
 
 .m-bat-minimap-box {
   position: absolute;
-  top: calc(max(6px, var(--safe-top)) + 38px);
+  top: calc(max(5px, var(--safe-top)) + 36px);
   right: max(8px, var(--safe-right));
   padding: 3px;
   background: rgba(8, 12, 20, 0.86);
@@ -544,55 +794,67 @@ body.mobile-ui #mobile-battle-controls {
 }
 .m-bat-minimap-box.hidden { display: none !important; }
 body.mobile-ui .m-bat-minimap-box #minimapCanvas {
-  width: 78px !important;
-  height: 78px !important;
+  width: 76px !important;
+  height: 76px !important;
   display: block;
 }
 
 body.mobile-ui .battle-bounty-alert {
-  top: calc(max(6px, var(--safe-top)) + 36px) !important;
+  top: calc(max(5px, var(--safe-top)) + 36px) !important;
   font-size: 10px !important;
   padding: 3px 8px !important;
-  max-width: 68vw !important;
+  max-width: 56vw !important;
 }
 
-.m-left-pad {
+/* LEFT WING BOTTOM: Compact Joystick + 2x2 Utility Cluster Side-by-Side (Low Profile!) */
+body.mobile-ui .m-left-pad {
   position: absolute;
-  left: max(12px, var(--safe-left));
-  bottom: max(10px, var(--safe-bottom));
+  left: max(12px, calc(var(--safe-left) + 6px));
+  bottom: max(10px, calc(var(--safe-bottom) + 6px));
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row-reverse;
+  align-items: flex-end;
   gap: 8px;
   pointer-events: none;
 }
-.m-left-utils {
-  display: flex;
-  align-items: center;
+body.mobile-ui.mobile-portrait .m-left-pad {
+  flex-direction: column;
+  align-items: flex-start;
   gap: 6px;
+}
+body.mobile-ui .m-left-utils {
+  display: grid;
+  grid-template-columns: repeat(2, 34px);
+  gap: 4px;
   pointer-events: auto;
+  margin-bottom: 4px;
+}
+body.mobile-ui.mobile-portrait .m-left-utils {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 0;
 }
 .m-bubble-btn {
-  width: 38px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.3px solid rgba(184, 151, 88, 0.55);
-  background: rgba(12, 18, 28, 0.84);
+  width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1.2px solid rgba(184, 151, 88, 0.55);
+  background: rgba(12, 18, 28, 0.82);
   color: #f0ebe1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
   padding: 0;
   cursor: pointer;
 }
-.m-bubble-btn small { font-size: 8.5px; color: #7ef7c4; font-weight: bold; }
+.m-bubble-btn small { font-size: 8px; color: #7ef7c4; font-weight: bold; }
 .m-bubble-btn.active-prompt {
   border-color: #ffd700 !important;
   background: rgba(68, 50, 12, 0.94) !important;
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
 
 #mobile-joystick-zone {
@@ -607,11 +869,11 @@ body.mobile-ui .battle-bounty-alert {
   justify-content: center;
 }
 .joystick-base {
-  width: 88px;
-  height: 88px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(16, 26, 38, 0.35) 0%, rgba(8, 13, 20, 0.72) 100%);
-  border: 2px solid rgba(126, 247, 196, 0.45);
+  background: radial-gradient(circle, rgba(20, 34, 48, 0.34) 0%, rgba(8, 13, 20, 0.76) 100%);
+  border: 2px solid rgba(126, 247, 196, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -619,8 +881,8 @@ body.mobile-ui .battle-bounty-alert {
 .joystick-base.active { border-color: #ffd700; }
 .joystick-base.sprinting { border-color: #ff9f43; }
 .joystick-knob {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff0bd 0%, #d4af37 60%, #7d5914 100%);
   border: 2px solid #fff5d6;
@@ -630,14 +892,14 @@ body.mobile-ui .battle-bounty-alert {
 
 #mobile-interact-toast {
   position: absolute;
-  bottom: 120px;
+  bottom: 108px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px 10px;
+  padding: 3px 10px;
   background: rgba(14, 24, 20, 0.92);
-  border: 1.4px solid #7ef7c4;
+  border: 1.3px solid #7ef7c4;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: 10.5px;
   color: #7ef7c4;
   font-weight: bold;
   white-space: nowrap;
@@ -645,10 +907,11 @@ body.mobile-ui .battle-bounty-alert {
 }
 #mobile-interact-toast.hidden { display: none !important; }
 
+/* RIGHT WING BOTTOM: Tight MOBA Pad Anchored to Right Edge! */
 #mobile-action-cluster {
   position: absolute;
-  right: max(10px, var(--safe-right));
-  bottom: max(10px, var(--safe-bottom));
+  right: max(10px, calc(var(--safe-right) + 6px));
+  bottom: max(10px, calc(var(--safe-bottom) + 6px));
   display: flex;
   align-items: flex-end;
   gap: 6px;
@@ -657,12 +920,13 @@ body.mobile-ui .battle-bounty-alert {
 .m-mob-col {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  margin-bottom: 2px;
 }
 .m-move-btn {
-  width: 46px;
+  width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 50%;
   border: 1.5px solid #5cc995;
   background: rgba(14, 34, 28, 0.86);
   color: #7ef7c4;
@@ -670,32 +934,33 @@ body.mobile-ui .battle-bounty-alert {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2px;
-  font-size: 16px;
+  padding: 1px;
+  font-size: 15px;
   line-height: 1;
 }
-.m-move-btn .m-sub { font-size: 9px; font-weight: bold; margin-top: 2px; }
+.m-move-btn .m-sub { font-size: 8.5px; font-weight: bold; margin-top: 1px; }
 .m-btn-dash { border-color: #4ce6ff; color: #7ef7f0; background: rgba(12, 28, 40, 0.86); }
+.m-btn-jump { transform: translateX(3px); }
 
 .mobile-skills-panel {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 5px;
-  background: rgba(8, 12, 20, 0.62);
+  gap: 3px;
+  padding: 4px;
+  background: rgba(8, 12, 20, 0.64);
   border: 1px solid rgba(184, 151, 88, 0.35);
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .m-deck-switcher {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
+  gap: 3px;
 }
 .m-deck-tab {
-  padding: 3px 6px;
-  font-size: 10px;
+  padding: 2px 5px;
+  font-size: 9.5px;
   font-weight: bold;
-  border-radius: 6px;
+  border-radius: 5px;
   border: 1px solid rgba(184, 151, 88, 0.38);
   background: rgba(14, 20, 30, 0.85);
   color: #b8b0a2;
@@ -710,18 +975,17 @@ body.mobile-ui .battle-bounty-alert {
 .mobile-special-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  gap: 3px;
 }
 .mobile-gu-grid.hidden,
-.mobile-special-grid.hidden {
-  display: none !important;
-}
+.mobile-special-grid.hidden { display: none !important; }
+
 .m-skill-btn {
   position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  border: 1.4px solid #6b5b40;
+  width: 39px;
+  height: 39px;
+  border-radius: 7px;
+  border: 1.3px solid #6b5b40;
   background: rgba(14, 20, 30, 0.88);
   color: #f0ebe1;
   display: flex;
@@ -730,6 +994,9 @@ body.mobile-ui .battle-bounty-alert {
   justify-content: center;
   padding: 1px;
   overflow: hidden;
+}
+@media (min-width: 780px) {
+  .m-skill-btn { width: 43px; height: 43px; }
 }
 .m-skill-btn.empty-slot { opacity: 0.42; }
 .m-skill-btn.is-pressed,
@@ -742,33 +1009,30 @@ body.mobile-ui .battle-bounty-alert {
   position: absolute;
   top: 1px;
   left: 3px;
-  font-size: 8.5px;
+  font-size: 8px;
   font-weight: bold;
   color: #ffd700;
 }
-.m-skill-btn .m-icon { font-size: 17px; line-height: 1; }
-.m-skill-btn .m-cost { font-size: 8.5px; color: #7ef7f0; line-height: 1; margin-top: 1px; }
+.m-skill-btn .m-icon { font-size: 16px; line-height: 1; }
+.m-skill-btn .m-cost { font-size: 8px; color: #7ef7f0; line-height: 1; margin-top: 1px; }
 .m-skill-btn .m-cd-overlay {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 0; right: 0; bottom: 0;
   background: rgba(0, 0, 0, 0.68);
   pointer-events: none;
 }
 .m-skill-btn .m-cd-text {
   position: absolute;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: bold;
   color: #ffffff;
-  text-shadow: 0 1px 2px #000;
 }
 .m-skill-btn .m-no-essence {
   position: absolute;
   inset: 0;
   background: rgba(90, 12, 18, 0.72);
   color: #ff9f9f;
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: bold;
   display: flex;
   align-items: center;
@@ -779,11 +1043,11 @@ body.mobile-ui .battle-bounty-alert {
 .m-gh-btn { border-color: #d4af37; background: rgba(24, 22, 14, 0.9); }
 .m-gh-btn.is-boarded { border-color: #ffd700 !important; background: rgba(72, 54, 14, 0.96) !important; }
 .m-gh-ult-btn { border-color: #ff5733; background: rgba(52, 18, 12, 0.9); }
-.gu-mobile-art { width: 24px; height: 24px; object-fit: contain; }
+.gu-mobile-art { width: 22px; height: 22px; object-fit: contain; }
 
 /* ==============================================================================
-   4. FULLSCREEN ARENAS ON MOBILE (Blessed Land, Reverse Flow, Defense, Dreams)
-      100% Fullscreen Canvas + Floating Translucent Corner Pills (ZERO Solid Bars!)
+   5. FULLSCREEN EXPLORERS & ARENAS (Grotto-Heaven / Five Regions / Reverse Flow)
+      Split Top-Left & Top-Right Floating Islands + Compact Corner Wings!
    ============================================================================== */
 body.mobile-ui .dream-realm-screen {
   padding: 0 !important;
@@ -797,10 +1061,7 @@ body.mobile-ui .dream-stage-wrap {
   height: 100dvh !important;
   z-index: auto !important;
 }
-body.mobile-ui .dream-stage-wrap > canvas {
-  position: relative;
-  z-index: 1;
-}
+body.mobile-ui .dream-stage-wrap > canvas { position: relative; z-index: 1; }
 body.mobile-ui .dream-stage-wrap canvas {
   border: none !important;
   border-radius: 0 !important;
@@ -808,38 +1069,52 @@ body.mobile-ui .dream-stage-wrap canvas {
   max-height: 100dvh !important;
 }
 
+/* Split Left & Right Floating Top Pills (No solid bar across center-top!) */
 body.mobile-ui .dream-topbar {
   position: fixed !important;
   top: max(5px, var(--safe-top));
-  left: max(6px, var(--safe-left));
-  right: max(6px, var(--safe-right));
+  left: max(8px, var(--safe-left));
+  right: max(8px, var(--safe-right));
   z-index: 25;
-  padding: 4px 8px !important;
-  background: rgba(8, 12, 20, 0.72) !important;
-  border: 1px solid rgba(184, 151, 88, 0.42) !important;
-  border-radius: 8px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
   flex-wrap: nowrap !important;
-  gap: 6px !important;
-  pointer-events: auto;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  pointer-events: none;
 }
 body.mobile-ui .dream-top-title {
+  pointer-events: auto;
   min-width: 0;
+  max-width: 44vw;
+  padding: 4px 8px;
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid rgba(184, 151, 88, 0.45);
+  border-radius: 8px;
   overflow: hidden;
 }
 body.mobile-ui .dream-top-title strong {
-  font-size: 11.5px !important;
+  font-size: 11px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   display: block;
 }
-body.mobile-ui .dream-top-title .sub-text {
-  display: none !important;
-}
+body.mobile-ui .dream-top-title .sub-text { display: none !important; }
 body.mobile-ui .dream-top-stats {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
   flex-wrap: nowrap !important;
   gap: 4px !important;
   flex-shrink: 0;
+  padding: 3px 6px;
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid rgba(184, 151, 88, 0.42);
+  border-radius: 8px;
 }
 body.mobile-ui .dream-top-stats .badge {
   font-size: 9.5px !important;
@@ -862,92 +1137,104 @@ body.mobile-ui #ble-btn-collect,
 body.mobile-ui #ble-act-bestiary,
 body.mobile-ui #ble-act-reroll,
 body.mobile-ui #ble-act-edge,
-body.mobile-ui #ble-act-home {
+body.mobile-ui #ble-act-home,
+body.mobile-ui #fr-coord,
+body.mobile-ui #fr-zoom-out,
+body.mobile-ui #fr-zoom-lbl,
+body.mobile-ui #fr-zoom-in,
+body.mobile-ui #fr-btn-bag,
+body.mobile-ui #fr-btn-ap,
+body.mobile-ui #fr-act-compass,
+body.mobile-ui #fr-act-reroll {
   display: none !important;
 }
 
+/* Explorer Right-Wing Action Pad (Compact, tucked in bottom-right, leaves center open!) */
 body.mobile-ui .dream-action-bar {
   position: fixed !important;
-  right: max(8px, var(--safe-right));
-  bottom: max(10px, var(--safe-bottom));
+  right: max(10px, calc(var(--safe-right) + 6px)) !important;
+  bottom: max(10px, calc(var(--safe-bottom) + 6px)) !important;
   left: auto !important;
   z-index: 25;
-  max-width: calc(100vw - 116px);
-  padding: 4px 6px !important;
-  background: rgba(8, 12, 20, 0.72) !important;
+  max-width: min(330px, 48vw) !important;
+  padding: 4px 5px !important;
+  background: rgba(8, 12, 20, 0.74) !important;
   border: 1px solid rgba(184, 151, 88, 0.4) !important;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
   flex-wrap: wrap !important;
   justify-content: flex-end !important;
   gap: 4px !important;
 }
 body.mobile-ui .dream-act-btn {
   min-width: auto !important;
-  padding: 6px 9px !important;
-  font-size: 10.5px !important;
+  padding: 5px 8px !important;
+  font-size: 10px !important;
   white-space: nowrap;
 }
 
-body.mobile-ui #ble-gu-hotbar {
+body.mobile-ui #ble-gu-hotbar,
+body.mobile-ui #fr-gu-hotbar {
   display: none !important;
   position: fixed !important;
-  right: max(8px, var(--safe-right));
-  bottom: calc(max(10px, var(--safe-bottom)) + 48px);
-  max-width: calc(100vw - 116px);
+  right: max(10px, calc(var(--safe-right) + 6px)) !important;
+  bottom: calc(max(10px, calc(var(--safe-bottom) + 6px)) + 56px) !important;
+  max-width: min(360px, 52vw) !important;
   z-index: 26;
-  padding: 5px !important;
+  padding: 4px !important;
   background: rgba(8, 12, 20, 0.90) !important;
   border: 1.4px solid #d4af37 !important;
   border-radius: 9px !important;
 }
-body.mobile-ui #ble-gu-hotbar.m-hb-open {
+body.mobile-ui #ble-gu-hotbar.m-hb-open,
+body.mobile-ui #fr-gu-hotbar.m-hb-open {
   display: flex !important;
 }
 body.mobile-ui .ble-gu-slot,
 body.mobile-ui .ble-km-slot,
 body.mobile-ui .ble-gh-slot {
-  width: 34px !important;
-  height: 32px !important;
+  width: 32px !important;
+  height: 30px !important;
 }
+body.mobile-ui .fr-interact-banner { bottom: 58px; font-size: 10.5px; padding: 4px 10px; }
 
+/* Left-Wing Explorer Joystick (Ergonomic 86px, does not intrude into center!) */
 body.mobile-ui .vjoy-zone {
-  left: max(10px, var(--safe-left));
-  bottom: max(10px, var(--safe-bottom));
+  position: fixed !important;
+  left: max(12px, calc(var(--safe-left) + 6px)) !important;
+  bottom: max(10px, calc(var(--safe-bottom) + 6px)) !important;
+  z-index: 26 !important;
+  padding: 4px;
 }
-body.mobile-ui .vjoy-base { width: 84px; height: 84px; }
-body.mobile-ui .vjoy-knob { width: 34px; height: 34px; }
+body.mobile-ui .vjoy-base { width: 86px !important; height: 86px !important; border-width: 2px !important; }
+body.mobile-ui .vjoy-knob { width: 34px !important; height: 34px !important; }
 body.mobile-ui .vjoy-lbl { display: none; }
 
 /* ==============================================================================
-   5. TAM VƯƠNG TRUYỀN THỪA ON MOBILE — ZERO OVERLAPPING TOP PANELS!
+   6. TAM VƯƠNG TRUYỀN THỪA ON MOBILE — EDGE-ANCHORED WINGS
    ============================================================================== */
 body.mobile-ui .tk-mobile-only {
   pointer-events: auto !important;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 32px;
-  font-size: 16px !important;
+  width: 36px;
+  height: 30px;
+  font-size: 15px !important;
 }
 body.mobile-ui .tk-hud-top {
   padding: max(5px, var(--safe-top)) max(8px, var(--safe-right)) 0 max(8px, var(--safe-left)) !important;
   align-items: flex-start !important;
 }
 body.mobile-ui .tk-objective-panel {
-  max-width: 58vw !important;
+  max-width: 48vw !important;
   padding: 4px 8px !important;
   background: rgba(10, 14, 22, 0.78) !important;
   cursor: pointer;
 }
 body.mobile-ui .tk-objective-panel .tk-obj-sub,
-body.mobile-ui .tk-objective-panel .tk-relic-belt {
-  display: none !important;
-}
+body.mobile-ui .tk-objective-panel .tk-relic-belt { display: none !important; }
 body.mobile-ui .tk-objective-panel.m-expanded .tk-obj-sub,
-body.mobile-ui .tk-objective-panel.m-expanded .tk-relic-belt {
-  display: flex !important;
-}
+body.mobile-ui .tk-objective-panel.m-expanded .tk-relic-belt { display: flex !important; }
 body.mobile-ui .tk-obj-title {
   font-size: 11px !important;
   white-space: nowrap;
@@ -961,73 +1248,133 @@ body.mobile-ui .tk-top-right {
   align-items: flex-end;
   gap: 4px;
 }
-body.mobile-ui .tk-minimap-wrap {
-  display: none !important;
-}
+body.mobile-ui .tk-minimap-wrap { display: none !important; }
 body.mobile-ui .tk-top-btns {
   display: none !important;
   position: fixed;
-  top: 46px;
+  top: 44px;
   right: 10px;
   z-index: 260;
   width: 176px;
-  padding: 8px;
+  padding: 7px;
   background: rgba(10, 14, 24, 0.96);
   border: 1.6px solid #d4af37;
   border-radius: 9px;
   flex-direction: column !important;
   gap: 5px;
 }
-body.mobile-ui .tk-top-btns.m-open {
-  display: flex !important;
-  pointer-events: auto !important;
+body.mobile-ui .tk-top-btns.m-open { display: flex !important; pointer-events: auto !important; }
+body.mobile-ui .tk-top-btns button { width: 100%; padding: 6px 8px !important; font-size: 11px !important; text-align: left; }
+body.mobile-ui .tk-joystick-zone {
+  left: max(12px, calc(var(--safe-left) + 6px)) !important;
+  bottom: max(10px, calc(var(--safe-bottom) + 6px)) !important;
+  width: 88px !important;
+  height: 88px !important;
 }
-body.mobile-ui .tk-top-btns button {
-  width: 100%;
-  padding: 6px 8px !important;
-  font-size: 11.5px !important;
-  text-align: left;
-}
-body.mobile-ui .tk-joystick-zone { left: 10px; bottom: 10px; width: 90px; height: 90px; }
-body.mobile-ui .tk-action-pad { right: 10px; bottom: 10px; gap: 6px; }
-body.mobile-ui .tk-btn-attack { width: 58px; height: 58px; }
-body.mobile-ui .tk-btn-special { width: 50px; height: 50px; }
-body.mobile-ui .tk-btn-interact { width: 46px; height: 46px; }
-body.mobile-ui .tk-dialogue-box { bottom: 8px; padding: 9px 11px; max-height: 52dvh; overflow-y: auto; }
-body.mobile-ui .tk-cauldron-panel { bottom: 6px; padding: 7px 9px; max-height: 50dvh; overflow-y: auto; }
+body.mobile-ui .tk-action-pad { right: max(10px, var(--safe-right)); bottom: max(10px, var(--safe-bottom)); gap: 6px; }
+body.mobile-ui .tk-btn-attack { width: 52px; height: 52px; }
+body.mobile-ui .tk-btn-special { width: 46px; height: 46px; }
+body.mobile-ui .tk-btn-interact { width: 42px; height: 42px; }
+body.mobile-ui .tk-dialogue-box { bottom: 8px; padding: 8px 11px; max-height: 46dvh; overflow-y: auto; }
+body.mobile-ui .tk-cauldron-panel { bottom: 6px; padding: 7px 9px; max-height: 48dvh; overflow-y: auto; }
 
 /* ==============================================================================
-   6. CLEAN MOBILE MODALS (QuickBag, Settings, Stone Carving, Guide, Bestiary)
+   7. WIDESCREEN MULTI-COLUMN MOBILE MODALS (QuickBag, Settings, Bestiary, Boons)
    ============================================================================== */
+body.mobile-ui .modal-window,
 body.mobile-ui .ext-settings-window,
 body.mobile-ui .qba-window,
-body.mobile-ui .sg-carve-window {
+body.mobile-ui .sg-carve-window,
+body.mobile-ui .stage-intro-window {
   max-width: 96vw !important;
   max-height: 92dvh !important;
 }
-body.mobile-ui .ext-set-row { flex-direction: column; align-items: flex-start; gap: 6px; padding: 7px 9px; }
-body.mobile-ui .ext-set-select,
-body.mobile-ui .ext-slider-wrap { width: 100% !important; max-width: none; }
-body.mobile-ui .ext-kb-grid,
-body.mobile-ui .qba-item-grid,
-body.mobile-ui .qba-gu-grid,
-body.mobile-ui .ble-bestiary-grid,
-body.mobile-ui .rf-boon-cards {
+body.mobile-ui.mobile-landscape .modal-window,
+body.mobile-ui.mobile-landscape .ext-settings-window,
+body.mobile-ui.mobile-landscape .qba-window {
+  width: min(96vw, 880px) !important;
+}
+
+/* Settings Modal: Horizontal Row Left(Label) - Right(Control) & 2-Col Keybinds on Landscape! */
+body.mobile-ui.mobile-landscape .ext-set-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+@media (max-width: 699px) {
+  body.mobile-ui.mobile-landscape .ext-set-list {
+    grid-template-columns: 1fr !important;
+  }
+}
+body.mobile-ui.mobile-landscape .ext-set-row {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px;
+  padding: 6px 8px;
+}
+body.mobile-ui.mobile-landscape .ext-set-select {
+  width: auto !important;
+  max-width: 52% !important;
+  font-size: 11px !important;
+}
+body.mobile-ui.mobile-portrait .ext-set-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 7px 9px;
+}
+body.mobile-ui.mobile-portrait .ext-set-select,
+body.mobile-ui.mobile-portrait .ext-slider-wrap {
+  width: 100% !important;
+  max-width: none;
+}
+
+/* Multi-Column Modal Grids on Landscape (2-3 Cols Side-by-Side!) */
+body.mobile-ui.mobile-landscape .ext-kb-grid,
+body.mobile-ui.mobile-landscape .qba-item-grid,
+body.mobile-ui.mobile-landscape .qba-gu-grid,
+body.mobile-ui.mobile-landscape .ble-bestiary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+@media (min-width: 820px) {
+  body.mobile-ui.mobile-landscape .qba-item-grid,
+  body.mobile-ui.mobile-landscape .qba-gu-grid,
+  body.mobile-ui.mobile-landscape .ble-bestiary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+/* QuickBag 8-slot bar fits on ONE clean row across landscape width! */
+body.mobile-ui.mobile-landscape .qba-eq-grid {
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+/* Reverse Flow Boons: 3 cards Side-by-Side Left-Center-Right! */
+body.mobile-ui.mobile-landscape .rf-boon-cards {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  max-width: 94vw !important;
+}
+
+/* Portrait Modal Fallbacks */
+body.mobile-ui.mobile-portrait .ext-kb-grid,
+body.mobile-ui.mobile-portrait .qba-item-grid,
+body.mobile-ui.mobile-portrait .qba-gu-grid,
+body.mobile-ui.mobile-portrait .ble-bestiary-grid,
+body.mobile-ui.mobile-portrait .rf-boon-cards {
   grid-template-columns: 1fr !important;
   gap: 6px !important;
 }
-body.mobile-ui .qba-eq-grid { grid-template-columns: repeat(4, 1fr) !important; }
-body.mobile-ui .gu-card-icon-wrap { width: 42px; height: 42px; }
-body.mobile-ui .gu-card-art { width: 38px; height: 38px; }
-body.mobile-ui .gu-detail-portrait { width: 64px; height: 64px; min-width: 64px; }
+body.mobile-ui.mobile-portrait .qba-eq-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
 
-/* === V83: FIVE REGIONS MOBILE FULLSCREEN DECLUTTER === */
-body.mobile-ui #fr-coord,body.mobile-ui #fr-zoom-out,body.mobile-ui #fr-zoom-lbl,body.mobile-ui #fr-zoom-in,body.mobile-ui #fr-btn-bag,body.mobile-ui #fr-btn-ap,body.mobile-ui #fr-act-compass,body.mobile-ui #fr-act-reroll{display:none !important}
-body.mobile-ui #fr-gu-hotbar{display:none !important;position:fixed !important;right:max(8px,var(--safe-right));bottom:calc(max(10px,var(--safe-bottom)) + 48px);max-width:calc(100vw - 116px);z-index:26;padding:5px !important;background:rgba(8,12,20,0.90) !important;border:1.4px solid #d4af37 !important;border-radius:9px !important}
-body.mobile-ui #fr-gu-hotbar.m-hb-open{display:flex !important}
-body.mobile-ui .fr-interact-banner{bottom:54px;font-size:10.5px;padding:4px 10px}
-
-/* === V96: BUTTER-SMOOTH MOBILE PINCH-ZOOM & FLOATING QUICK-ZOOM PILL === */
+/* ==============================================================================
+   8. TOUCH PINCH-ZOOM & COMPACT LEFT-WING ZOOM PILL
+   ============================================================================== */
 body.mobile-ui #gameCanvas,
 body.mobile-ui #fiveRegionsCanvas,
 body.mobile-ui #blExplorerCanvas,
@@ -1041,30 +1388,27 @@ body.mobile-ui .dream-stage-wrap {
 .m-quick-zoom-pill {
   display: none;
   position: fixed;
-  left: max(10px, var(--safe-left));
-  top: calc(max(6px, var(--safe-top)) + 44px);
+  left: max(8px, var(--safe-left));
+  top: calc(max(5px, var(--safe-top)) + 40px);
   z-index: 28;
   align-items: center;
-  gap: 3px;
-  padding: 3px 5px;
-  background: rgba(8, 13, 22, 0.80);
-  border: 1.2px solid rgba(212, 175, 55, 0.65);
+  gap: 2px;
+  padding: 2px 4px;
+  background: rgba(8, 13, 22, 0.78);
+  border: 1.2px solid rgba(212, 175, 55, 0.6);
   border-radius: 99px;
-  backdrop-filter: blur(4px);
   touch-action: none;
 }
-body.mobile-ui .m-quick-zoom-pill {
-  display: inline-flex;
-}
+body.mobile-ui .m-quick-zoom-pill { display: inline-flex; }
 .m-quick-zoom-pill button {
-  min-width: 28px;
-  height: 26px;
-  padding: 0 6px;
+  min-width: 24px;
+  height: 23px;
+  padding: 0 5px;
   border-radius: 99px;
-  border: 1px solid rgba(212, 175, 55, 0.45);
+  border: 1px solid rgba(212, 175, 55, 0.42);
   background: rgba(20, 28, 40, 0.92);
   color: #f4ead6;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: bold;
   line-height: 1;
   display: inline-flex;
@@ -1077,90 +1421,38 @@ body.mobile-ui .m-quick-zoom-pill {
   transform: scale(0.94);
 }
 .m-quick-zoom-pill .mqz-lbl {
-  min-width: 44px;
+  min-width: 38px;
   color: #ffd700;
-  font-size: 11px;
+  font-size: 10px;
 }
 
-/* === V96: ERGONOMIC MOBILE MOVEMENT CONTROLS (THUMB COMFORT ZONE) === */
-body.mobile-ui .m-left-pad {
-  left: max(22px, calc(var(--safe-left) + 12px)) !important;
-  bottom: max(20px, calc(var(--safe-bottom) + 12px)) !important;
-  gap: 14px !important;
+/* ==============================================================================
+   9. DEEP LOW-END MOBILE PERFORMANCE MODE (v128 preserved!)
+   ============================================================================== */
+body.low-end-mobile *,
+body.low-end-mobile *::before,
+body.low-end-mobile *::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  filter: none !important;
 }
-body.mobile-ui .m-left-utils {
-  gap: 7px !important;
-  margin-left: 2px;
+body.low-end-mobile .item-card,
+body.low-end-mobile .card-box,
+body.low-end-mobile .btn-primary,
+body.low-end-mobile .btn-secondary,
+body.low-end-mobile .btn-accent,
+body.low-end-mobile .btn-danger,
+body.low-end-mobile .skill-slot,
+body.low-end-mobile .m-btn,
+body.low-end-mobile .progress-fill,
+body.low-end-mobile .bl-alert-dot,
+body.low-end-mobile .momentum-btn-ready {
+  animation: none !important;
+  transition: none !important;
 }
-body.mobile-ui #mobile-joystick-zone {
-  width: 118px !important;
-  height: 118px !important;
-}
-body.mobile-ui .joystick-base {
-  width: 108px !important;
-  height: 108px !important;
-  border-width: 2.2px !important;
-  background: radial-gradient(circle, rgba(20, 34, 48, 0.38) 0%, rgba(8, 13, 20, 0.78) 100%) !important;
-}
-body.mobile-ui .joystick-knob {
-  width: 44px !important;
-  height: 44px !important;
-}
-body.mobile-ui #mobile-action-cluster {
-  right: max(16px, calc(var(--safe-right) + 8px)) !important;
-  bottom: max(16px, calc(var(--safe-bottom) + 8px)) !important;
-  gap: 10px !important;
-}
-body.mobile-ui .m-mob-col {
-  gap: 8px !important;
-  margin-bottom: 4px;
-}
-body.mobile-ui .m-move-btn {
-  width: 52px !important;
-  height: 50px !important;
-  border-radius: 50% !important;
-  font-size: 17px !important;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-}
-body.mobile-ui .m-btn-jump {
-  transform: translateX(6px);
-}
-body.mobile-ui .m-btn-dash {
-  transform: translateX(-2px);
-}
-
-/* Explorer / Blessed Land / Five Regions / Reverse Flow / Three Kings Joystick */
-body.mobile-ui .vjoy-zone {
-  position: fixed !important;
-  left: max(22px, calc(var(--safe-left) + 12px)) !important;
-  bottom: max(20px, calc(var(--safe-bottom) + 12px)) !important;
-  z-index: 26 !important;
-  padding: 6px;
-}
-body.mobile-ui .vjoy-base {
-  width: 108px !important;
-  height: 108px !important;
-  border-width: 2.2px !important;
-}
-body.mobile-ui .vjoy-knob {
-  width: 44px !important;
-  height: 44px !important;
-}
-body.mobile-ui .dream-action-bar {
-  right: max(14px, calc(var(--safe-right) + 6px)) !important;
-  bottom: max(16px, calc(var(--safe-bottom) + 8px)) !important;
-  max-width: calc(100vw - 166px) !important;
-  gap: 6px !important;
-}
-body.mobile-ui #ble-gu-hotbar,
-body.mobile-ui #fr-gu-hotbar {
-  right: max(14px, calc(var(--safe-right) + 6px)) !important;
-  bottom: calc(max(16px, calc(var(--safe-bottom) + 8px)) + 52px) !important;
-  max-width: calc(100vw - 166px) !important;
-}
-body.mobile-ui .tk-joystick-zone {
-  left: max(20px, calc(var(--safe-left) + 10px)) !important;
-  bottom: max(20px, calc(var(--safe-bottom) + 10px)) !important;
-  width: 108px !important;
-  height: 108px !important;
+body.low-end-mobile canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
