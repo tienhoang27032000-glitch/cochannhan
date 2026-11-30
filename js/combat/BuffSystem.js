@@ -62,25 +62,28 @@ ent._dotTick=(ent._dotTick||0) + dt;
 if (ent._dotTick>=0.6) {
 ent._dotTick=0;
 const pRank=c.aperture?(c.aperture.rank||1) :1;
-const dotBlocked=((ent.rank||1) - pRank>=2)||(pRank<=5&&(ent.rank||1)>=6);
+const pIsPseudo=Boolean(c.aperture&&typeof c.aperture.isPseudoVenerable==="function"&&c.aperture.isPseudoVenerable());
+const entEffRank=ent.isVenerable?Math.max(9,ent.rank||9) :(ent.rank||1);
+const dotBlocked=(entEffRank - pRank>=2)||(pRank<=5&&entEffRank>=6);
+const venDotMult=(entEffRank>=9&&pRank<9)?(pIsPseudo?0.05 :0.01) :1.0;
 if (ent.burnTimer&&ent.burnTimer>0) {
 ent.burnTimer=Math.max(0,ent.burnTimer - 0.6);
 if (!dotBlocked) {
-const dealt=c.enemies.damageEntity(ent,ent.burnDamage||4,c.player,c,true);
+const dealt=c.enemies.damageEntity(ent,Math.max(1,Math.round((ent.burnDamage||4)*venDotMult)),c.player,c,true);
 if (dealt>0) c.spawnFloatingText(ent.x,ent.y - 16,`🔥 -${dealt}`,"#ff5733");
 }
 }
 if (ent.bleedTimer&&ent.bleedTimer>0) {
 ent.bleedTimer=Math.max(0,ent.bleedTimer - 0.6);
 if (!dotBlocked) {
-const dealt=c.enemies.damageEntity(ent,(ent.bleedDamage||4)*(ent.bleedStacks||1),c.player,c,true);
+const dealt=c.enemies.damageEntity(ent,Math.max(1,Math.round((ent.bleedDamage||4)*(ent.bleedStacks||1)*venDotMult)),c.player,c,true);
 if (dealt>0) c.spawnFloatingText(ent.x,ent.y - 16,`🩸 -${dealt}`,"#e03e3e");
 }
 }
 if (ent.poisonTimer&&ent.poisonTimer>0) {
 ent.poisonTimer=Math.max(0,ent.poisonTimer - 0.6);
 if (!dotBlocked) {
-const dealt=c.enemies.damageEntity(ent,ent.poisonDamage||4,c.player,c,true);
+const dealt=c.enemies.damageEntity(ent,Math.max(1,Math.round((ent.poisonDamage||4)*venDotMult)),c.player,c,true);
 if (dealt>0) c.spawnFloatingText(ent.x,ent.y - 16,`☠️ -${dealt}`,"#9b59b6");
 }
 }

@@ -72,10 +72,10 @@ if (!b.isBoss&& !b.isVenerable) {
 if (!this._beastSpriteCache) this._beastSpriteCache=new Map();
 const r0=Math.round(b.radius||16);
 const fDir=(this.player&&this.player.x<b.x)? -1 :1;
-const animF=Math.floor((t*1.6) + (b.x||0)*0.01) % 2;
+const animF=Math.floor((t*2.4) + (b.x||0)*0.01) % 4;
 const key=`${b.typeId||"wolf"}_${b.color||""}_${b.isElite?1 :0}_${b.enraged?1 :0}_${r0}_${fDir}_${animF}`;
 let spr=this._beastSpriteCache.get(key);
-const dim=Math.max(84,Math.ceil(r0*5.2));
+const dim=Math.max(92,Math.ceil(r0*5.4));
 const half=dim*0.5;
 if (!spr) {
 spr=document.createElement("canvas");
@@ -83,8 +83,9 @@ spr.width=dim*2;spr.height=dim*2;
 const sctx=spr.getContext("2d");
 sctx.scale(2,2);
 sctx.translate(half,half);
-this._drawBeastArtDirect(sctx,b,animF===0?0.3 :1.85,fDir);
-if (this._beastSpriteCache.size>=96) {
+const _fTimes=[0.20,0.98,1.76,2.54];
+this._drawBeastArtDirect(sctx,b,_fTimes[animF]||0.20,fDir);
+if (this._beastSpriteCache.size>=180) {
 const oldK=this._beastSpriteCache.keys().next().value;
 this._beastSpriteCache.delete(oldK);
 }
@@ -146,8 +147,10 @@ ctx.fill();
 
 ctx.scale(faceDir*scale,scale);
 
-// --- 1. DESOLATE THUNDER DRAGON (Thái Cổ Lôi Giao Hoang Thú) ---
-if (tid==="desolate_thunder_dragon"||nm.includes("giao")||nm.includes("long")||nm.includes("niên thú")) {
+// --- 20 NEW BESPOKE XIANXIA BEASTS (Exact typeId match with unique animation!) ---
+if (global.VanCoBeastExpansion20&&global.VanCoBeastExpansion20.hasBeast(tid)&&global.VanCoBeastExpansion20.drawBeastVector(ctx,tid,t,enraged)) {
+// Rendered by bespoke 20-beast expansion engine!
+} else if (tid==="desolate_thunder_dragon"||nm.includes("giao")||nm.includes("long")||nm.includes("niên thú")) {
 const mainCol=enraged?"#ff4d6d" :(b.color||"#9b59b6");
 const bellyCol="#e8d5ff";
 // Sinuous 8-segment coiling dragon body

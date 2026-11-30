@@ -23,6 +23,8 @@ this.beams=[];
 this.lightningArcs=[];
 this.afterimages=[];
 this.particles=[];
+this.castSigils=[];
+this.killerCutin=null;
 this.floatingTexts=[];
 this.comboCount=0;
 this.comboTimer=0;
@@ -72,6 +74,8 @@ this.beams=[];
 this.lightningArcs=[];
 this.afterimages=[];
 this.particles=[];
+this.castSigils=[];
+this.killerCutin=null;
 this.floatingTexts=[];
 this.comboCount=0;
 this.comboTimer=0;
@@ -100,11 +104,11 @@ if (this.player&&typeof this.player.triggerJump==="function") {
 const jRes=this.player.triggerJump(this.map);
 if (jRes&&jRes.jumped) {
 if (global.vanCoSfx) global.vanCoSfx.play("jump");
-if (jRes.isDoubleJump) {
-this._spawnParticleBurst(this.player.x,this.player.y - this.player.z + 10,"#7ef7c4",6);
-this.spawnFloatingText(this.player.x,this.player.y - this.player.z - 28,"Khinh Công!","#7ef7c4");
-} else if (this.map&&this.map.isWaterAt&&this.map.isWaterAt(this.player.x,this.player.y)) {
-this._spawnParticleBurst(this.player.x,this.player.y + 6,"#a8f0ff",7);
+} else if (jRes&&jRes.blockedBySwim) {
+const nowMs=performance.now();
+if (!this._lastSwimJumpMsg||nowMs - this._lastSwimJumpMsg>1200) {
+this._lastSwimJumpMsg=nowMs;
+this.spawnFloatingText(this.player.x,this.player.y - 28,"🏊 Đang bơi không thể nhảy!","#4ce6ff");
 }
 }
 }
@@ -508,7 +512,7 @@ const multiHitFalloff=target._kmBurstCount===1
 ?1.0
 :(target._kmBurstCount===2?0.75 :(target._kmBurstCount===3?0.58 :0.45));
 const tierFortitude=target.isVenerable
-?0.88
+?0.78
 :(target.isBoss?0.75 :(target.isElite?0.82 :0.90));
 killerMoveMit=multiHitFalloff*tierFortitude;
 }
@@ -557,7 +561,7 @@ this._registerComboHit();
 target.hitFlashTimer=0.14;
 if ((target.isBoss||target.isElite)&&(!target.staggeredTimer||target.staggeredTimer<=0)) {
 if (!target.maxPoise) {
-target.maxPoise=target.isVenerable?240 :(target.isBoss?120 :60);
+target.maxPoise=target.isVenerable?420 :(target.isBoss?120 :60);
 target.poise=target.maxPoise;
 }
 const poiseHit=(sourceEffect.isKillerMove?26 :(roll.isCrit?14 :8)) + (counterInfo.relation==="counter"?10 :0) + (sourceEffect.poiseBonus||0);
@@ -574,8 +578,12 @@ this.spawnFloatingText(target.x,target.y - 46,"💥 PHÁ THẾ! (+45% Sát Thư�
 if (sourceEffect.path) {
 this._checkDaoElementalReaction(target,sourceEffect.path,actualDmg);
 }
-if (suppression.suppressed&&target.isBoss&&Math.random()<0.35) {
-this.spawnFloatingText(target.x,target.y - 40,`🛡️ ${suppression.label}`,"#ff9f43");
+if (suppression.suppressed&&(target.isBoss||target.isVenerable)) {
+const nowMs=performance.now();
+if (!target._lastSuppTextAt||nowMs - target._lastSuppTextAt>1100) {
+target._lastSuppTextAt=nowMs;
+this.spawnFloatingText(target.x,target.y - 42,suppression.label,"#ff9f43");
+}
 }
 if (roll.isCrit) {
 this.spawnFloatingText(target.x,target.y - 26,`BẠO KÍCH -${Math.round(actualDmg)}!`,"#ffd700");
@@ -583,7 +591,7 @@ this.triggerScreenShake(3.5,0.14);
 } else {
 this.spawnFloatingText(target.x,target.y - 20,`-${Math.round(actualDmg)}`,"#f7c948");
 }
-this._spawnParticleBurst(target.x,target.y,sourceEffect.color||"#e05252",roll.isCrit?12 :6);
+this.spawnImpactVfx(target.x,target.y,sourceEffect.color||"#e05252",roll.isCrit,sourceEffect.path||null);
 const totalLifesteal=(sourceEffect.lifesteal||0) + (roll.extraLifesteal||0);
 if (totalLifesteal>0&&this.player) {
 const healVal=Math.max(1,Math.round(actualDmg*totalLifesteal));
@@ -636,31 +644,78 @@ yy=y1 + param*D;
 }
 return Math.hypot(px - xx,py - yy);
 }
-_spawnParticleBurst(x,y,color,count=10) {
-if (this._fxBurstThisFrame>=5) return;
+_spawnParticleBurst(x,y,color,count=10,kind=null) {
+if (this._fxBurstThisFrame>=8) return;
 this._fxBurstThisFrame +=1;
-const _q=global.vanCoSettings?global.vanCoSettings.get("graphicsQuality") :"high";
-const _qMult=_q==="low"?0.28 :(_q==="medium"?0.58 :1.0);
+const _pScale=(global.vanCoSettings&&typeof global.vanCoSettings.getParticleScale==="function")
+?global.vanCoSettings.getParticleScale()
+:1.0;
 const isMob=document.body&&document.body.classList.contains("mobile-ui");
-const cap=Math.max(16,Math.round((isMob?42 :72)*_qMult));
-const actualCount=Math.max(1,Math.min(10,Math.round((isMob?Math.min(count,6) :Math.min(count,10))*_qMult)));
+const _fxR=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+const cap=_fxR===0?10 :Math.max(20,Math.round((isMob?56 :96)*Math.max(0.35,_pScale)));
+const actualCount=Math.max(1,Math.min(14,Math.round((isMob?Math.min(count,8) :Math.min(count,14))*Math.max(0.28,_pScale))));
 if (this.particles.length>=cap) {
 this.particles.splice(0,Math.min(actualCount,this.particles.length));
 }
+const pKind=kind||"spark";
 for (let i=0;i<actualCount;i++) {
 const ang=Math.random()*Math.PI*2;
-const spd=35 + Math.random()*120;
+const spd=(pKind==="smoke"?22 :55) + Math.random()*(pKind==="spark"?195 :135);
+const life=0.24 + Math.random()*0.34;
 this.particles.push({
-x:x,
-y:y,
-vx:Math.cos(ang)*spd,
-vy:Math.sin(ang)*spd,
-size:2.5 + Math.random()*3.5,
-color:color,
+kind:pKind,
+x:x,y:y,
+vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,
+drag:pKind==="spark"?0.90 :(pKind==="petal"?0.94 :0.92),
+rot:ang,vrot:(Math.random() - 0.5)*10,
+size:2.6 + Math.random()*3.6,
+color:color||"#ffd700",
 alpha:1.0,
-life:0.25 + Math.random()*0.35
+life:life,maxLife:life
 });
 }
+}
+spawnImpactVfx(x,y,color,isCrit=false,path=null) {
+const _fxR=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (_fxR===0) {
+if (isCrit) this._spawnParticleBurst(x,y,color||"#ffd700",2,"ember");
+return;
+}
+const V=global.VanCoSkillVfx;
+const pDef=(V&&path&&V.PATH_DEFAULTS[path])?V.PATH_DEFAULTS[path] :null;
+const pKind=(pDef&&pDef.pKind)||"spark";
+const col=color||(pDef&&pDef.c1)||"#ffd700";
+// Crisp Slash Cross Flash + Expanding Shockwave Ring!
+const baseRot=Math.random()*Math.PI;
+this.particles.push({kind:"slash",x,y,vx:0,vy:0,drag:1,rot:baseRot,vrot:0,size:isCrit?4.8 :3.2,color:isCrit?"#ffd700" :col,alpha:1,life:0.18,maxLife:0.18});
+if (isCrit) {
+this.particles.push({kind:"slash",x,y,vx:0,vy:0,drag:1,rot:baseRot + Math.PI*0.5,vrot:0,size:4.6,color:"#ffffff",alpha:1,life:0.18,maxLife:0.18});
+this.particles.push({kind:"ring",x,y,vx:0,vy:0,drag:1,r:10,vr:210,size:3.5,color:"#ffd700",alpha:1,life:0.26,maxLife:0.26});
+} else {
+this.particles.push({kind:"ring",x,y,vx:0,vy:0,drag:1,r:6,vr:145,size:2.4,color:col,alpha:0.9,life:0.20,maxLife:0.20});
+}
+this._spawnParticleBurst(x,y,col,isCrit?12 :6,pKind);
+}
+spawnCastSigil(opts={}) {
+const _fxR=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (_fxR<=1) return;
+if (!this.castSigils) this.castSigils=[];
+if (this.castSigils.length>=6) this.castSigils.shift();
+const dur=opts.duration||(opts.isKiller?0.62 :0.40);
+this.castSigils.push({
+x:opts.x!==undefined?opts.x :(this.player?this.player.x :0),
+y:opts.y!==undefined?opts.y :(this.player?this.player.y :0),
+color:opts.color||"#ffd700",
+maxR:opts.maxR||(opts.isKiller?96 :54),
+isKiller:Boolean(opts.isKiller),
+guRef:opts.guRef||null,
+life:dur,maxLife:dur
+});
+}
+triggerKillerCutin(title,sub="",color="#ffd700",duration=1.35) {
+const _fxR=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (_fxR<=1) return;
+this.killerCutin={title,sub,color,life:duration,maxLife:duration};
 }
 spawnFloatingText(x,y,text,color="#ffffff") {
 if (global.vanCoSettings&& !global.vanCoSettings.get("floatingTextEnabled")) return;

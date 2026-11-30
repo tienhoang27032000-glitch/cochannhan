@@ -35,12 +35,26 @@ this.afterimages[i].life -=dt;
 this.afterimages[i].alpha=Math.max(0,this.afterimages[i].life*2);
 if (this.afterimages[i].life<=0) this.afterimages.splice(i,1);
 }
+if (this.castSigils) {
+for (let i=this.castSigils.length - 1;i>=0;i--) {
+this.castSigils[i].life -=dt;
+if (this.castSigils[i].life<=0) this.castSigils.splice(i,1);
+}
+}
+if (this.killerCutin) {
+this.killerCutin.life -=dt;
+if (this.killerCutin.life<=0) this.killerCutin=null;
+}
 for (let i=this.particles.length - 1;i>=0;i--) {
 const pt=this.particles[i];
 pt.x +=pt.vx*dt;
 pt.y +=pt.vy*dt;
+if (pt.drag&&pt.drag<1) {const d=Math.pow(pt.drag,dt*60);pt.vx *=d;pt.vy *=d;}
+if (pt.vrot) pt.rot=(pt.rot||0) + pt.vrot*dt;
+if (pt.vr) pt.r=(pt.r||8) + pt.vr*dt;
 pt.life -=dt;
-pt.alpha=Math.max(0,pt.life*2.5);
+const ml=pt.maxLife||0.4;
+pt.alpha=Math.max(0,Math.min(1,pt.life / ml));
 if (pt.life<=0) this.particles.splice(i,1);
 }
 for (let i=this.floatingTexts.length - 1;i>=0;i--) {
@@ -56,7 +70,11 @@ _updateProjectiles(dt) {
 for (let i=this.projectiles.length - 1;i>=0;i--) {
 const p=this.projectiles[i];
 p.trail.push({x:p.x,y:p.y});
-if (p.trail.length>6) p.trail.shift();
+if (p.trail.length>9) p.trail.shift();
+const _fxLvl=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :3;
+if (_fxLvl>=3&&Math.random()<0.26&&this.particles.length<80) {
+this.particles.push({kind:"ember",x:p.x + (Math.random()-0.5)*6,y:p.y + (Math.random()-0.5)*6,vx:-p.vx*0.08 + (Math.random()-0.5)*28,vy:-p.vy*0.08 + (Math.random()-0.5)*28,drag:0.9,size:2.4,color:p.color,alpha:0.85,life:0.22,maxLife:0.22});
+}
 if (p.spinning) {
 p.spinAngle +=dt*18;
 }
@@ -339,11 +357,15 @@ const t=performance.now()*0.005;
 ctx.save();
 
 // 1. Ground Zones (ZERO setLineDash! Viewport-culled + fast segmented solid arcs)
+const V=global.VanCoSkillVfx;
 for (let i=0;i<this.groundZones.length;i++) {
 const gz=this.groundZones[i];
 const sx=gz.x - camX;
 const sy=gz.y - camY;
 if (sx + gz.radius< -20||sy + gz.radius< -20||sx - gz.radius>viewW + 20||sy - gz.radius>viewH + 20) continue;
+if (V&&typeof V.drawGroundZone==="function") {
+V.drawGroundZone(ctx,gz,sx,sy,t + i*0.5);
+} else {
 ctx.globalAlpha=Math.min(0.36,gz.duration*0.2);
 ctx.fillStyle=gz.color;
 ctx.beginPath();ctx.arc(sx,sy,gz.radius,0,Math.PI*2);ctx.fill();
@@ -351,15 +373,15 @@ ctx.globalAlpha=Math.min(0.68,gz.duration*0.35);
 ctx.strokeStyle="#ffffff";ctx.lineWidth=1.5;
 this._drawSegmentedRing(ctx,sx,sy,gz.radius,t*0.7 + i,6);
 }
+}
 
 // 2. Dash Afterimages
 for (let i=0;i<this.afterimages.length;i++) {
 const ai=this.afterimages[i];
 const sx=ai.x - camX;const sy=ai.y - camY;
-if (sx< -30||sy< -30||sx>viewW + 30||sy>viewH + 30) continue;
-ctx.globalAlpha=ai.alpha;
-ctx.fillStyle=ai.color;
-ctx.fillRect(sx - 8,sy - 14,16,26);
+if (sx< -40||sy< -40||sx>viewW + 40||sy>viewH + 40) continue;
+if (V&&typeof V.drawAfterimage==="function") V.drawAfterimage(ctx,ai,sx,sy);
+else {ctx.globalAlpha=ai.alpha;ctx.fillStyle=ai.color;ctx.fillRect(sx - 8,sy - 14,16,26);}
 }
 ctx.globalAlpha=1;
 
@@ -386,33 +408,20 @@ if (sx + aoe.radius< -20||sy + aoe.radius< -20||sx - aoe.radius>viewW + 20||sy -
 const progress=1 - aoe.duration / aoe.maxDuration;
 const currentRadius=aoe.radius*(0.35 + progress*0.65);
 const alpha=Math.max(0.12,aoe.duration / aoe.maxDuration);
-ctx.globalAlpha=alpha*0.52;
-ctx.fillStyle=aoe.color;
+if (V&&typeof V.drawAoE==="function") {
+V.drawAoE(ctx,aoe,sx,sy,currentRadius,progress,alpha,t + i*0.4);
+} else {
+ctx.globalAlpha=alpha*0.52;ctx.fillStyle=aoe.color;
 ctx.beginPath();ctx.arc(sx,sy,currentRadius,0,Math.PI*2);ctx.fill();
-ctx.globalAlpha=alpha;
-ctx.lineWidth=2.4;ctx.strokeStyle="#ffffff";
-ctx.beginPath();ctx.arc(sx,sy,currentRadius,0,Math.PI*2);ctx.stroke();
-ctx.strokeStyle="rgba(255, 225, 130, 0.78)";ctx.lineWidth=1.5;
-this._drawSegmentedRing(ctx,sx,sy,currentRadius*0.68,-t*1.2 + i,4);
+}
 }
 ctx.globalAlpha=1;
 
 // 6. Orbiters (inline trigonometry — zero save/restore!)
 if (this.player&&this.orbiters.length>0) {
 const px=this.player.x - camX;const py=this.player.y - camY;
-ctx.lineWidth=1;ctx.strokeStyle="#ffffff";
 for (let i=0;i<this.orbiters.length;i++) {
-const orb=this.orbiters[i];
-const ox=px + Math.cos(orb.angle)*orb.radius;
-const oy=py + Math.sin(orb.angle)*orb.radius;
-const a=orb.angle + Math.PI / 2;
-const ca=Math.cos(a);const sa=Math.sin(a);
-ctx.fillStyle=orb.color;
-ctx.beginPath();
-ctx.moveTo(ox + sa*12,oy - ca*12);
-ctx.lineTo(ox + ca*7 - sa*8,oy + sa*7 + ca*8);
-ctx.lineTo(ox - ca*7 - sa*8,oy - sa*7 + ca*8);
-ctx.closePath();ctx.fill();ctx.stroke();
+if (V&&typeof V.drawOrbiter==="function") V.drawOrbiter(ctx,this.orbiters[i],px,py,t);
 }
 }
 
@@ -420,44 +429,31 @@ ctx.closePath();ctx.fill();ctx.stroke();
 for (let i=0;i<this.beastPhantoms.length;i++) {
 const bp=this.beastPhantoms[i];
 const sx=bp.x - camX;const sy=bp.y - camY;
-if (sx + bp.radius< -30||sy + bp.radius< -30||sx - bp.radius>viewW + 30||sy - bp.radius>viewH + 30) continue;
-ctx.beginPath();ctx.arc(sx,sy,bp.radius,0,Math.PI*2);
-ctx.fillStyle="rgba(224, 122, 69, 0.28)";ctx.fill();
-ctx.lineWidth=2.5;ctx.strokeStyle=bp.color;ctx.stroke();
-const spr=this._getCachedIconSprite(bp.icon,30);
-ctx.drawImage(spr,sx - spr.width/2,sy - spr.height/2);
+if (sx + bp.radius< -50||sy + bp.radius< -50||sx - bp.radius>viewW + 50||sy - bp.radius>viewH + 50) continue;
+const spr=this._getCachedIconSprite(bp.icon,32);
+if (V&&typeof V.drawBeastPhantom==="function") V.drawBeastPhantom(ctx,bp,sx,sy,spr,t);
+else {ctx.drawImage(spr,sx - spr.width/2,sy - spr.height/2);}
 }
 
 // 8. Laser Beams
 if (this.beams.length>0) {
-ctx.lineCap="round";
 for (let i=0;i<this.beams.length;i++) {
 const b=this.beams[i];
+if (V&&typeof V.drawBeam==="function") {
+V.drawBeam(ctx,b,camX,camY,t);
+} else {
 const ratio=Math.max(0.1,b.life / b.maxLife);
-ctx.globalAlpha=ratio;
-ctx.strokeStyle=b.color;
-ctx.lineWidth=b.width*ratio;
+ctx.globalAlpha=ratio;ctx.strokeStyle=b.color;ctx.lineWidth=b.width*ratio;
 ctx.beginPath();ctx.moveTo(b.x1 - camX,b.y1 - camY);ctx.lineTo(b.x2 - camX,b.y2 - camY);ctx.stroke();
-ctx.strokeStyle="#ffffff";
-ctx.lineWidth=Math.max(2,b.width*0.35);
-ctx.stroke();
+}
 }
 ctx.globalAlpha=1;
 }
 
 // 9. Lightning Arcs
 if (this.lightningArcs.length>0) {
-ctx.lineWidth=2.4;
 for (let i=0;i<this.lightningArcs.length;i++) {
-const arc=this.lightningArcs[i];
-const x1=arc.x1 - camX;const y1=arc.y1 - camY;
-const x2=arc.x2 - camX;const y2=arc.y2 - camY;
-ctx.strokeStyle=arc.color;
-ctx.beginPath();
-ctx.moveTo(x1,y1);
-ctx.lineTo((x1 + x2)*0.5 + (Math.random() - 0.5)*22,(y1 + y2)*0.5 + (Math.random() - 0.5)*22);
-ctx.lineTo(x2,y2);
-ctx.stroke();
+if (V&&typeof V.drawLightningArc==="function") V.drawLightningArc(ctx,this.lightningArcs[i],camX,camY,t);
 }
 }
 
@@ -466,30 +462,23 @@ for (let i=0;i<this.fallingStrikes.length;i++) {
 const fs=this.fallingStrikes[i];
 const tx=fs.targetX - camX;const ty=fs.targetY - camY;
 if (tx< -80||ty< -260||tx>viewW + 80||ty>viewH + 80) continue;
-ctx.strokeStyle=fs.color;ctx.lineWidth=1.8;ctx.globalAlpha=0.45;
-ctx.beginPath();ctx.arc(tx,ty,fs.radius*0.7,0,Math.PI*2);ctx.stroke();
+if (V&&typeof V.drawFallingStrike==="function") {
+V.drawFallingStrike(ctx,fs,tx,ty,t);
+} else {
 ctx.globalAlpha=0.95;ctx.fillStyle=fs.color;
 ctx.beginPath();ctx.arc(tx,ty - fs.currentYOffset,10,0,Math.PI*2);ctx.fill();
+}
 }
 ctx.globalAlpha=1;
 
 // 11. Projectiles (viewport-culled, single batched trail pass + fast crescent)
 const pLen=this.projectiles.length;
 if (pLen>0) {
-ctx.lineWidth=3.6;ctx.globalAlpha=0.32;
 for (let i=0;i<pLen;i++) {
 const p=this.projectiles[i];
 const sx=p.x - camX;const sy=p.y - camY;
-if (sx< -60||sy< -60||sx>viewW + 60||sy>viewH + 60) continue;
-if (p.trail.length>1) {
-ctx.strokeStyle=p.color;
-ctx.beginPath();
-ctx.moveTo(p.trail[0].x - camX,p.trail[0].y - camY);
-for (let idx=1;idx<p.trail.length;idx++) {
-ctx.lineTo(p.trail[idx].x - camX,p.trail[idx].y - camY);
-}
-ctx.stroke();
-}
+if (sx< -90||sy< -90||sx>viewW + 90||sy>viewH + 90) continue;
+if (V&&typeof V.drawProjectileTrail==="function") V.drawProjectileTrail(ctx,p,camX,camY);
 }
 ctx.globalAlpha=1;
 ctx.strokeStyle="#ffffff";ctx.lineWidth=1.2;
@@ -498,25 +487,30 @@ const p=this.projectiles[i];
 const sx=p.x - camX;const sy=p.y - camY;
 if (sx< -60||sy< -60||sx>viewW + 60||sy>viewH + 60) continue;
 const ang=p.spinning?p.spinAngle :p.angle;
-ctx.save();
-ctx.translate(sx,sy);ctx.rotate(ang);
-ctx.fillStyle=p.color;
-ctx.beginPath();
-ctx.arc(0,0,p.radius*0.78,-Math.PI*0.45,Math.PI*0.45,false);
-ctx.arc(-6,0,p.radius*0.60,Math.PI*0.35,-Math.PI*0.35,true);
-ctx.closePath();ctx.fill();ctx.stroke();
+if (V&&typeof V.drawProjectile==="function") {
+V.drawProjectile(ctx,p,sx,sy,ang,t);
+} else {
+ctx.save();ctx.translate(sx,sy);ctx.rotate(ang);ctx.fillStyle=p.color;
+ctx.beginPath();ctx.arc(0,0,p.radius*0.78,-Math.PI*0.45,Math.PI*0.45,false);ctx.arc(-6,0,p.radius*0.60,Math.PI*0.35,-Math.PI*0.35,true);ctx.closePath();ctx.fill();ctx.stroke();
 ctx.restore();
 }
 }
+}
 
-// 12. Particles (ZERO per-particle save/restore! Viewport-culled!)
+// 11b. Cast Sigils & Gu Worm Phantom Silhouettes
+if (this.castSigils&&this.castSigils.length>0) {
+for (let i=0;i<this.castSigils.length;i++) {
+const sg=this.castSigils[i];
+if (V&&typeof V.drawCastSigil==="function") V.drawCastSigil(ctx,sg,sg.x - camX,sg.y - camY,t);
+}
+}
+// 12. Typed Cinema-Grade VFX Particles (Sparks, Slashes, Rings, Petals, Shards, Runes, Embers!)
 for (let i=0;i<this.particles.length;i++) {
 const pt=this.particles[i];
 const px=pt.x - camX;const py=pt.y - camY;
-if (px< -16||py< -16||px>viewW + 16||py>viewH + 16) continue;
-ctx.globalAlpha=pt.alpha;
-ctx.fillStyle=pt.color;
-ctx.fillRect(px,py,pt.size,pt.size);
+if (px< -48||py< -48||px>viewW + 48||py>viewH + 48) continue;
+if (V&&typeof V.drawParticle==="function") V.drawParticle(ctx,pt,px,py);
+else {ctx.globalAlpha=pt.alpha;ctx.fillStyle=pt.color;ctx.fillRect(px,py,pt.size,pt.size);}
 }
 ctx.globalAlpha=1;
 
@@ -547,6 +541,10 @@ ctx.globalAlpha=1;
 }
 
 ctx.restore();
+if (this.killerCutin&&V&&typeof V.drawKillerCutinBanner==="function") {
+const _dprCut=(this.game&&this.game.renderDpr)?this.game.renderDpr :1;
+V.drawKillerCutinBanner(ctx,this.killerCutin,(this.game&&this.game.viewWidth)||viewW,_dprCut);
+}
 this._renderComboAndDashUI(ctx,t);
 },
 _renderEnemyStatusOverlays(ctx,camX,camY,viewW=1400,viewH=900) {
@@ -618,23 +616,24 @@ ctx.font=isMobile?"10px Georgia" :"12px Georgia";
 ctx.fillText(`Khuếch đại: +${bonusPct}%`,boxX + 8,boxY + (isMobile?31 :43));
 ctx.restore();
 }
-if (isMobile) {ctx.restore();return;}
+if (!isMobile) {
 const _stUi=global.vanCoSettings;
 const _jKey=_stUi?_stUi.getKeyLabel("jump") :"SPACE";
 const _dKey=_stUi?_stUi.getKeyLabel("dash") :"G";
 const inAir=Boolean(this.player&&this.player.z>2);
+const inSwim=Boolean(this.player&&this.player.isSwimming);
 ctx.save();
 ctx.fillStyle="rgba(14, 18, 26, 0.85)";
-ctx.strokeStyle=inAir?"#7ef7f0" :"#6ce6b8";
+ctx.strokeStyle=inSwim?"#4ce6ff" :(inAir?"#7ef7f0" :"#6ce6b8");
 ctx.fillRect(16,234,218,26);
 ctx.strokeRect(16,234,218,26);
-ctx.fillStyle=inAir?"#7ef7f0" :"#ffd700";
+ctx.fillStyle=inSwim?"#7ef7f0" :(inAir?"#7ef7f0" :"#ffd700");
 ctx.font="11.5px Georgia";
 ctx.textAlign="left";
 ctx.fillText(
-inAir
-?`🦘 Khinh Công (${(this.player.maxJumps||2) - (this.player.jumpCount||0)} lần còn lại)`
-:`🦘 [${_jKey}]: Nhảy / Khinh Công (x2)`,
+inSwim
+?"🏊 Đang Bơi (Không thể nhảy)"
+:(inAir?"🦘 Đang Trên Không" :`🦘 [${_jKey}]: Nhảy Lên`),
 24,
 251
 );
@@ -651,6 +650,7 @@ this.dashCooldown<=0
 281
 );
 ctx.restore();
+}
 ctx.restore();
 }
 });

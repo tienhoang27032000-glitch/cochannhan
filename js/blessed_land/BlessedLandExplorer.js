@@ -26,8 +26,7 @@ const PX_PER_METER=16;
 
 const SPEED_MODES=[
 {id:"walk",label:"🚶 Đi Bộ (x1)",mult:1.0,color:"#7ef7c4"},
-{id:"wind",label:"💨 Ngự Phong (x4)",mult:4.0,color:"#4ce6ff"},
-{id:"void",label:"⚡ Độn Không (x14)",mult:14.0,color:"#ffd700"}
+{id:"fly",label:"🪽 Phi Hành",mult:3.5,color:"#4ce6ff"}
 ];
 
 
@@ -75,7 +74,7 @@ this.halfExtentMeters=this.sideMeters*0.5;
 this.halfExtent=Math.round(this.halfExtentMeters*PX_PER_METER);
 this.speedModeIdx=0;
 
-this.pl={x:0,y:260,z:0,vz:0,jumpCount:0,maxJumps:2,spd:275,r:14,facing:"up",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
+this.pl={x:0,y:260,z:0,vz:0,jumpCount:0,maxJumps:1,spd:275,r:14,facing:"up",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
 this.cam={x:0,y:260,zoom:1.0};
 this.petCreatures=[];
 this.leaves=[];
@@ -187,6 +186,7 @@ const clipW=clipX1 - clipX0;
 const clipH=clipY1 - clipY0;
 if (clipW<=0||clipH<=0) return null;
 
+const _detC=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
 const wg=this.worldGen;
 const seed=wg.seed;
 const startGX=cx*CHUNK_TILES;
@@ -276,7 +276,7 @@ octx.fillStyle=s.isBeach?"#3d3828" :(n1>0.52?bm.baseCol :bm.altCol);
 octx.fillRect(lx,ly,TILE_PX,TILE_PX);
 
 // Subtle organic blotch blending so adjacent biomes & elevations merge naturally
-if (n2>0.55) {
+if (_detC>=1&&n2>0.55) {
 octx.fillStyle=s.isBeach?"rgba(195,175,120,0.16)" :(s.biomeId==="frost_peak"?"rgba(220,245,255,0.14)" :"rgba(255,255,255,0.04)");
 octx.beginPath();octx.ellipse(lx + 16,ly + 16,14,9,n1*3.14,0,Math.PI*2);octx.fill();
 }
@@ -286,7 +286,7 @@ if (distC<440&&(Math.abs(wx)<46||Math.abs(wy)<46||Math.abs(distC - 275)<26)) {
 // Central Sanctuary carved jade pathways around player's built Resource Points
 octx.fillStyle="#243a31";octx.fillRect(lx + 1,ly + 1,TILE_PX - 2,TILE_PX - 2);
 octx.strokeStyle="rgba(126,247,196,0.18)";octx.strokeRect(lx + 2,ly + 2,TILE_PX - 4,TILE_PX - 4);
-} else {
+} else if (_detC>=1) {
 // Micro ground details tailored per biome
 if (s.biomeId==="frost_peak") {
 if (n1>0.68) {octx.strokeStyle="rgba(220,245,255,0.22)";octx.lineWidth=1;octx.beginPath();octx.moveTo(lx + 4,ly + 10);octx.lineTo(lx + 18,ly + 18);octx.stroke();}
@@ -305,7 +305,7 @@ octx.fillStyle="rgba(120,128,124,0.52)";octx.beginPath();octx.ellipse(lx + 16,ly
 }
 
 // Organic Fractal Forest Groves, Rocky Hills, Ground Cover & Wildlife (ZERO periodic waves!)
-if (distC>310&&distC<=450&&n1>0.915&&Math.abs(wx)>52&&Math.abs(wy)>52) {
+if (_detC>=1&&distC>310&&distC<=450&&n1>0.915&&Math.abs(wx)>52&&Math.abs(wy)>52) {
 const gardenFl=["celestial_peony","jade_orchid_clump","violet_meadow_flowers","sun_hibiscus","golden_chrysanthemum"];
 const gFl=gardenFl[Math.floor(n3*gardenFl.length) % gardenFl.length];
 props.push({x:wx,y:wy,type:gFl,isTree:false,isFlower:true,isRock:false,swayPhase:n2*6.28,rustleTimer:0,leafCd:0});
@@ -315,7 +315,12 @@ const nearWater=sampleAt(lc + 1,lr).isWater||sampleAt(lc - 1,lr).isWater||sample
 const fDens=wg.sampleForestDensity(wx,wy);
 const rDens=wg.sampleRockDensity(wx,wy);
 
-if (nearWater&&n1>0.84&&s.biomeId!=="frost_peak") {
+if (_detC===0) {
+if (n2>0.962&&chunkCreatures.length<4&&global.BlessedLandCreatures) {
+const sp=global.BlessedLandCreatures.pickSpeciesForBiome(s.biomeId,n3);
+chunkCreatures.push({speciesId:sp.id,name:sp.name,habitat:sp.habitat,rarity:sp.rarity,scale:sp.scale,x:wx,y:wy,homeX:wx,homeY:wy,vx:0,vy:0,spd:sp.spd,timer:n1*2.5,phase:n3*6.28,faceDir:n1>0.5?1 :-1,isPet:false,radius:13,_ripCd:0});
+}
+} else if (nearWater&&n1>0.84&&s.biomeId!=="frost_peak") {
 props.push({x:wx,y:wy,type:"weeping_willow",isTree:true,isRock:false,swayPhase:n2*6.28,rustleTimer:0,leafCd:0});
 } else if (!s.isBeach&&n1>(fDens>0.12?0.84 :(fDens> -0.15?0.935 :0.975))) {
 const tPool=bm.trees;
@@ -609,10 +614,11 @@ scr.innerHTML=`
 <div id="ble-gu-hotbar" class="ble-gu-hotbar"></div>
 <div class="dream-action-bar">
 <button id="ble-act-speed" class="btn-primary dream-act-btn">🚶 Đi Bộ (x1) [F]</button>
+<button id="ble-act-teleport" class="btn-accent dream-act-btn" title="Tự do dịch chuyển tới bất kỳ nơi đâu trong Phúc Địa (Phím T hoặc nhấn trực tiếp vào bản đồ nhỏ góc phải)">✨ Dịch Chuyển [T]</button>
 <button id="ble-act-hit" class="btn-secondary dream-act-btn">⛏️ Đập Đá [Click/J]</button>
 <button id="ble-act-jump" class="btn-accent dream-act-btn">🦘 Nhảy [SPACE]</button>
 <button id="ble-act-dash" class="btn-secondary dream-act-btn">💨 Lướt [G]</button>
-<button id="ble-act-bestiary" class="btn-accent dream-act-btn" title="Xem toàn bộ 20 loài sinh vật trong Phúc Địa">🐾 Đồ Giám (0/20)</button>
+<button id="ble-act-bestiary" class="btn-accent dream-act-btn" title="Xem toàn bộ 40 loài sinh vật & dị thú trong Phúc Địa">🐾 Đồ Giám (0/40)</button>
 <button id="ble-act-calamity" class="btn-danger dream-act-btn" title="Khởi phát Tai Kiếp Động — bay đi dập tắt các Mắt Bão Thiên Tai khắp Phúc Địa!">🌩️ Độ Tai Kiếp</button>
 <button id="ble-act-reroll" class="btn-secondary dream-act-btn" title="Tạo ngẫu nhiên địa hình, sông hồ & sinh cảnh hoàn toàn mới">🎲 Tái Tạo Địa Mạch</button>
 <button id="ble-act-edge" class="btn-secondary dream-act-btn">🧭 Tới Khiếu Bích</button>
@@ -643,9 +649,10 @@ bleMenuModal.innerHTML=`
 <button id="ble-mm-ap" class="btn-accent">☯️ Khiếu &amp; Cổ [O]</button>
 <button id="ble-mm-gh" class="btn-secondary">🏛️ Cổ Ốc (3 Ô)</button>
 <button id="ble-mm-collect" class="btn-primary">🌾 Thu Hoạch [E]</button>
-<button id="ble-mm-bestiary" class="btn-accent">🐾 Đồ Giám (20)</button>
+<button id="ble-mm-bestiary" class="btn-accent">🐾 Đồ Giám (40)</button>
 <button id="ble-mm-reroll" class="btn-secondary">🎲 Tái Tạo Địa Mạch</button>
 <button id="ble-mm-edge" class="btn-secondary">🧭 Tới Khiếu Bích</button>
+<button id="ble-mm-teleport" class="btn-primary">✨ Dịch Chuyển Tự Do</button>
 <button id="ble-mm-home" class="btn-secondary">🏡 Về Trung Tâm</button>
 <button id="ble-mm-exit" class="btn-danger" style="grid-column:1/-1;">↩️ Rời Khỏi Phúc Địa</button>
 </div>
@@ -687,6 +694,7 @@ mMenu.querySelector("#ble-mm-collect").addEventListener("click",()=>{closeMMenu(
 mMenu.querySelector("#ble-mm-bestiary").addEventListener("click",()=>{closeMMenu();this._openBestiaryModal();});
 mMenu.querySelector("#ble-mm-reroll").addEventListener("click",()=>{closeMMenu();const rb=scr.querySelector("#ble-act-reroll");if (rb) rb.click();});
 mMenu.querySelector("#ble-mm-edge").addEventListener("click",()=>{closeMMenu();const eb=scr.querySelector("#ble-act-edge");if (eb) eb.click();});
+mMenu.querySelector("#ble-mm-teleport").addEventListener("click",()=>{closeMMenu();this._openFreeBlessedLandTeleport();});
 mMenu.querySelector("#ble-mm-home").addEventListener("click",()=>{closeMMenu();const hb=scr.querySelector("#ble-act-home");if (hb) hb.click();});
 mMenu.querySelector("#ble-mm-exit").addEventListener("click",()=>{closeMMenu();this.close();});
 scr.querySelector("#ble-zoom-out").addEventListener("click",()=>{this._adjustZoom(-0.15);});
@@ -698,6 +706,8 @@ scr.querySelector("#ble-btn-bag").addEventListener("click",()=>{if (global.vanCo
 scr.querySelector("#ble-btn-aperture").addEventListener("click",()=>{if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
 scr.querySelector("#ble-btn-collect").addEventListener("click",()=>this._interactOrHarvest());
 scr.querySelector("#ble-act-speed").addEventListener("click",()=>this._cycleSpeedMode());
+const bTp=scr.querySelector("#ble-act-teleport");
+if (bTp) bTp.addEventListener("click",()=>this._openFreeBlessedLandTeleport());
 scr.querySelector("#ble-act-hit").addEventListener("click",()=>this._strikeNearbyRocks());
 scr.querySelector("#ble-act-jump").addEventListener("click",()=>this._triggerJump());
 scr.querySelector("#ble-act-dash").addEventListener("click",()=>this._triggerDash());
@@ -782,9 +792,20 @@ e.preventDefault();
 if (this._blePinchGrace&&performance.now()<this._blePinchGrace) return;
 this._blePtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
 if (this._blePtrs.size>=2) {this._ptrDown=false;return;}
-this._ptrDown=true;
 const rect=this._canvas.getBoundingClientRect();
-this._ptrX=e.clientX - rect.left;this._ptrY=e.clientY - rect.top;
+const lx=e.clientX - rect.left;const ly=e.clientY - rect.top;
+const mmBox=this._minimapRect;
+if (mmBox&&lx>=mmBox.x&&lx<=mmBox.x + mmBox.sz&&ly>=mmBox.y&&ly<=mmBox.y + mmBox.sz) {
+const fracX=(lx - mmBox.x) / Math.max(1,mmBox.sz);
+const fracY=(ly - mmBox.y) / Math.max(1,mmBox.sz);
+const wx=-this.halfExtent + fracX*(this.halfExtent*2);
+const wy=-this.halfExtent + fracY*(this.halfExtent*2);
+this._executeFreeBlessedTeleport(wx,wy,null);
+this._ptrDown=false;
+return;
+}
+this._ptrDown=true;
+this._ptrX=lx;this._ptrY=ly;
 this._strikeNearbyRocks();
 });
 this._canvas.addEventListener("pointermove",(e)=>{
@@ -816,6 +837,7 @@ else if (isK("dash","KeyG")||code==="ShiftLeft") this._triggerDash();
 else if (isK("interact","KeyE")) this._interactOrHarvest();
 else if (code==="KeyJ") this._strikeNearbyRocks();
 else if (code==="KeyF") this._cycleSpeedMode();
+else if (code==="KeyT"&& !e.repeat) {e.preventDefault();this._openFreeBlessedLandTeleport();}
 else if (isK("guHouseBoard","KeyN")&& !e.repeat) {e.preventDefault();const gh=this.sys&&this.sys.game&&this.sys.game.guHouse;if (gh) gh.toggleBoard(true);}
 else if (isK("guHouseUlt","KeyU")&& !e.repeat) {e.preventDefault();const gh=this.sys&&this.sys.game&&this.sys.game.guHouse;if (gh) gh.triggerUltimate();}
 else if (code==="Equal"||code==="NumpadAdd") {e.preventDefault();this._adjustZoom(0.10);}
@@ -852,16 +874,58 @@ const steps=Math.abs(delta) / 0.10;
 const mult=delta>=0?Math.pow(1.18,steps) :Math.pow(1 / 1.18,steps);
 return this._setZoom(cur*mult);
 }
-_cycleSpeedMode() {
-this.speedModeIdx=(this.speedModeIdx + 1) % SPEED_MODES.length;
-const m=SPEED_MODES[this.speedModeIdx];
-const btn=this._screen&&this._screen.querySelector("#ble-act-speed");
-if (btn) {
-btn.textContent=`${m.label} [F]`;
-btn.style.borderColor=m.color;
-btn.style.color=m.color;
+_getFlightInfo() {
+const g=this.sys&&this.sys.game;
+const gs=g&&g.guSystem;
+if (gs&&typeof gs.getFlightSupportInfo==="function") {
+return gs.getFlightSupportInfo();
 }
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:m.label,color:m.color,life:1.0,maxLife:1.0});
+return {canFly:false,maxModeIdx:0,bestGu:null,flyMult:1.0,flyStyle:"wings",flyColor:"#7ef7f0",reason:"🔒 Cần Cổ hỗ trợ bay để bay!"};
+}
+_syncSpeedBtn() {
+const btn=this._screen&&this._screen.querySelector("#ble-act-speed");
+if (!btn) return;
+const fInfo=this._getFlightInfo();
+if (!fInfo.canFly) this.speedModeIdx=0;
+else if (this.speedModeIdx>1) this.speedModeIdx=1;
+if (this.speedModeIdx>=1&&fInfo.canFly) {
+btn.textContent=`🪽 Bay (x${fInfo.flyMult}) [F]`;
+btn.style.borderColor=fInfo.flyColor||"#4ce6ff";
+btn.style.color=fInfo.flyColor||"#4ce6ff";
+} else if (this.pl&&this.pl.isSwimming) {
+btn.textContent=fInfo.canFly?"🏊 Đang Bơi (Bấm [F] Bay)" :"🏊 Đang Bơi (🔒 Cần Cổ Bay)";
+btn.style.borderColor="#4ce6ff";
+btn.style.color="#7ef7f0";
+} else if (!fInfo.canFly) {
+btn.textContent="🚶 Đi Bộ (🔒 Cần Cổ Bay) [F]";
+btn.style.borderColor="";
+btn.style.color="";
+} else {
+btn.textContent="🚶 Đi Bộ (x1) [F]";
+btn.style.borderColor="#7ef7c4";
+btn.style.color="#7ef7c4";
+}
+}
+_cycleSpeedMode() {
+const fInfo=this._getFlightInfo();
+this._cachedFlightInfo=fInfo;
+if (!fInfo.canFly) {
+this.speedModeIdx=0;
+this._syncSpeedBtn();
+this.floats.push({x:this.pl.x,y:this.pl.y - 36,text:"🔒 Cần Cổ Trùng hỗ trợ bay (Bạch Vũ Dực, Ngự Vân, Ngự Kiếm, Lôi Dực...)!",color:"#ff9f43",life:2.1,maxLife:2.1});
+const g=this.sys&&this.sys.game;
+if (g&&g.ui&&typeof g.ui.addLog==="function") g.ui.addLog(fInfo.reason,"warning");
+return;
+}
+this.speedModeIdx=this.speedModeIdx===0?1 :0;
+this._syncSpeedBtn();
+if (this.speedModeIdx>=1) {
+const guName=fInfo.bestGu?fInfo.bestGu.name :"Cổ Phi Hành";
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`🪽 Ngự Không Phi Hành x${fInfo.flyMult} (${guName})`,color:fInfo.flyColor||"#4ce6ff",life:1.5,maxLife:1.5});
+if (global.vanCoSfx) global.vanCoSfx.play("dash");
+} else {
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"🚶 Đã hạ cánh — Đi Bộ (x1)",color:"#7ef7c4",life:1.1,maxLife:1.1});
+}
 }
 
 _handleResize() {
@@ -964,7 +1028,7 @@ modal.innerHTML=`
 <div class="modal-window" style="max-width:860px;width:94vw;max-height:88dvh;display:flex;flex-direction:column;border-color:#5cc995;">
 <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
 <div>
-<h2 id="ble-bestiary-title" style="margin:0;color:#ffd700;font-size:17px;">🐾 Phúc Địa Bách Thú Đồ Giám (20 Loài Sinh Vật)</h2>
+<h2 id="ble-bestiary-title" style="margin:0;color:#ffd700;font-size:17px;">🐾 Phúc Địa Bách Thú Đồ Giám (40 Loài Sinh Vật & Dị Thú)</h2>
 <span class="sub-text" style="color:#7ef7c4;">Khám phá các sinh cảnh khác nhau trong Phúc Địa để gặp gỡ & ghi nhận đủ 20 loài linh thú!</span>
 </div>
 <button id="ble-bestiary-close" class="btn-mini btn-danger">✕ Đóng</button>
@@ -1014,6 +1078,11 @@ return {x:(c - 2)*145,y:(r - 1.5)*135};
 }
 
 open() {
+if (this.sys&&typeof this.sys.isUnlocked==="function"&&!this.sys.isUnlocked()) {
+const gg=this.sys.game;
+if (gg&&gg.ui&&gg.ui.addLog) gg.ui.addLog(this.sys.getLockedMessage(),"warning");
+return;
+}
 this._computeWorldExtent();
 this._chunks.clear();
 this._chunkProps.clear();
@@ -1025,7 +1094,7 @@ this._ultraChunks.clear();
 this._ultraWaterSpans.clear();
 this._initWorldGenerator();
 this.speedModeIdx=0;
-this.pl={x:0,y:260,z:0,vz:0,jumpCount:0,maxJumps:2,spd:275,r:14,facing:"up",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
+this.pl={x:0,y:260,z:0,vz:0,jumpCount:0,maxJumps:1,spd:275,r:14,facing:"up",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
 this.cam={x:0,y:260,zoom:1.0};
 this.leaves=[];this.ripples=[];this.floats=[];this.rockDebris=[];this.projectiles=[];this.aoeRings=[];this.guCooldowns={};this.killerCooldowns={};this.speedBuffTimer=0;this._lastHotbarSig="";this._nearbyWildSpecies=null;
 if (this.calamity) this.calamity.reset();
@@ -1041,9 +1110,9 @@ const km2=(this.totalSqM / 1000000).toFixed(2);
 const sideM=Math.round(this.sideMeters);
 const halfM=Math.round(this.halfExtentMeters);
 scr.querySelector("#ble-title").textContent=`🏡 ${title} — ${this.acres.toLocaleString("vi-VN")} mẫu (${km2} km²)`;
-scr.querySelector("#ble-sub").textContent=`Thế giới sinh ngẫu nhiên 100% (Mã Địa Mạch #${this.worldGen.seed % 100000}) • ${sideM.toLocaleString("vi-VN")}m × ${sideM.toLocaleString("vi-VN")}m (±${halfM.toLocaleString("vi-VN")}m) • [F] Đổi tốc độ bay`;
+scr.querySelector("#ble-sub").textContent=`Thế giới sinh ngẫu nhiên 100% (Mã Địa Mạch #${this.worldGen.seed % 100000}) • ${sideM.toLocaleString("vi-VN")}m × ${sideM.toLocaleString("vi-VN")}m (±${halfM.toLocaleString("vi-VN")}m) • [F] Bay (cần Cổ bay) • [T] Tự do dịch chuyển`;
 const spBtn=scr.querySelector("#ble-act-speed");
-if (spBtn) {spBtn.textContent=`${SPEED_MODES[0].label} [F]`;spBtn.style.borderColor="";spBtn.style.color="";}
+this._syncSpeedBtn();
 this._setZoom(1.0);
 scr.classList.remove("hidden");
 this._handleResize();
@@ -1108,7 +1177,7 @@ if (!this._isWaterAtWorld(nx,ny)) return {x:nx,y:ny};
 return {x:wx,y:wy};
 }
 
-_openTeleportMap(gu,fullName) {
+_openFreeBlessedLandTeleport(customTitle=null) {
 const tm=global.vanCoTeleportMap;
 const wg=this.worldGen;
 if (!tm||!wg) return false;
@@ -1118,19 +1187,23 @@ if (this._joy&&this._joy.reset) this._joy.reset();
 const half=this.halfExtent;
 const edge=Math.max(0,half - 140);
 const ex=this;
+const D=global.VanCoBlessedLandData;
 tm.open({
-title:`🦋 ${fullName} — Định Tiên Du`,
-subtitle:`Phúc Địa ${this.acres.toLocaleString("vi-VN")} mẫu • Chọn nơi đến rồi bấm [Dịch Chuyển]`,
+title:customTitle||"✨ Địa Linh Thuấn Di — Dịch Chuyển Tự Do Trong Phúc Địa",
+subtitle:`Chủ nhân Phúc Địa (${this.acres.toLocaleString("vi-VN")} mẫu) • Tùy ý dịch chuyển mọi nơi miễn phí (0 Chân Nguyên)!`,
 accent:"#7ef7c4",
 player:{x:this.pl.x,y:this.pl.y},
 bounds:half,
+zoomable:true,
+initialRange:half,
+minRange:Math.min(half,600),
+maxRange:half,
 baseCanvas:this._getTeleportBase(),
-legend:["<span style=\"color:#ffd700\">★</span> Trung tâm","<span style=\"color:#7ef7f0\">■</span> Biên giới","<span style=\"color:#ff8a8a\">◆</span> Mắt Bão"],
+legend:["<span style=\"color:#ffd700\">★</span> Trung tâm / Công trình","<span style=\"color:#7ef7f0\">■</span> Khiếu Bích","<span style=\"color:#ff8a8a\">◆</span> Mắt Bão"],
 sample:(wx,wy)=>{
 const s=wg.sampleTerrain(wx,wy);
 return {water:!!s.isWater,name:s.biome?s.biome.name :""};
 },
-resolveTarget:(wx,wy)=>this._findLandNear(wx,wy),
 markers:()=>{
 const out=[
 {x:0,y:260,name:"Trung Tâm Phúc Địa",icon:"🏯",color:"#ffd700",size:5,shape:"star"},
@@ -1139,46 +1212,52 @@ const out=[
 {x:0,y:edge,name:"Khiếu Bích Nam",icon:"🧭",color:"#7ef7f0",size:4},
 {x:0,y:-edge,name:"Khiếu Bích Bắc",icon:"🧭",color:"#7ef7f0",size:4}
 ];
+const plots=ex.sys?ex.sys.plots :[];
+if (D&&Array.isArray(plots)) {
+for (let i=0;i<plots.length;i++) {
+const p=plots[i];if (!p) continue;
+const pos=ex._getBuildingWorldPos(i);
+const tpl=D.getBuildingType(p.typeId);
+out.push({x:pos.x,y:pos.y,name:`${tpl?tpl.name :"Ô"} Lv.${p.level||1}`,icon:tpl?tpl.icon :"🏡",color:tpl?tpl.color :"#5cc995",size:3.8,shape:"square",label:false});
+}
+}
 const cal=ex.calamity&&ex.calamity.active;
 if (cal&&cal.eyes) {
 for (const eye of cal.eyes) {
 if (eye.destroyed) continue;
-out.push({x:eye.x,y:eye.y,name:"Mắt Bão",icon:"🌩️",color:eye.color||"#ff8a8a",size:4.5,shape:"diamond",labelAlways:false});
+out.push({x:eye.x,y:eye.y,name:"Mắt Bão",icon:"🌩️",color:eye.color||"#ff8a8a",size:4.5,shape:"diamond",labelAlways:true});
 }
 }
 return out;
 },
-onConfirm:(t)=>this._finishTeleport(gu,fullName,t.x,t.y,t.marker)
+onConfirm:(t)=>this._executeFreeBlessedTeleport(t.x,t.y,t.marker)
 });
 return true;
 }
 
-_finishTeleport(gu,fullName,tx,ty,marker) {
-const g=this.sys&&this.sys.game;
-if (!this.active||!g||!g.aperture||!gu||!Number.isFinite(tx)||!Number.isFinite(ty)) return false;
-const ap=g.aperture;
-if (!gu.isRefined||(gu.hunger||0)<=0) return false;
-if (!ap.hasEnoughEssence(gu.essenceCost,gu.rank,gu.path)) {
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"Thiếu Chân/Tiên Nguyên! Bấm [I] nạp thạch!",color:"#ff6b6b",life:1.4,maxLife:1.4});
-return false;
-}
-if (!ap.consumeEssence(gu.essenceCost,gu.rank,gu.path).success) return false;
-this.guCooldowns[gu.instanceId]=Math.max(0.35,Number(gu.cooldown||1.2));
-gu.hunger=Math.max(0,Number(((gu.hunger||100) - 0.15).toFixed(2)));
-const lim=this.halfExtent - 30;
+_executeFreeBlessedTeleport(tx,ty,marker) {
+if (!this.active||!Number.isFinite(tx)||!Number.isFinite(ty)) return false;
+const lim=this.halfExtent - 24;
 const nx=Math.max(-lim,Math.min(lim,tx));
 const ny=Math.max(-lim,Math.min(lim,ty));
 this.aoeRings.push({x:this.pl.x,y:this.pl.y,r:10,maxR:95,color:"#5cc995",life:0.5,maxLife:0.5});
-this.pl.x=nx;this.pl.y=ny;
+this.pl.x=nx;this.pl.y=ny;this.pl._subX=0;this.pl._subY=0;
 this.pl.z=0;this.pl.vz=0;this.pl.jumpCount=0;
 this.cam.x=nx;this.cam.y=ny;
 this._prewarmChunksAround(nx,ny);
 this.aoeRings.push({x:nx,y:ny,r:12,maxR:120,color:"#7ef7c4",life:0.55,maxLife:0.55});
 const dest=marker?marker.name :`(${Math.round(nx/PX_PER_METER).toLocaleString("vi-VN")}m, ${Math.round(ny/PX_PER_METER).toLocaleString("vi-VN")}m)`;
-this.floats.push({x:nx,y:ny - 36,text:`🦋 ${fullName} → ${dest}!`,color:"#7ef7c4",life:1.6,maxLife:1.6});
+this.floats.push({x:nx,y:ny - 36,text:`✨ Thuấn Di Phúc Địa → ${dest}!`,color:"#7ef7c4",life:1.6,maxLife:1.6});
 if (global.vanCoSfx) global.vanCoSfx.play("dash");
-this._syncGuHotbar(true);
 return true;
+}
+
+_openTeleportMap(gu,fullName) {
+return this._openFreeBlessedLandTeleport(`🦋 ${fullName} — Tự Do Thuấn Di Trong Phúc Địa`);
+}
+
+_finishTeleport(gu,fullName,tx,ty,marker) {
+return this._executeFreeBlessedTeleport(tx,ty,marker);
 }
 
 castGuInstanceDirect(gu) {
@@ -1266,7 +1345,8 @@ const dist=gu.castType==="aoe_self"?0 :Math.min(gu.range||340,Math.hypot(aim.x -
 const tx=px + Math.cos(ang)*dist;
 const ty=py + Math.sin(ang)*dist;
 const rad=Math.max(68,gu.radius||90);
-this.aoeRings.push({x:tx,y:ty,r:12,maxR:rad,color:col,life:0.5,maxLife:0.5});
+const _gVfx=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuProfile(gu) :null;
+this.aoeRings.push({x:tx,y:ty,r:12,maxR:rad,color:col,path:gu.path,vfxStyle:_gVfx?_gVfx.aoeStyle :null,life:0.5,maxLife:0.5});
 this._damageBlessedPropsInRadius(tx,ty,rad,gu.power||60);
 this.floats.push({x:tx,y:ty - 30,text:`✨ ${fullName}`,color:col,life:1.1,maxLife:1.1});
 } else {
@@ -1311,6 +1391,7 @@ this.killerCooldowns[move.id]=Math.max(1.5,Number(move.cooldown||5.0));
 const aim=this._getAimWorldPoint();
 const ang=Math.atan2(aim.y - this.pl.y,aim.x - this.pl.x);
 const col=(move.combatProfile&&move.combatProfile.primaryColor)||"#ffd700";
+const _kmV=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveKillerMoveVisuals(move,move.combatProfile) :null;
 const px=this.pl.x;const py=this.pl.y;
 const cnt=Math.min(9,4 + mRank);
 for (let i=0;i<cnt;i++) {
@@ -1342,8 +1423,7 @@ for (let cy=c0y;cy<=c1y;cy++) {
 for (let cx=c0x;cx<=c1x;cx++) {
 const props=this._chunkProps.get(`${cx}_${cy}`);
 if (!props) continue;
-const _pStep=_detRank===0?3 :(_detRank===1?2 :1);
-for (let i=0;i<props.length;i+=_pStep) {
+for (let i=0;i<props.length;i++) {
 const pr=props[i];
 if (pr.broken) continue;
 const d=Math.hypot(pr.x - wx,pr.y - wy);
@@ -1451,13 +1531,19 @@ else if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");
 }
 
 _triggerJump() {
-if (this.pl.jumpCount>=this.pl.maxJumps) return;
-const isD=(this.pl.jumpCount>=1||this.pl.z>4);
-this.pl.vz=isD?320 :365;
+if (this.pl.isSwimming||(this.pl.isInWater&&this.speedModeIdx===0&&this.pl.z<=2)) {
+const nowMs=performance.now();
+if (!this._lastSwimJumpMsg||nowMs - this._lastSwimJumpMsg>1200) {
+this._lastSwimJumpMsg=nowMs;
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"🏊 Đang bơi không thể nhảy!",color:"#4ce6ff",life:1.1,maxLife:1.1});
+}
+return;
+}
+if (this.pl.jumpCount>=1||this.pl.z>2) return;
+this.pl.vz=365;
 this.pl.z=Math.max(this.pl.z,2);
-this.pl.jumpCount +=1;
+this.pl.jumpCount=1;
 if (global.vanCoSfx) global.vanCoSfx.play("jump");
-if (this.pl.isInWater) this.ripples.push({x:this.pl.x,y:this.pl.y + 8,r:6,maxR:38,life:0.5,maxLife:0.5});
 }
 
 _triggerDash() {
@@ -1470,7 +1556,7 @@ if (this.keys.KeyA||this.keys.ArrowLeft) dx -=1;
 if (this.keys.KeyD||this.keys.ArrowRight) dx +=1;
 const l=Math.hypot(dx,dy);
 const a=l>0.1?Math.atan2(dy,dx) :(global.CharacterArtRenderer?global.CharacterArtRenderer.angleFromFacing(this.pl.facing) :0);
-const spdM=SPEED_MODES[this.speedModeIdx].mult;
+const spdM=(this.speedModeIdx>=1&&this._cachedFlightInfo)?this._cachedFlightInfo.flyMult :1.0;
 const dist=140*Math.min(4,spdM);
 this.pl.x=Math.max(-this.halfExtent + 24,Math.min(this.halfExtent - 24,this.pl.x + Math.cos(a)*dist));
 this.pl.y=Math.max(-this.halfExtent + 24,Math.min(this.halfExtent - 24,this.pl.y + Math.sin(a)*dist));
@@ -1615,6 +1701,7 @@ return;
 
 _isBlockedByRock(nx,ny) {
 if (this.pl.z>=20||this.speedModeIdx>=1) return false;
+if (global.vanCoSettings&&global.vanCoSettings.getDetailRank()===0) return false;
 const cx=Math.floor(nx / CHUNK_PX);const cy=Math.floor(ny / CHUNK_PX);
 for (let dy=-1;dy<=1;dy++) {
 for (let dx=-1;dx<=1;dx++) {
@@ -1674,7 +1761,19 @@ for (const k of Object.keys(this.killerCooldowns)) {
 this.killerCooldowns[k]=Math.max(0,this.killerCooldowns[k] - dt);
 if (this.killerCooldowns[k]<=0) delete this.killerCooldowns[k];
 }
-const spdMode=SPEED_MODES[this.speedModeIdx];
+this._flightTick=(this._flightTick||0) - dt;
+if (this._flightTick<=0|| !this._cachedFlightInfo) {
+this._flightTick=0.25;
+this._cachedFlightInfo=this._getFlightInfo();
+if (this.speedModeIdx>this._cachedFlightInfo.maxModeIdx) {
+this.speedModeIdx=this._cachedFlightInfo.maxModeIdx;
+this._syncSpeedBtn();
+if (this.speedModeIdx===0) this.floats.push({x:pl.x,y:pl.y - 34,text:"⚠️ Hết Cổ hỗ trợ bay — Đã hạ cánh!",color:"#ff9f43",life:1.6,maxLife:1.6});
+} else {
+this._syncSpeedBtn();
+}
+}
+const spdMode=SPEED_MODES[this.speedModeIdx]||SPEED_MODES[0];
 if (pl.dashCd>0) pl.dashCd=Math.max(0,pl.dashCd - dt);
 if (pl.z>0||pl.vz!==0) {
 pl.z +=pl.vz*dt;pl.vz -=980*dt;
@@ -1685,6 +1784,7 @@ if (pl.isInWater) this.ripples.push({x:pl.x,y:pl.y + 8,r:6,maxR:38,life:0.5,maxL
 }
 
 pl.isInWater=(pl.z<=2&&this.speedModeIdx===0)&&this._isWaterAtWorld(pl.x,pl.y);
+pl.isSwimming=pl.isInWater;
 
 let mx=0;let my=0;
 if (this.keys.KeyW||this.keys.ArrowUp) my -=1;
@@ -1702,8 +1802,9 @@ pl.isMoving=(mx!==0||my!==0);
 if (pl.isMoving) {
 const l=Math.hypot(mx,my)||1;mx /=l;my /=l;
 pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(mx,my,pl.facing) :"down";
-pl.walkPhase=(pl.walkPhase||0) + dt*(this.speedModeIdx>=2?16 :(this.speedModeIdx===1?13 :9.8));
-const mult=spdMode.mult*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isInWater?0.84 :1.0));
+pl.walkPhase=(pl.walkPhase||0) + dt*(this.speedModeIdx>=1?13 :9.8);
+const _baseSpdM=(this.speedModeIdx>=1&&this._cachedFlightInfo&&this._cachedFlightInfo.canFly)?this._cachedFlightInfo.flyMult :1.0;
+const mult=_baseSpdM*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isSwimming?0.68 :1.0));
 pl._subX=(pl._subX||0) + mx*pl.spd*mult*dt;
 pl._subY=(pl._subY||0) + my*pl.spd*mult*dt;
 const rawCandX=pl.x + pl._subX;
@@ -1748,7 +1849,7 @@ this.leaves.push({x:pr.x + (Math.random() - 0.5)*28,y:pr.y - 26 + Math.random()*
 }
 }
 
-const camSpeed=this.speedModeIdx>=2?22 :(this.speedModeIdx===1?15 :11);
+const camSpeed=this.speedModeIdx>=1?18 :11;
 const camLerp=Math.min(1,dt*camSpeed);
 this.cam.x +=(pl.x - this.cam.x)*camLerp;
 this.cam.y +=(pl.y - this.cam.y)*camLerp;
@@ -1822,6 +1923,7 @@ for (let i=this.leaves.length - 1;i>=0;i--) {const l=this.leaves[i];l.x +=l.vx*d
 for (let i=this.rockDebris.length - 1;i>=0;i--) {const d=this.rockDebris[i];d.x +=d.vx*dt;d.y +=d.vy*dt;d.vy +=320*dt;d.life -=dt;if (d.life<=0) this.rockDebris.splice(i,1);}
 for (let i=this.projectiles.length - 1;i>=0;i--) {
 const pr=this.projectiles[i];
+if (!pr.trail) pr.trail=[];pr.trail.push({x:pr.x,y:pr.y});if (pr.trail.length>7) pr.trail.shift();
 pr.x +=pr.vx*dt;pr.y +=pr.vy*dt;pr.life -=dt;
 if (pr.life<=0|| !this._isInsideBoundary(pr.x,pr.y)) {this.projectiles.splice(i,1);continue;}
 if (this.calamity&&this.calamity.isActive()&&this.calamity.damageEyesInRadius(pr.x,pr.y,pr.r + 12,pr.power)>0) {this.aoeRings.push({x:pr.x,y:pr.y,r:6,maxR:40,color:pr.color,life:0.25,maxLife:0.25});this.projectiles.splice(i,1);continue;}
@@ -1926,7 +2028,7 @@ const uEndY=Math.floor((camY + viewH) / ULTRA_PX);
 if (!isEagleEye) {
 const visCnt=(cEndX - cStartX + 1)*(cEndY - cStartY + 1);
 this._dynChunkCap=Math.min(180,Math.max(visCnt + 24,isMobBle?56 :110));
-const maxBuilds=isMobBle?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=2?6 :4);
+const maxBuilds=isMobBle?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=1?5 :4);
 const centerCX=(camX + viewW*0.5) / CHUNK_PX;
 const centerCY=(camY + viewH*0.5) / CHUNK_PX;
 const missing=[];
@@ -2029,6 +2131,7 @@ if (x1>x0&&y1>y0) {ctx.fillStyle="#11291e";ctx.fillRect(x0 - camX,y0 - camY,x1 -
 const _detRank=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
 const _fxRank=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :3;
 const wPat=_detRank>=2?this._getWaterPattern(ctx) :null;
+if (wPat) {
 ctx.save();
 ctx.beginPath();
 let hasW=false;
@@ -2054,8 +2157,9 @@ ctx.fillStyle=wPat;
 ctx.fillRect(0,0,viewW + 256,viewH + 256);
 }
 ctx.restore();
+}
 
-for (const rp of this.ripples) {
+if (_detRank>=1) for (const rp of this.ripples) {
 const ratio=rp.life / rp.maxLife;
 const rad=rp.r + (rp.maxR - rp.r)*(1 - ratio);
 ctx.save();ctx.globalAlpha=ratio*0.8;ctx.strokeStyle="#bff0ff";ctx.lineWidth=1.6;
@@ -2114,7 +2218,9 @@ renderables.push({kind:"creature",y:cr.y,cr});
 }
 const props=this._chunkProps.get(`${cx}_${cy}`);
 if (!props) continue;
-for (let i=0;i<props.length;i++) {
+if (_detRank===0) continue;
+const _pStep=_detRank===1?2 :1;
+for (let i=0;i<props.length;i+=_pStep) {
 const pr=props[i];
 if (pr.broken) continue;
 if (pr.x<camX - 60||pr.x>camX + viewW + 60||pr.y<camY - 70||pr.y>camY + viewH + 70) continue;
@@ -2123,7 +2229,7 @@ renderables.push({kind:"prop",y:pr.y,pr});
 }
 }
 }
-renderables.sort((a,b)=>a.y - b.y);
+if (renderables.length>1) renderables.sort((a,b)=>a.y - b.y);
 
 const skins=(global.PlayerManager&&global.PlayerManager.CHARACTER_SKINS)||{};
 const plObj=this.sys&&this.sys.game&&this.sys.game.player;
@@ -2163,15 +2269,13 @@ const ghRef=this.sys&&this.sys.game&&this.sys.game.guHouse;
 if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) {
 global.GuHouseRenderer.renderGuHouseBack(ctx,ghRef,pl,ghCam);
 }
-const flyH=this.speedModeIdx>=2?22 :(this.speedModeIdx===1?12 :0);
+const flyH=this.speedModeIdx>=1?18 :0;
 const pz=Math.max(0,(pl.z||0) + flyH);
 ctx.save();ctx.translate(pl.x - camX,pl.y - camY);
+if (!pl.isSwimming) {
 const shS=Math.max(0.42,1 - pz/130);
 ctx.fillStyle=`rgba(0,0,0,${(0.44*shS).toFixed(2)})`;
 ctx.beginPath();ctx.ellipse(0,14,12*shS,4.5*shS,0,0,Math.PI*2);ctx.fill();
-if (pl.isInWater&&pz<=2) {
-ctx.strokeStyle="rgba(200,248,255,0.75)";ctx.lineWidth=1.5;
-ctx.beginPath();ctx.ellipse(0,12,13 + Math.sin(t*5)*1.5,5,0,0,Math.PI*2);ctx.stroke();
 }
 ctx.translate(0,-pz);
 if (plObj&&Array.isArray(plObj.activeBuffs)) {
@@ -2181,13 +2285,19 @@ ctx.strokeStyle=defB.visualColor||"#7ef7f0";ctx.lineWidth=2.0;ctx.globalAlpha=0.
 ctx.beginPath();ctx.arc(0,-4,24,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
 }
 }
-if (this.speedModeIdx>=1) {
-ctx.fillStyle=this.speedModeIdx>=2?"rgba(255,215,0,0.28)" :"rgba(126,247,240,0.26)";
-ctx.beginPath();ctx.ellipse(0,14,18,7,0,0,Math.PI*2);ctx.fill();
-}
+const _fInfo=this._cachedFlightInfo||this._getFlightInfo();
 if (global.CharacterArtRenderer) {
 ctx.scale(1.15,1.15);
-global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:0,walkPhase:pl.walkPhase||0,facing:pl.facing,isMoving:pl.isMoving});
+global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{
+bobY:0,
+walkPhase:pl.walkPhase||0,
+facing:pl.facing,
+isMoving:pl.isMoving,
+isSwimming:Boolean(pl.isSwimming),
+isFlying:this.speedModeIdx>=1,
+flyStyle:_fInfo.flyStyle||"cloud",
+flyColor:_fInfo.flyColor||"#7ef7f0"
+});
 }
 if (isEagleEye) {
 ctx.strokeStyle="#ffd700";ctx.lineWidth=3.0 / Math.max(0.05,z);
@@ -2208,15 +2318,16 @@ if (_fxRank>=1) for (const rd of this.rockDebris) {
 ctx.save();ctx.globalAlpha=rd.life/rd.maxLife;ctx.fillStyle=rd.col;
 ctx.fillRect(rd.x - camX,rd.y - camY,rd.sz,rd.sz);ctx.restore();
 }
+const _exV=global.VanCoSkillVfx;
 for (const ar of this.aoeRings) {
 const ratio=Math.max(0,ar.life / ar.maxLife);
 const rad=ar.r + (ar.maxR - ar.r)*(1 - ratio);
-ctx.save();ctx.globalAlpha=ratio*0.85;ctx.strokeStyle=ar.color;ctx.lineWidth=3.2;
-ctx.beginPath();ctx.arc(ar.x - camX,ar.y - camY,rad,0,Math.PI*2);ctx.stroke();ctx.restore();
+if (_exV&&typeof _exV.drawAoE==="function") _exV.drawAoE(ctx,ar,ar.x - camX,ar.y - camY,rad,1 - ratio,ratio*0.9,t);
+else {ctx.save();ctx.globalAlpha=ratio*0.85;ctx.strokeStyle=ar.color;ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(ar.x - camX,ar.y - camY,rad,0,Math.PI*2);ctx.stroke();ctx.restore();}
 }
 for (const pb of this.projectiles) {
-ctx.save();ctx.fillStyle=pb.color;ctx.beginPath();ctx.arc(pb.x - camX,pb.y - camY,pb.r,0,Math.PI*2);ctx.fill();
-ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();ctx.restore();
+if (_exV&&typeof _exV.drawProjectile==="function") {if (pb.trail&&pb.trail.length>1) _exV.drawProjectileTrail(ctx,{trail:pb.trail,color:pb.color,radius:pb.r||12},camX,camY);_exV.drawProjectile(ctx,{radius:pb.r||12,color:pb.color,path:pb.path,vfxShape:pb.vfxShape},pb.x - camX,pb.y - camY,Math.atan2(pb.vy||0,pb.vx||1),t);}
+else {ctx.save();ctx.fillStyle=pb.color;ctx.beginPath();ctx.arc(pb.x - camX,pb.y - camY,pb.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
 }
 if (this.calamity) this.calamity.renderWorld(ctx,camX,camY,viewW,viewH,t,camX,camY);
 ctx.font="bold 13px Georgia";ctx.textAlign="center";
@@ -2229,6 +2340,7 @@ ctx.restore();
 const mmSz=(W<640)?102 :138;
 const mmX=W - mmSz - 12;
 const mmY=12;
+this._minimapRect={x:mmX,y:mmY,sz:mmSz};
 ctx.save();
 if (this._overviewCanvas) {
 ctx.drawImage(this._overviewCanvas,mmX,mmY,mmSz,mmSz);

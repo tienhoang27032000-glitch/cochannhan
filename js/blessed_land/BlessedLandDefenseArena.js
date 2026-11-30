@@ -173,6 +173,7 @@ return scr;
 }
 
 open(raidType="thief_raid") {
+if (this.sys&&typeof this.sys.isUnlocked==="function"&&!this.sys.isUnlocked()) return;
 this.raidType=D.RAID_TYPES[raidType]?raidType :"thief_raid";
 const rInfo=D.RAID_TYPES[this.raidType];
 this._resetArenaState();

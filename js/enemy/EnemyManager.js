@@ -238,7 +238,7 @@ return mult;
 }
 _computeBossEffectiveDamage(boss,player,scaleMult=1.0,isKillerMove=false) {
 const isVen=Boolean(boss.isVenerable);
-const enrageMult=boss.enraged?1.25 :1.0;
+const enrageMult=boss.enraged?(isVen?1.45 :1.25) :1.0;
 const realmPressure=this._getEnemyRealmPressureMult(boss,player);
 const rawDmg=Math.round((boss.atk||100)*scaleMult*enrageMult*realmPressure);
 if (isVen) {
@@ -257,7 +257,7 @@ return;
 }
 if (boss.isStageBoss&& !boss.phase2Triggered&&boss.hp>0&&boss.hp<=boss.maxHp*0.52) {
 boss.phase2Triggered=true;
-const sh=Math.round(boss.maxHp*0.14);
+const sh=Math.round(boss.maxHp*(isVen?0.28 :0.14));
 boss.shieldHp=Math.max(boss.shieldHp||0,sh);
 if (combatSystem) {
 combatSystem.triggerScreenShake(8,0.28);
@@ -273,7 +273,7 @@ if (combatSystem) {
 combatSystem.spawnFloatingText(boss.x,boss.y - 42,"🔥 CUỒNG BẠO ĐẠO CƠ (+25% SÁT LỰC)!","#ff4d4d");
 }
 }
-const cdSpeedMult=boss.enraged?(isVen?1.45 :1.28) :1.0;
+const cdSpeedMult=boss.enraged?(isVen?1.55 :1.28) :1.0;
 if (boss.attackCooldown>0) boss.attackCooldown -=dt*cdSpeedMult;
 if (boss.guSkillCooldown>0) boss.guSkillCooldown -=dt*cdSpeedMult;
 if (boss.defGuCooldown>0) boss.defGuCooldown -=dt*cdSpeedMult;
@@ -354,8 +354,8 @@ if (
 boss.hp<=boss.maxHp*shieldTriggerHpRatio&&
 (boss.defGuCooldown||0)<=0
 ) {
-boss.defGuCooldown=isVen?10.5 :(boss.isStageBoss?13.0 :16.0);
-const shieldPct=isVen?0.22 :(boss.rank>=6?0.16 :0.14);
+boss.defGuCooldown=isVen?8.5 :(boss.isStageBoss?13.0 :16.0);
+const shieldPct=isVen?0.28 :(boss.rank>=6?0.16 :0.14);
 const shieldVal=Math.round(boss.maxHp*shieldPct);
 boss.shieldHp=shieldVal;
 boss.maxShieldHp=shieldVal;
@@ -366,7 +366,7 @@ combatSystem.spawnFloatingText(boss.x,boss.y - 34,`🛡️ ${defGuName} (+${shie
 }
 }
 if (boss.isStageBoss) {
-const maxHeals=isVen?2 :1;
+const maxHeals=isVen?3 :1;
 boss.healsUsed=boss.healsUsed||0;
 if (
 boss.hp<boss.maxHp*0.45&&
@@ -374,8 +374,8 @@ boss.healsUsed<maxHeals&&
 (boss.healGuCooldown||0)<=0
 ) {
 boss.healsUsed +=1;
-boss.healGuCooldown=isVen?14.0 :18.0;
-const healVal=Math.round(boss.maxHp*(isVen?0.15 :0.14));
+boss.healGuCooldown=isVen?12.0 :18.0;
+const healVal=Math.round(boss.maxHp*(isVen?0.20 :0.14));
 boss.hp=Math.min(boss.maxHp,boss.hp + healVal);
 const healName=isVen
 ?"Cửu Chuyển Sát Chiêu: Vạn Kiếp Trường Sinh Nguyên"
@@ -404,7 +404,7 @@ combatSystem.spawnFloatingText(boss.x,boss.y - 26,`💨 ${moveGuName}!`,"#6ce6b8
 }
 }
 if (boss.isStageBoss&&(boss.killerMoveCooldown||0)<=0&&distToPlayer<=680) {
-boss.killerMoveCooldown=isVen?4.2 :Math.max(5.5,9.5 - boss.rank*0.45);
+boss.killerMoveCooldown=isVen?3.4 :Math.max(5.5,9.5 - boss.rank*0.45);
 let kmName=boss.killerMoveName||"Tiên Đạo Sát Chiêu";
 let kmIndex=0;
 if (Array.isArray(boss.killerMoveList)&&boss.killerMoveList.length>0) {
@@ -412,8 +412,8 @@ boss.currentKillerMoveIdx=((boss.currentKillerMoveIdx||0) + 1) % boss.killerMove
 kmIndex=boss.currentKillerMoveIdx;
 kmName=boss.killerMoveList[kmIndex];
 }
-const warnRadius=isVen?260 :(115 + boss.rank*18);
-const castTime=isVen?0.78 :(boss.rank>=8?0.90 :1.05);
+const warnRadius=isVen?290 :(115 + boss.rank*18);
+const castTime=isVen?0.72 :(boss.rank>=8?0.90 :1.05);
 boss.telegraphState={
 name:kmName,
 patternIndex:kmIndex,
@@ -446,7 +446,7 @@ const orbitAng=angleToPlayer + (boss.strafeAngleOffset>0?Math.PI / 2 :-Math.PI /
 this._moveEntity(boss,Math.cos(orbitAng)*effectiveSpd*0.78,Math.sin(orbitAng)*effectiveSpd*0.78,dt,mapManager);
 }
 if (distToPlayer<=(boss.attackRange||480)&&(boss.attackCooldown||0)<=0&&combatSystem) {
-boss.attackCooldown=isVen?1.00 :(boss.isStageBoss?1.25 :1.65);
+boss.attackCooldown=isVen?0.85 :(boss.isStageBoss?1.25 :1.65);
 let guAttackName=boss.attackGuName||`${boss.name} Cổ Thuật`;
 if (Array.isArray(boss.guLoadout)&&boss.guLoadout.length>0) {
 boss.currentGuLoadoutIdx=((boss.currentGuLoadoutIdx||0) + 1) % boss.guLoadout.length;
@@ -455,9 +455,9 @@ if (isVen&&Math.random()<0.55) {
 combatSystem.spawnFloatingText(boss.x,boss.y - 28,`🪲 ${guAttackName}`,boss.projectileColor||"#7ef7f0");
 }
 }
-const shotCount=isVen?5 :(boss.isStageBoss?Math.min(3,1 + Math.floor(boss.rank / 3)) :(boss.isElite?2 :1));
+const shotCount=isVen?7 :(boss.isStageBoss?Math.min(3,1 + Math.floor(boss.rank / 3)) :(boss.isElite?2 :1));
 const spread=isVen?0.65 :0.40;
-const perShotScale=shotCount>=4?0.72 :(shotCount>=2?0.85 :1.0);
+const perShotScale=isVen?0.88 :(shotCount>=4?0.72 :(shotCount>=2?0.85 :1.0));
 const projDamage=this._computeBossEffectiveDamage(boss,player,perShotScale,false);
 for (let i=0;i<shotCount;i++) {
 const offset=shotCount===1?0 :-spread / 2 + (spread / (shotCount - 1))*i;
@@ -486,7 +486,7 @@ const isVen=Boolean(boss.isVenerable);
 const killerDmg=this._computeBossEffectiveDamage(
 boss,
 player,
-isVen?1.75 :(boss.rank>=6?1.55 :1.40),
+isVen?2.10 :(boss.rank>=6?1.55 :1.40),
 true
 );
 combatSystem.triggerScreenShake(isVen?14 :(4 + boss.rank),isVen?0.38 :0.28);
@@ -503,9 +503,9 @@ color:telegraph.color,
 duration:isVen?0.65 :0.55
 });
 if (isVen&&player) {
-const subDmg=this._computeBossEffectiveDamage(boss,player,1.05,true);
-for (let k=0;k<4;k++) {
-const subAng=(Math.PI / 2)*k + (telegraph.patternIndex*0.4);
+const subDmg=this._computeBossEffectiveDamage(boss,player,1.30,true);
+for (let k=0;k<6;k++) {
+const subAng=(Math.PI / 3)*k + (telegraph.patternIndex*0.4);
 const sx=telegraph.x + Math.cos(subAng)*185;
 const sy=telegraph.y + Math.sin(subAng)*185;
 combatSystem.spawnAoEEffect({
@@ -524,8 +524,8 @@ duration:0.55
 }
 if (telegraph.isMeleeBrawl) return;
 if (boss.rank>=3) {
-const ringCount=isVen?12 :Math.min(12,4 + boss.rank);
-const ringProjDmg=this._computeBossEffectiveDamage(boss,player,isVen?0.78 :0.82,false);
+const ringCount=isVen?16 :Math.min(12,4 + boss.rank);
+const ringProjDmg=this._computeBossEffectiveDamage(boss,player,isVen?0.95 :0.82,false);
 for (let i=0;i<ringCount;i++) {
 const ang=(Math.PI*2*i) / ringCount;
 combatSystem.spawnProjectile({
@@ -548,10 +548,10 @@ spinning:true
 }
 if (isVen&&player&&typeof combatSystem.spawnLaserBeam==="function") {
 const aimAngle=Math.atan2(player.y - boss.y,player.x - boss.x);
-const beamCount=3;
-const beamDmg=this._computeBossEffectiveDamage(boss,player,1.25,true);
+const beamCount=5;
+const beamDmg=this._computeBossEffectiveDamage(boss,player,1.45,true);
 for (let b=0;b<beamCount;b++) {
-const offset=(b - 1)*0.22;
+const offset=(b - 2)*0.19;
 combatSystem.spawnLaserBeam({
 owner:"enemy",
 attackerRef:boss,
@@ -560,8 +560,8 @@ skillRank:9,
 x:boss.x,
 y:boss.y,
 angle:aimAngle + offset,
-length:720,
-width:44,
+length:820,
+width:48,
 damage:beamDmg,
 color:telegraph.color
 });
@@ -857,16 +857,16 @@ let postDefDamage=ignoreFlatDef
 if (Boolean(target.isVenerable)) {
 const livingVenerables=this.beasts.filter(b=>Boolean(b.isVenerable)&& !b.isDead).length;
 if (livingVenerables>=2) {
-postDefDamage=Math.max(1,Math.round(postDefDamage*0.80));
+postDefDamage=Math.max(1,Math.round(postDefDamage*0.72));
 }
 }
 let hpDamage=postDefDamage;
 let shieldAbsorbed=0;
 if (target.shieldHp&&target.shieldHp>0) {
-if (Boolean(target.isVenerable)&&attackerPlayer&&Math.random()<0.35) {
+if (Boolean(target.isVenerable)&&attackerPlayer&&Math.random()<0.45) {
 const reflectDmg=Math.min(
 VENERABLE_MAX_REFLECT_DAMAGE,
-Math.round((target.atk||50000)*0.25)
+Math.round((target.atk||120000)*0.32)
 );
 const refRes=attackerPlayer.takeDamage(reflectDmg,`${target.name} Hộ Thuẫn Phản Chấn`,target.rank||9,target);
 if (combatSystem&& !refRes.dodged&& !refRes.blocked&&refRes.damageTaken>0) {
@@ -1094,7 +1094,7 @@ const h=camera?camera.height :720;
 const zoom=(camera&&camera.zoom)?camera.zoom :1.0;
 const isMobUI=Boolean(document.body&&document.body.classList.contains("mobile-ui"));
 const _detRank=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
-const useCharCache=(zoom<0.85||isMobUI||_detRank<=2||this.beasts.length>8);
+const useCharCache=(zoom<0.95||isMobUI||_detRank<=2||this.beasts.length>3);
 const compactLabels=(zoom<0.72||isMobUI);
 const t=performance.now()*0.005;
 
@@ -1229,10 +1229,7 @@ ctx.restore();
 if (b.shieldHp&&b.shieldHp>0) {
 const shCol=b.isVenerable?"#7ef7f0" :"#ffd700";
 const shR=b.radius + 14 + Math.sin(t*2)*2;
-const shGrad=ctx.createRadialGradient(0,0,shR*0.4,0,0,shR);
-shGrad.addColorStop(0,"rgba(255,255,255,0)");
-shGrad.addColorStop(1,b.isVenerable?"rgba(126,247,240,0.34)" :"rgba(255,215,0,0.24)");
-ctx.fillStyle=shGrad;
+ctx.fillStyle=b.isVenerable?"rgba(126,247,240,0.16)" :"rgba(255,215,0,0.12)";
 ctx.beginPath();
 ctx.arc(0,0,shR,0,Math.PI*2);
 ctx.fill();
@@ -1256,7 +1253,7 @@ legOffset:Math.sin(t*3)*1.8,
 armSwing:b.telegraphState? -5 :Math.sin(t*2.4)*1.5,
 facing:faceH,
 isMoving:true,
-allowCache:useCharCache&& !b.isVenerable&& !b.isBoss
+allowCache:_detRank<=1?true :(useCharCache&& !b.isVenerable&& !b.isBoss)
 });
 ctx.restore();
 } else {

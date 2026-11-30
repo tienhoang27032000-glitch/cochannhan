@@ -52,6 +52,15 @@ if (!gu.isRefined) {
 if (this.ui) this.ui.addLog(`[${fullGuName}] chưa được luyện hóa!`,"warning");
 return false;
 }
+const _gLock=(typeof this.guSystem.getGuLockInfo==="function")?this.guSystem.getGuLockInfo(gu.instanceId) :null;
+if (_gLock) {
+this.guSystem.enforceExclusiveGuLocks();
+if (this.ui) {
+this.ui.addLog(`🔒 [${fullGuName}] ${_gLock.reason}`,"warning");
+if (typeof this.ui.updateQuickbars==="function") this.ui.updateQuickbars();
+}
+return false;
+}
 if (gu.hunger<=0) {
 if (this.ui) this.ui.addLog(`[${fullGuName}] đang đói kiệt sức (0%)! Hãy cho ăn trong Kho Cổ.`,"danger");
 return false;
@@ -94,7 +103,11 @@ const aimY=typeof targetY==="number"
 :(this.game&&this.game.input?this.game.input.mouseWorldY :this.player.y + Math.sin(this.player.aimAngle)*160);
 const angle=Math.atan2(aimY - this.player.y,aimX - this.player.x);
 this.player.aimAngle=angle;
+this.player.lastCastColor=gu.projectileColor||gu.visualColor||"#ffd700";
 this.player.triggerAttackAnimation();
+if (typeof this.spawnCastSigil==="function") {
+this.spawnCastSigil({x:this.player.x,y:this.player.y,color:this.player.lastCastColor,maxR:48 + (gu.rank||1)*4,isKiller:false,guRef:gu,duration:0.42});
+}
 try {
 this._executeSingleGuSkill(gu,finalPower,angle,aimX,aimY);
 if (tMods&&tMods.lightningProc>0&&Math.random()<tMods.lightningProc&&typeof this.triggerChainLightning==="function") {
@@ -115,208 +128,434 @@ this.game.beastArmy.applyEnslavementPathBuff(guRank,gu.name||"Nô Đạo Cổ");
 const fullGuName=global.GuSystem.formatGuNameWithRank
 ?global.GuSystem.formatGuNameWithRank(gu)
 :gu.name;
-if (gu.path==="Lực Đạo") {
-this.spawnBeastPhantom({
-name:`${fullGuName} Thú Ảnh`,
-skillRank:guRank,
-icon:gu.icon||"🐗",
-x:this.player.x,
-y:this.player.y,
-angle:angle,
-speed:350 + guRank*30,
-maxDistance:160 + guRank*35,
-radius:30 + guRank*8,
-damage:finalPower,
-color:gu.visualColor||"#e07a45",
-stunDuration:0.9 + guRank*0.2,
-knockbackForce:65 + guRank*12
+const V=global.VanCoSkillVfx;
+const prof=V?V.resolveGuProfile(gu) :{
+projShape:"moon_crescent",aoeStyle:"luck_sun",beamStyle:"star_beam",strikeStyle:"star_drop",
+actionKind:"single_pierce",primaryColor:gu.projectileColor||gu.visualColor||"#7ef7f0",
+secondaryColor:"#ffffff",statusEffect:null
+};
+const col=prof.primaryColor;
+const stEff=prof.statusEffect;
+const distCursor=Math.min(gu.range||320,Math.hypot(aimX - this.player.x,aimY - this.player.y));
+const castX=this.player.x + Math.cos(angle)*distCursor;
+const castY=this.player.y + Math.sin(angle)*distCursor;
+const daoMult=this.player.calculateDaoAmplification(gu.path,[]).multiplier;
+const shHealMult=(this._activeGuTraitMods&&this._activeGuTraitMods.shieldHealMult)||1.0;
+
+switch (prof.actionKind) {
+case "boomerang_crescent":{
+const cnt=guRank>=2?2 :1;
+for (let i=0;i<cnt;i++) {
+const off=cnt===1?0 :(i===0? -0.14 :0.14);
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,
+vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle + off)*16,y:this.player.y + Math.sin(angle + off)*16,
+angle:angle + off,speed:(gu.projectileSpeed||480) + guRank*18,maxRange:gu.range||340,
+radius:gu.radius||18,damage:Math.round(finalPower*(cnt>1?0.72 :1.05)),
+color:col,lifesteal:gu.lifesteal||0,pierce:Math.min(5,1 + Math.ceil(guRank/2)),
+spinning:true,ricochet:Math.min(3,1 + Math.floor(guRank/2)),statusEffect:stEff
 });
-this.triggerScreenShake(2 + guRank,0.18);
-return;
 }
-if (gu.path==="Lôi Đạo") {
-if (gu.type==="movement") {
-this.player.addBuff({
-id:`buff_${gu.id}`,
-name:fullGuName,
-icon:gu.icon,
-duration:gu.buffDuration||8,
-statMods:{spdMult:gu.speedBoost||1.75},
-visualColor:"#a569bd"
+break;
+}
+case "single_pierce":{
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,
+vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle)*18,y:this.player.y + Math.sin(angle)*18,
+angle:angle,speed:(gu.projectileSpeed||540) + guRank*22,maxRange:(gu.range||360) + guRank*20,
+radius:(gu.radius||18) + 2,damage:Math.round(finalPower*1.12),
+color:col,lifesteal:gu.lifesteal||0,pierce:Math.min(7,3 + Math.ceil(guRank/2)),
+armorPenPct:0.32,spinning:prof.projShape==="bone_spear"||prof.projShape==="wind_blade",
+homing:guRank>=6,statusEffect:stEff
 });
-this._dashPlayerAlongAngle(angle,140,"#a569bd");
+break;
 }
-this.triggerChainLightning(
-this.player.x + Math.cos(angle)*45,
-this.player.y + Math.sin(angle)*45,
-finalPower,
-1 + guRank,
-"#b75cff",
-guRank
-);
-return;
-}
-if (gu.id==="dinh_tien_du_gu") {
-const dist=Math.min(gu.range||520,Math.hypot(aimX - this.player.x,aimY - this.player.y));
-const destX=this.player.x + Math.cos(angle)*dist;
-const destY=this.player.y + Math.sin(angle)*dist;
-if (!this.map||this.map.isWalkable(destX,destY,this.player.radius)) {
-this._spawnParticleBurst(this.player.x,this.player.y,"#5cc995",20);
-this.player.x=destX;
-this.player.y=destY;
-}
-this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
-owner:"player",
-name:fullGuName,
-skillRank:guRank,
-x:this.player.x,
-y:this.player.y,
-radius:140,
-damage:finalPower,
-color:"#5cc995",
-duration:0.45
+case "twin_shot":{
+const perpX=-Math.sin(angle)*10;const perpY=Math.cos(angle)*10;
+for (const side of [-1,1]) {
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,
+vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle)*16 + perpX*side,y:this.player.y + Math.sin(angle)*16 + perpY*side,
+angle:angle + side*0.04,speed:(gu.projectileSpeed||490) + guRank*14,maxRange:gu.range||340,
+radius:gu.radius||16,damage:Math.round(finalPower*0.64),
+color:col,slowEffect:gu.slowEffect||(gu.path==="Băng Đạo"?0.45 :0),lifesteal:gu.lifesteal||0,
+pierce:Math.min(5,1 + Math.ceil(guRank/2)),homing:gu.path==="Kiếm Đạo"||guRank>=6,statusEffect:stEff
 });
-return;
 }
-if (gu.castType==="projectile") {
-const isHoming=gu.path==="Kiếm Đạo"||guRank>=6;
-const isSpinning=gu.id==="cot_thuong_gu"||guRank>=2;
-let statusType=null;
-if (gu.path==="Huyết Đạo"||gu.path==="Kiếm Đạo") statusType="bleed";
-else if (gu.path==="Băng Đạo") statusType="chill";
-else if (gu.path==="Viêm Đạo") statusType="burn";
-else if (gu.path==="Độc Đạo"||gu.path==="Ám Đạo") statusType="poison";
-this.spawnProjectile({isKillerMove:Boolean(this._castingKillerMove),
-owner:"player",
-guId:gu.id,
-name:fullGuName,
-skillRank:guRank,
-path:gu.path,
-x:this.player.x + Math.cos(angle)*16,
-y:this.player.y + Math.sin(angle)*16,
-angle:angle,
-speed:gu.projectileSpeed||450,
-maxRange:gu.range||320,
-radius:gu.radius||18,
-damage:finalPower,
-color:gu.projectileColor||"#38c992",
-slowEffect:gu.slowEffect||0,
-lifesteal:gu.lifesteal||0,
-pierce:Math.min(5,Math.ceil(guRank / 2)),
-homing:isHoming,
-spinning:isSpinning,
-ricochet:(gu.id==="nguyet_quang_gu"&&guRank>=2)?1 :0,
-statusEffect:statusType
-});
-return;
+break;
 }
-if (gu.castType==="aoe_cursor") {
-const dist=Math.hypot(aimX - this.player.x,aimY - this.player.y);
-const clampedDist=Math.min(dist,gu.range||300);
-const castX=this.player.x + Math.cos(angle)*clampedDist;
-const castY=this.player.y + Math.sin(angle)*clampedDist;
-let statusType="burn";
-if (gu.path==="Băng Đạo") statusType="chill";
-else if (gu.path==="Độc Đạo") statusType="poison";
-else if (gu.path==="Huyết Đạo") statusType="bleed";
-this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
-owner:"player",
-name:fullGuName,
-skillRank:guRank,
-x:castX,
-y:castY,
-radius:gu.radius||75,
-damage:finalPower,
-color:gu.projectileColor||"#ff5733",
-duration:0.45,
-lifesteal:gu.lifesteal||0,
-statusEffect:statusType
+case "fan_barrage":{
+const cnt=Math.min(5,gu.id==="phi_kiem_tien_gu"?5 :(gu.id==="kim_cham_gu"?5 :(3 + Math.floor(guRank/4))));
+const spread=0.38 + (cnt - 3)*0.08;
+for (let i=0;i<cnt;i++) {
+const off=cnt===1?0 : -spread*0.5 + (spread / (cnt - 1))*i;
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,
+vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle + off)*16,y:this.player.y + Math.sin(angle + off)*16,
+angle:angle + off,speed:(gu.projectileSpeed||510) + guRank*16,maxRange:gu.range||350,
+radius:Math.max(13,(gu.radius||17) - 1),damage:Math.round(finalPower / Math.max(1.6,cnt*0.56)),
+color:col,lifesteal:gu.lifesteal||0,armorPenPct:gu.path==="Kiếm Đạo"||gu.path==="Kim Đạo"?0.35 :0.12,
+pierce:Math.min(5,1 + Math.ceil(guRank/2)),homing:gu.path==="Kiếm Đạo"||guRank>=6,
+spinning:prof.projShape==="wind_blade"||prof.projShape==="bone_spear",statusEffect:stEff
 });
-if (guRank>=2||gu.path==="Độc Đạo"||gu.path==="Viêm Đạo") {
+}
+break;
+}
+case "homing_swarm":{
+const cnt=Math.min(5,2 + Math.floor(guRank/2));
+for (let i=0;i<cnt;i++) {
+const off=(i - (cnt - 1)*0.5)*0.34;
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,
+vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle + off)*18,y:this.player.y + Math.sin(angle + off)*18,
+angle:angle + off,speed:(gu.projectileSpeed||430) + guRank*15,maxRange:(gu.range||370) + 40,
+radius:15,damage:Math.round(finalPower / Math.max(1.4,cnt*0.62)),
+color:col,lifesteal:gu.lifesteal||(gu.path==="Hồn Đạo"?0.12 :0),
+pierce:2,homing:true,statusEffect:stEff
+});
+}
+if (gu.path==="Hồn Đạo") {
+this.player.mental=Math.min(this.player.maxMental,this.player.mental + 6 + guRank*2);
+}
+break;
+}
+case "beam_ray":{
+this.spawnLaserBeam({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,
+vfxStyle:prof.beamStyle,
+x:this.player.x,y:this.player.y,angle:angle,
+length:(gu.range||360) + guRank*28,width:18 + guRank*3.5,
+damage:Math.round(finalPower*1.12),color:col,lifesteal:gu.lifesteal||0,statusEffect:stEff
+});
+if (gu.path==="Trí Đạo") {
+this.player.mental=Math.min(this.player.maxMental,this.player.mental + 10 + guRank*3);
+}
+this.triggerScreenShake(2 + guRank*0.4,0.16);
+break;
+}
+case "sky_strike":{
+const dropCnt=guRank>=5?3 :(guRank>=3?2 :1);
+for (let i=0;i<dropCnt;i++) {
+const ox=i===0?0 :(Math.cos(i*2.4)*46);
+const oy=i===0?0 :(Math.sin(i*2.4)*46);
+if (this.fallingStrikes.length>=12) this.fallingStrikes.shift();
+this.fallingStrikes.push({
+isKillerMove:Boolean(this._castingKillerMove),
+name:fullGuName,skillRank:guRank,path:gu.path,
+vfxStyle:prof.strikeStyle,aoeStyle:prof.aoeStyle,
+targetX:castX + ox,targetY:castY + oy,
+currentYOffset:190 + i*32,
+radius:Math.max(68,(gu.radius||80) + guRank*5),
+damage:Math.round(finalPower / (dropCnt>1?1.35 :0.92)),
+color:col,statusEffect:stEff
+});
+}
+if (gu.path==="Viêm Đạo"||gu.path==="Độc Đạo"||gu.path==="Băng Đạo") {
 if (this.groundZones.length>=6) this.groundZones.shift();
 this.groundZones.push({
-isKillerMove:Boolean(this._castingKillerMove),
-x:castX,
-y:castY,
-skillRank:guRank,
-radius:(gu.radius||75)*0.85,
-color:gu.projectileColor||"#ff5733",
-damagePerTick:Math.max(2,Math.round(finalPower*0.20)),
-tickTimer:0.45,
-duration:2.5 + guRank*0.5,
-statusEffect:statusType,
-pullForce:0
+isKillerMove:Boolean(this._castingKillerMove),path:gu.path,vfxStyle:prof.aoeStyle,
+x:castX,y:castY,skillRank:guRank,radius:(gu.radius||75)*0.9,color:col,
+damagePerTick:Math.max(3,Math.round(finalPower*0.22)),tickTimer:0.45,duration:2.6 + guRank*0.45,
+statusEffect:stEff,pullForce:0
 });
 }
-return;
+break;
 }
-if (gu.castType==="aoe_self") {
-this.spawnAoEEffect({isKillerMove:Boolean(this._castingKillerMove),
-owner:"player",
-name:fullGuName,
-skillRank:guRank,
-x:this.player.x,
-y:this.player.y,
-radius:gu.radius||110,
-damage:finalPower,
-color:gu.visualColor||"#c0392b",
-duration:0.45,
-lifesteal:gu.lifesteal||0,
-statusEffect:gu.path==="Hồn Đạo"?"stun" :"bleed",
-knockbackForce:65
-});
-return;
+case "blink_slash":{
+const maxDist=Math.min(gu.range||460,Math.max(140,distCursor));
+const destX=this.player.x + Math.cos(angle)*maxDist;
+const destY=this.player.y + Math.sin(angle)*maxDist;
+if (!this.map||this.map.isWalkable(destX,destY,this.player.radius)) {
+this._spawnParticleBurst(this.player.x,this.player.y,col,18);
+this.afterimages.push({x:this.player.x,y:this.player.y,color:col,alpha:0.78});
+this.player.x=destX;this.player.y=destY;
 }
-if (gu.castType==="self_buff") {
-if (gu.type==="defensive") {
-const shieldHp=Math.round((gu.shieldAmount||gu.power)*(this.player.calculateDaoAmplification(gu.path,[]).multiplier)*((this._activeGuTraitMods&&this._activeGuTraitMods.shieldHealMult)||1.0));
-this.player.addBuff({
-id:`buff_${gu.id}`,
-name:fullGuName,
-icon:gu.icon,
-duration:gu.buffDuration||10,
-statMods:{def:gu.power},
-shieldHp:shieldHp,
-visualColor:gu.visualColor||"#e8f6f3"
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:prof.aoeStyle,
+x:this.player.x,y:this.player.y,radius:Math.max(105,(gu.radius||110) + guRank*8),
+damage:finalPower,color:col,duration:0.48,statusEffect:stEff||"bleed"
 });
-this.spawnFloatingText(this.player.x,this.player.y - 28,`🛡️ Hộ Thuẫn +${shieldHp}`,"#e0be77");
-} else if (gu.type==="movement") {
-this.player.addBuff({
-id:`buff_${gu.id}`,
-name:fullGuName,
-icon:gu.icon,
-duration:gu.buffDuration||7,
-statMods:{spdMult:gu.speedBoost||1.45},
-visualColor:gu.visualColor||"#6ce6b8"
+if (gu.path==="Kiếm Đạo"||gu.path==="Ám Đạo") {
+for (let k=0;k<3;k++) {
+const a=angle + (k - 1)*0.28;
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:prof.projShape,
+x:this.player.x,y:this.player.y,angle:a,speed:540,maxRange:320,radius:15,
+damage:Math.round(finalPower*0.42),color:col,homing:true,pierce:3,statusEffect:stEff
 });
-this._dashPlayerAlongAngle(angle,115 + guRank*20,gu.visualColor||"#6ce6b8");
-} else if (gu.subType==="recon") {
-this.player.addBuff({
-id:`buff_${gu.id}`,
-name:fullGuName,
-icon:gu.icon,
-duration:gu.buffDuration||15,
-statMods:{vision:160},
-visualColor:"#76d7c4"
+}
+}
+break;
+}
+case "orbit_blades":{
+const oCnt=Math.min(4,2 + Math.floor(guRank/3));
+for (let k=0;k<oCnt;k++) {
+this.spawnOrbiter({
+name:fullGuName,skillRank:guRank,color:col,
+damage:Math.max(6,Math.round(finalPower*0.32)),
+radius:58 + guRank*4,initialAngle:(Math.PI*2*k)/oCnt,duration:5.5 + guRank*0.7,speed:5.4
 });
-this.spawnFloatingText(this.player.x,this.player.y - 26,"👁️ Trinh Sát Lộ Điểm Yếu!","#76d7c4");
-} else if (gu.subType==="cultivation") {
-const wallGain=Math.max(3,Math.round(gu.power*0.18));
-if (!this.aperture.isImmortal) {
-this.aperture.wallProgress=Math.min(
-this.aperture.maxWallProgress,
-this.aperture.wallProgress + wallGain
+}
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle)*18,y:this.player.y + Math.sin(angle)*18,
+angle:angle,speed:520,maxRange:gu.range||340,radius:17,
+damage:Math.round(finalPower*0.85),color:col,homing:true,pierce:3,statusEffect:stEff
+});
+break;
+}
+case "vortex_domain":{
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:prof.aoeStyle,
+x:castX,y:castY,radius:Math.max(82,gu.radius||90),damage:Math.round(finalPower*0.72),
+color:col,duration:0.45,statusEffect:stEff
+});
+if (this.groundZones.length>=6) this.groundZones.shift();
+this.groundZones.push({
+isKillerMove:Boolean(this._castingKillerMove),path:gu.path,vfxStyle:prof.aoeStyle,
+x:castX,y:castY,skillRank:guRank,radius:Math.max(88,(gu.radius||88) + guRank*8),color:col,
+damagePerTick:Math.max(4,Math.round(finalPower*0.24)),tickTimer:0.38,duration:3.0 + guRank*0.45,
+statusEffect:stEff,pullForce:75 + guRank*14
+});
+break;
+}
+case "chain_lightning":{
+this.triggerChainLightning(
+this.player.x + Math.cos(angle)*42,this.player.y + Math.sin(angle)*42,
+finalPower,Math.min(7,2 + guRank),col,guRank
 );
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"thunder_storm",
+x:this.player.x + Math.cos(angle)*50,y:this.player.y + Math.sin(angle)*50,
+radius:72 + guRank*6,damage:Math.round(finalPower*0.35),color:col,duration:0.32,statusEffect:"stun"
+});
+break;
 }
-this.spawnFloatingText(this.player.x,this.player.y - 26,`+${wallGain} Ôn Dưỡng Khiếu`,"#f7c948");
+case "beast_charge":{
+const pCnt=gu.id==="toan_cuc_luc_gu"?3 :(guRank>=6?2 :1);
+for (let i=0;i<pCnt;i++) {
+const off=pCnt===1?0 :(i - (pCnt - 1)*0.5)*0.26;
+this.spawnBeastPhantom({
+name:`${fullGuName} Thú Ảnh`,skillRank:guRank,icon:gu.icon||"🐗",
+x:this.player.x,y:this.player.y,angle:angle + off,
+speed:360 + guRank*30,maxDistance:170 + guRank*34,radius:32 + guRank*7,
+damage:Math.round(finalPower / (pCnt>1?1.35 :1.0)),color:col,
+stunDuration:0.9 + guRank*0.2,knockbackForce:72 + guRank*12
+});
 }
-this._spawnParticleBurst(this.player.x,this.player.y,gu.visualColor||"#e0be77",14);
-return;
+this.triggerScreenShake(2.5 + guRank*0.6,0.20);
+break;
+}
+case "summon_wisp":{
+const sumHp=Math.max(90,Math.round(finalPower*3.2));
+if (this.summons.length<5) {
+this.spawnSummon({
+name:gu.name,skillRank:guRank,icon:gu.icon||"🐺",color:col,
+x:this.player.x + Math.cos(angle)*34,y:this.player.y + Math.sin(angle)*34,
+hp:sumHp,atk:Math.max(12,Math.round(finalPower*0.58)),duration:12 + guRank*1.5
+});
 }
 if (gu.castType==="heal") {
-const actualHealed=this.player.heal(Math.round(finalPower*((this._activeGuTraitMods&&this._activeGuTraitMods.shieldHealMult)||1.0)));
-this.spawnFloatingText(this.player.x,this.player.y - 28,`💚 +${actualHealed} HP`,"#4cd964");
-this._spawnParticleBurst(this.player.x,this.player.y,"#4cd964",16);
+const healed=this.player.heal(Math.round(finalPower*0.65*shHealMult));
+this.spawnFloatingText(this.player.x,this.player.y - 32,`💚 +${healed} HP`,"#4cd964");
+}
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:prof.aoeStyle,
+x:this.player.x,y:this.player.y,radius:105,damage:Math.round(finalPower*0.55),color:col,duration:0.42,knockbackForce:55
+});
+break;
+}
+case "sonic_pulse":{
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:prof.aoeStyle,
+x:this.player.x,y:this.player.y,radius:Math.max(120,(gu.radius||115) + guRank*12),
+damage:finalPower,color:col,duration:0.50,statusEffect:"stun",knockbackForce:90 + guRank*10
+});
+for (const off of [-0.28,0,0.28]) {
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle + off)*20,y:this.player.y + Math.sin(angle + off)*20,
+angle:angle + off,speed:460,maxRange:280,radius:18,damage:Math.round(finalPower*0.38),
+color:col,pierce:4,statusEffect:"stun"
+});
+}
+if (gu.path==="Hồn Đạo") this.player.mental=Math.min(this.player.maxMental,this.player.mental + 12 + guRank*3);
+break;
+}
+case "time_shift":{
+for (const k in this.guCooldowns) {
+if (k!==gu.instanceId&&this.guCooldowns[k]>0) {
+this.guCooldowns[k]=Math.max(0,Number((this.guCooldowns[k]*0.76).toFixed(2)));
+}
+}
+if (gu.id==="xuan_thu_thien_gu"||gu.castType==="heal") {
+const healed=this.player.heal(Math.round(this.player.maxHp*0.32));
+this.spawnFloatingText(this.player.x,this.player.y - 34,`⏳ Đảo Lưu +${healed} HP & -24% CD!`,"#f2d16b");
+} else {
+this.spawnFloatingText(this.player.x,this.player.y - 30,"⏳ Quang Âm Gia Tốc (-24% Hồi Chiêu)!","#f2d16b");
+}
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"time_dial",
+x:this.player.x,y:this.player.y,radius:125 + guRank*10,damage:Math.round(finalPower*0.85),
+color:col,duration:0.52,statusEffect:"chill"
+});
+for (const off of [-0.18,0,0.18]) {
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:"time_clock",
+x:this.player.x + Math.cos(angle + off)*18,y:this.player.y + Math.sin(angle + off)*18,
+angle:angle + off,speed:540,maxRange:380,radius:17,damage:Math.round(finalPower*0.52),
+color:col,pierce:4,spinning:true,statusEffect:"chill"
+});
+}
+break;
+}
+case "blood_siphon":{
+const ls=Math.max(0.24,gu.lifesteal||0.24);
+for (const off of [-0.20,0,0.20]) {
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:"blood_drop",
+x:this.player.x + Math.cos(angle + off)*18,y:this.player.y + Math.sin(angle + off)*18,
+angle:angle + off,speed:490,maxRange:gu.range||340,radius:19,
+damage:Math.round(finalPower*0.58),color:col,lifesteal:ls,pierce:3,homing:guRank>=4,statusEffect:"bleed"
+});
+}
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"blood_vortex",
+x:this.player.x,y:this.player.y,radius:92,damage:Math.round(finalPower*0.42),
+color:col,duration:0.42,lifesteal:ls,statusEffect:"bleed"
+});
+break;
+}
+case "shield_retaliate":{
+const shieldHp=Math.round((gu.shieldAmount||gu.power)*daoMult*shHealMult);
+this.player.addBuff({
+id:`buff_${gu.id}`,name:fullGuName,icon:gu.icon,duration:gu.buffDuration||10,
+statMods:{def:Math.round(gu.power*0.85)},shieldHp:shieldHp,visualColor:col
+});
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:prof.aoeStyle,
+x:this.player.x,y:this.player.y,radius:95 + guRank*8,damage:Math.round(finalPower*0.48),
+color:col,duration:0.44,knockbackForce:85,statusEffect:stEff
+});
+if (gu.id==="nghich_luu_ho_than_gu") {
+for (let k=0;k<6;k++) {
+const a=(Math.PI*2*k)/6;
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:"water_wave",
+x:this.player.x + Math.cos(a)*20,y:this.player.y + Math.sin(a)*20,angle:a,
+speed:480,maxRange:300,radius:18,damage:Math.round(finalPower*0.45),color:col,pierce:3,statusEffect:"chill"
+});
+}
+}
+this.spawnFloatingText(this.player.x,this.player.y - 28,`🛡️ +${shieldHp.toLocaleString("vi-VN")} Hộ Thuẫn & Phản Chấn!`,col);
+break;
+}
+case "flight_dash":{
+this.player.addBuff({
+id:`buff_${gu.id}`,name:fullGuName,icon:gu.icon,duration:gu.buffDuration||7,
+statMods:{spdMult:gu.speedBoost||1.55},visualColor:col
+});
+this._dashPlayerAlongAngle(angle,130 + guRank*20,col);
+if (gu.path==="Lôi Đạo") {
+this.triggerChainLightning(this.player.x,this.player.y,Math.round(finalPower*0.75),2 + Math.floor(guRank/2),col,guRank);
+} else {
+for (const off of [-0.22,0.22]) {
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:prof.projShape,
+x:this.player.x,y:this.player.y,angle:angle + off,speed:540,maxRange:300,radius:15,
+damage:Math.round(finalPower*0.52),color:col,pierce:2,homing:guRank>=5,statusEffect:stEff
+});
+}
+}
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:prof.aoeStyle,
+x:this.player.x,y:this.player.y,radius:78,damage:Math.round(finalPower*0.35),color:col,duration:0.35,statusEffect:stEff
+});
+break;
+}
+case "heal_lotus":{
+const actualHealed=this.player.heal(Math.round(finalPower*shHealMult));
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"lotus_bloom",
+x:this.player.x,y:this.player.y,radius:105,damage:Math.round(finalPower*0.35),
+color:"#5cc995",duration:0.55,knockbackForce:70
+});
+this.spawnFloatingText(this.player.x,this.player.y - 28,`🪷 +${actualHealed.toLocaleString("vi-VN")} HP`,"#4cd964");
+break;
+}
+case "essence_forge":{
+const wallGain=Math.max(4,Math.round(gu.power*0.20));
+if (!this.aperture.isImmortal) {
+this.aperture.wallProgress=Math.min(this.aperture.maxWallProgress,this.aperture.wallProgress + wallGain);
+this.aperture.currentEssence=Math.min(100,(this.aperture.currentEssence||0) + 12 + guRank*2);
+} else {
+const rk=this.aperture.rank||6;
+if (this.aperture.immortalEssence) this.aperture.immortalEssence[rk]=(this.aperture.immortalEssence[rk]||0) + 0.35;
+}
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"cauldron_burst",
+x:this.player.x,y:this.player.y,radius:88,damage:Math.round(finalPower*0.4),color:col,duration:0.45
+});
+this.spawnFloatingText(this.player.x,this.player.y - 28,`🔥 Tinh Luyện Khiếu (+${wallGain}) & Hồi Chân Nguyên!`,"#f7c948");
+break;
+}
+case "luck_blessing":{
+this.addMomentum(25 + guRank*3);
+this.guaranteedNextCrit=true;
+this.player.addBuff({
+id:`buff_${gu.id}`,name:fullGuName,icon:gu.icon,duration:10,
+statMods:{atkMult:1.18,spdMult:1.15},visualColor:"#ffd700"
+});
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"luck_sun",
+x:this.player.x,y:this.player.y,radius:115,damage:Math.round(finalPower*0.55),color:"#ffd700",duration:0.50,statusEffect:"stun"
+});
+this.spawnFloatingText(this.player.x,this.player.y - 32,"🍀 Khí Vận Gia Hộ — Đòn Kế Chắc Chắn Bạo Kích!","#ffd700");
+break;
+}
+case "recon_sonar":{
+this.guaranteedNextCrit=true;
+this.player.addBuff({
+id:`buff_${gu.id}`,name:fullGuName,icon:gu.icon,duration:gu.buffDuration||15,
+statMods:{vision:180},visualColor:"#76d7c4"
+});
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"sonic_ripple",
+x:this.player.x,y:this.player.y,radius:180,damage:Math.round(finalPower*0.28),color:"#76d7c4",duration:0.55
+});
+this.spawnFloatingText(this.player.x,this.player.y - 28,"👁️ Sóng Trinh Sát — Lộ Điểm Yếu (Bạo Kích)!","#76d7c4");
+break;
+}
+case "poison_pool":{
+this.spawnAoEEffect({
+owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"poison_cloud",
+x:castX,y:castY,radius:gu.radius||82,damage:Math.round(finalPower*0.72),
+color:col,duration:0.48,statusEffect:"poison"
+});
+if (this.groundZones.length>=6) this.groundZones.shift();
+this.groundZones.push({
+isKillerMove:Boolean(this._castingKillerMove),path:gu.path,vfxStyle:"poison_cloud",
+x:castX,y:castY,skillRank:guRank,radius:(gu.radius||82)*1.05,color:col,
+damagePerTick:Math.max(4,Math.round(finalPower*0.26)),tickTimer:0.42,duration:3.5 + guRank*0.5,
+statusEffect:"poison",pullForce:0
+});
+break;
+}
+default:{
+this.spawnProjectile({
+owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:prof.projShape,
+x:this.player.x + Math.cos(angle)*16,y:this.player.y + Math.sin(angle)*16,
+angle:angle,speed:gu.projectileSpeed||460,maxRange:gu.range||330,radius:gu.radius||18,
+damage:finalPower,color:col,lifesteal:gu.lifesteal||0,pierce:Math.min(5,Math.ceil(guRank/2)),
+homing:guRank>=6,statusEffect:stEff
+});
+break;
+}
 }
 },
 activateKillerMoveSlot(kSlotIdx,targetX,targetY) {
@@ -441,6 +680,15 @@ if (this.ui) {
 this.ui.addLog(`⚡ Phát động Sát Chiêu 【${move.name} (${rankName})】 (Uy lực thực tế: ${totalPower})!`,"combat");
 }
 this._castingKillerMove=true;
+const _kmCol=(move.combatProfile&&move.combatProfile.primaryColor)||"#ffd700";
+if (this.player) this.player.lastCastColor=_kmCol;
+if (typeof this.spawnCastSigil==="function") {
+this.spawnCastSigil({x:this.player.x,y:this.player.y,color:_kmCol,maxR:95 + (move.moveRank||1)*7,isKiller:true,duration:0.68});
+}
+if (typeof this.triggerKillerCutin==="function") {
+const _rkLbl=(global.GuSystem&&global.GuSystem.getRankName)?global.GuSystem.getRankName(move.moveRank||1) :`${move.moveRank||1} Chuyển`;
+this.triggerKillerCutin(`⚡ 『 ${move.name} 』`,`${move.path||"Sát Chiêu"} • ${_rkLbl}`,_kmCol,1.45);
+}
 try {
 if (move.path==="Nô Đạo"&&this.game&&this.game.beastArmy) {
 this.game.beastArmy.applyEnslavementPathBuff(moveRank,move.name||"Nô Đạo Sát Chiêu");
@@ -897,6 +1145,162 @@ statusEffect:"chill"
 });
 break;
 }
+case "vitality_domain":{
+const healVal=Math.max(45,Math.round(totalPower*0.45));
+const healed=this.player.heal(healVal);
+this.spawnFloatingText(this.player.x,this.player.y - 34,`🪷 Sinh Mệnh Lĩnh Vực (+${healed} HP)!`,"#5cc995");
+this.spawnAoEEffect({
+owner:"player",name:move.name,skillRank:rank,path:move.path,vfxStyle:"lotus_bloom",
+x:this.player.x,y:this.player.y,radius:145 + rank*16,damage:Math.round(totalPower*0.85),
+color:profile.primaryColor||"#5cc995",duration:0.60,knockbackForce:80
+});
+if (this.groundZones.length>=6) this.groundZones.shift();
+this.groundZones.push({
+isKillerMove:true,path:move.path,vfxStyle:"lotus_bloom",
+x:this.player.x,y:this.player.y,skillRank:rank,radius:140 + rank*14,
+color:"#5cc995",damagePerTick:Math.max(6,Math.round(totalPower*0.24)),tickTimer:0.42,duration:4.0 + rank*0.5,
+statusEffect:"chill",pullForce:0
+});
+break;
+}
+case "star_meteor_rain":
+case "star_meteor":{
+const sCnt=3 + Math.min(7,rank);
+for (let i=0;i<sCnt;i++) {
+const a=(Math.PI*2*i)/sCnt;
+const d=i===0?0 :(38 + Math.random()*75);
+if (this.fallingStrikes.length>=12) this.fallingStrikes.shift();
+this.fallingStrikes.push({
+isKillerMove:true,name:move.name,skillRank:rank,path:move.path,
+vfxStyle:"star_drop",aoeStyle:"star_constellation",
+targetX:targetPointX + Math.cos(a)*d,targetY:targetPointY + Math.sin(a)*d,
+currentYOffset:220 + i*26,radius:72 + rank*8,
+damage:Math.round(totalPower / Math.max(1.5,sCnt*0.42)),
+color:profile.primaryColor||"#74b9ff",statusEffect:"stun"
+});
+}
+this.player.mental=Math.min(this.player.maxMental,this.player.mental + 15 + rank*4);
+break;
+}
+case "shadow_barrage":{
+const kCnt=4 + Math.min(6,rank);
+for (let i=0;i<kCnt;i++) {
+const off=(i - (kCnt - 1)*0.5)*0.17;
+this.spawnProjectile({
+owner:"player",name:move.name,skillRank:rank,path:"Ám Đạo",vfxShape:"shadow_kunai",
+x:this.player.x + Math.cos(baseAngle + off)*18,y:this.player.y + Math.sin(baseAngle + off)*18,
+angle:baseAngle + off,speed:610,maxRange:profile.range||410,radius:17 + rank,
+damage:Math.round(totalPower / Math.max(1.8,kCnt*0.5)),color:profile.primaryColor||"#9b59b6",
+pierce:3,homing:isHoming,statusEffect:"poison"
+});
+}
+this.spawnAoEEffect({owner:"player",name:move.name,skillRank:rank,path:"Ám Đạo",vfxStyle:"shadow_eclipse",x:this.player.x,y:this.player.y,radius:100,damage:Math.round(totalPower*0.35),color:"#7f8fa6",duration:0.4});
+break;
+}
+case "shadow_step_strike":{
+if (!this.map||this.map.isWalkable(targetPointX,targetPointY,this.player.radius)) {
+this.afterimages.push({x:this.player.x,y:this.player.y,color:"#c56cf0",alpha:0.85});
+this.player.x=targetPointX;this.player.y=targetPointY;
+}
+this.guaranteedNextCrit=true;
+this.spawnAoEEffect({
+owner:"player",name:move.name,skillRank:rank,path:"Ám Đạo",vfxStyle:"shadow_eclipse",
+x:this.player.x,y:this.player.y,radius:145 + rank*12,damage:Math.round(totalPower*1.15),
+color:"#c56cf0",duration:0.52,statusEffect:"poison",armorPenPct:0.35
+});
+for (let k=0;k<6;k++) {
+const a=(Math.PI*2*k)/6;
+this.spawnProjectile({owner:"player",name:move.name,skillRank:rank,path:"Ám Đạo",vfxShape:"shadow_kunai",x:this.player.x,y:this.player.y,angle:a,speed:540,maxRange:280,radius:15,damage:Math.round(totalPower*0.32),color:"#9b59b6",pierce:3,statusEffect:"poison"});
+}
+break;
+}
+case "sonic_wave":{
+this.spawnAoEEffect({
+owner:"player",name:move.name,skillRank:rank,path:"Âm Đạo",vfxStyle:"sonic_ripple",
+x:this.player.x,y:this.player.y,radius:170 + rank*18,damage:Math.round(totalPower*0.95),
+color:profile.primaryColor||"#9fa8da",duration:0.58,statusEffect:"stun",knockbackForce:115
+});
+for (let i=0;i<5;i++) {
+const off=(i - 2)*0.22;
+this.spawnProjectile({owner:"player",name:move.name,skillRank:rank,path:"Âm Đạo",vfxShape:"sound_ring",x:this.player.x,y:this.player.y,angle:baseAngle + off,speed:500,maxRange:380,radius:22,damage:Math.round(totalPower*0.42),color:"#7ef7f0",pierce:5,statusEffect:"stun"});
+}
+break;
+}
+case "essence_burst":{
+if (!this.aperture.isImmortal) this.aperture.currentEssence=Math.min(100,(this.aperture.currentEssence||0) + 25 + rank*4);
+else if (this.aperture.immortalEssence) this.aperture.immortalEssence[this.aperture.rank]=(this.aperture.immortalEssence[this.aperture.rank]||0) + 0.8;
+this.spawnAoEEffect({
+owner:"player",name:move.name,skillRank:rank,path:"Luyện Đạo",vfxStyle:"cauldron_burst",
+x:this.player.x,y:this.player.y,radius:160 + rank*14,damage:totalPower,
+color:profile.primaryColor||"#f39c12",duration:0.55,statusEffect:"burn"
+});
+this.spawnFloatingText(this.player.x,this.player.y - 34,"🔥 Bạo Phát Chân Nguyên!","#ffd700");
+break;
+}
+case "blood_drain_wave":{
+const bCnt=5 + Math.min(5,rank);
+for (let i=0;i<bCnt;i++) {
+const off=(i - (bCnt - 1)*0.5)*0.24;
+this.spawnProjectile({
+owner:"player",name:move.name,skillRank:rank,path:"Huyết Đạo",vfxShape:"blood_drop",
+x:this.player.x,y:this.player.y,angle:baseAngle + off,speed:490,maxRange:420,radius:20,
+damage:Math.round(totalPower*0.48),color:"#ff3b30",lifesteal:0.32,pierce:3,homing:true,statusEffect:"bleed"
+});
+}
+this.spawnAoEEffect({owner:"player",name:move.name,skillRank:rank,path:"Huyết Đạo",vfxStyle:"blood_vortex",x:this.player.x,y:this.player.y,radius:155,damage:Math.round(totalPower*0.72),color:"#e03e3e",duration:0.55,lifesteal:0.32,statusEffect:"bleed"});
+break;
+}
+case "sword_rain":{
+const swCnt=4 + Math.min(6,rank);
+for (let i=0;i<swCnt;i++) {
+const a=(Math.PI*2*i)/swCnt;
+const d=i===0?0 :(34 + Math.random()*78);
+if (this.fallingStrikes.length>=12) this.fallingStrikes.shift();
+this.fallingStrikes.push({
+isKillerMove:true,name:move.name,skillRank:rank,path:"Kiếm Đạo",
+vfxStyle:"sword_drop",aoeStyle:"sword_domain",
+targetX:targetPointX + Math.cos(a)*d,targetY:targetPointY + Math.sin(a)*d,
+currentYOffset:230 + i*24,radius:74 + rank*7,
+damage:Math.round(totalPower / Math.max(1.6,swCnt*0.42)),
+color:profile.primaryColor||"#a8f0ff",statusEffect:"bleed"
+});
+}
+break;
+}
+case "ice_blizzard":{
+const iCnt=4 + Math.min(5,rank);
+for (let i=0;i<iCnt;i++) {
+const a=(Math.PI*2*i)/iCnt;
+const d=i===0?0 :(36 + Math.random()*72);
+if (this.fallingStrikes.length>=12) this.fallingStrikes.shift();
+this.fallingStrikes.push({
+isKillerMove:true,name:move.name,skillRank:rank,path:"Băng Đạo",
+vfxStyle:"ice_pillar",aoeStyle:"frost_nova",
+targetX:targetPointX + Math.cos(a)*d,targetY:targetPointY + Math.sin(a)*d,
+currentYOffset:210 + i*24,radius:76 + rank*8,
+damage:Math.round(totalPower / Math.max(1.5,iCnt*0.44)),
+color:"#74eaff",statusEffect:"chill"
+});
+}
+if (this.groundZones.length>=6) this.groundZones.shift();
+this.groundZones.push({
+isKillerMove:true,path:"Băng Đạo",vfxStyle:"frost_nova",
+x:targetPointX,y:targetPointY,skillRank:rank,radius:120 + rank*12,
+color:"#74eaff",damagePerTick:Math.max(5,Math.round(totalPower*0.22)),tickTimer:0.42,duration:3.5 + rank*0.4,
+statusEffect:"chill",pullForce:0
+});
+break;
+}
+case "flame_phoenix":{
+for (const off of [-0.26,0,0.26]) {
+this.spawnLaserBeam({owner:"player",name:move.name,skillRank:rank,path:"Viêm Đạo",vfxStyle:"flame_beam",x:this.player.x,y:this.player.y,angle:baseAngle + off,length:460 + rank*25,width:26 + rank*3,damage:Math.round(totalPower*0.62),color:"#ff6b35",statusEffect:"burn"});
+}
+for (let i=0;i<6;i++) {
+const off=(i - 2.5)*0.22;
+this.spawnProjectile({owner:"player",name:move.name,skillRank:rank,path:"Viêm Đạo",vfxShape:"fire_orb",x:this.player.x,y:this.player.y,angle:baseAngle + off,speed:520,maxRange:440,radius:22,damage:Math.round(totalPower*0.42),color:"#ff9f43",pierce:3,statusEffect:"burn"});
+}
+break;
+}
 default:{
 this.spawnLaserBeam({
 owner:"player",
@@ -1053,6 +1457,7 @@ isKillerMove:Boolean(cfg.isKillerMove||this._castingKillerMove),
 name:cfg.name||"Cổ Thuật",
 skillRank:cfg.skillRank||1,
 path:cfg.path||"Phong Đạo",
+vfxShape:cfg.vfxShape||null,
 x:cfg.x,
 y:cfg.y,
 startX:cfg.x,
@@ -1147,6 +1552,7 @@ x2:endX,
 y2:endY,
 width:cfg.width||22,
 color:cfg.color||"#7ef7f0",
+vfxStyle:cfg.vfxStyle||null,
 life:0.38,
 maxLife:0.38
 });
@@ -1215,6 +1621,7 @@ isKillerMove:Boolean(cfg.isKillerMove||this._castingKillerMove),
 name:cfg.name||"Sát Chiêu",
 skillRank:cfg.skillRank||1,
 path:cfg.path||null,
+vfxStyle:cfg.vfxStyle||null,
 x:cfg.x,
 y:cfg.y,
 radius:cfg.radius||80,

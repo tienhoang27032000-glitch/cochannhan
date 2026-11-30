@@ -273,11 +273,12 @@ unlocked:false,
 reason:`Cần vượt qua [${prev?prev.name :"Ải trước"}]`
 };
 }
-if (this.aperture.rank<st.reqRank) {
+const minEntryRank=st.minEntryRank||st.reqRank;
+if (this.aperture.rank<minEntryRank) {
 const rankLabel=global.GuSystem&&global.GuSystem.getRankName
-?global.GuSystem.getRankName(st.reqRank)
-:`${st.reqRank} Chuyển`;
-const suffix=st.reqRank>=9?" Tôn Giả" :(st.reqRank>=6?" Cổ Tiên" :"");
+?global.GuSystem.getRankName(minEntryRank)
+:`${minEntryRank} Chuyển`;
+const suffix=minEntryRank>=9?" Tôn Giả" :(minEntryRank>=6?" Cổ Tiên" :"");
 return {
 unlocked:false,
 reason:`Yêu cầu đạt Cảnh giới ${rankLabel}${suffix}`
@@ -424,7 +425,7 @@ const hpByRank={
 6:7400,
 7:21000,
 8:56000,
-9:340000
+9:950000
 };
 const atkByRank={
 1:16,
@@ -435,7 +436,7 @@ const atkByRank={
 6:1050,
 7:2850,
 8:7200,
-9:38000
+9:68000
 };
 const defByRank={
 1:10,
@@ -446,7 +447,7 @@ const defByRank={
 6:780,
 7:2350,
 8:6800,
-9:28000
+9:48000
 };
 const pool=Array.isArray(stage.mobPool)&&stage.mobPool.length>0?stage.mobPool :null;
 const chosenMob=(!isStageBoss&&mobVariantConfig)
@@ -457,15 +458,15 @@ const subOrderOffset=isSpecialFarm?0 :Math.max(0,(stageOrder - 1) % 3);
 const stageStepMult=isSpecialFarm?0.90 :(1 + subOrderOffset*0.12);
 let hpMult=1.0;
 if (isStageBoss) {
-hpMult=isVenerableBoss?4.4 :(entityRank>=6?3.4 :3.0);
+hpMult=isVenerableBoss?6.8 :(entityRank>=6?3.4 :3.0);
 } else if (isElite) {
 hpMult=1.80;
 }
 const atkMult=isStageBoss
-?(isVenerableBoss?1.60 :(entityRank>=6?1.42 :1.35))
+?(isVenerableBoss?2.15 :(entityRank>=6?1.42 :1.35))
 :(isElite?1.20 :1.0);
 const defMult=isStageBoss
-?(isVenerableBoss?1.35 :(entityRank>=6?1.22 :1.18))
+?(isVenerableBoss?1.75 :(entityRank>=6?1.22 :1.18))
 :(isElite?1.12 :1.0);
 const bossPowerScale=isStageBoss?(stage.bossPowerScale||1.0) :1.0;
 const customHpScale=(customBossConfig&&typeof customBossConfig.hpScale==="number")?customBossConfig.hpScale :1.0;
@@ -485,7 +486,7 @@ const customName=customBossConfig
 const icons={1:"🐺",2:"🐗",3:"🦅",4:"🐍",5:"🦣",6:"🐉",7:"⚔️",8:"👑",9:"👑"};
 const skinPool=["phuong_nguyen","bach_ngung_bang","phuong_cuu_ca","hac_lau_lan","hong_lien","u_hon","tinh_tu"];
 const initialShield=isVenerableBoss
-?Math.round(baseHp*0.25)
+?Math.round(baseHp*0.35)
 :(isStageBoss
 ?Math.round(baseHp*(entityRank>=6?0.18 :(entityRank>=2?0.14 :0.10)))
 :(isElite&&entityRank>=2?Math.round(baseHp*0.12) :0));
@@ -556,8 +557,8 @@ shieldHp:initialShield,
 maxShieldHp:initialShield,
 atk:baseAtk,
 def:baseDef,
-spd:Math.round((isVenerableBoss?196 :(isStageBoss?(142 + entityRank*6) :(isElite?(132 + entityRank*5) :(122 + entityRank*4))))*spdBoost),
-aggroRange:isVenerableBoss?1150 :(isStageBoss?760 :(isElite?490 :410)),
+spd:Math.round((isVenerableBoss?222 :(isStageBoss?(142 + entityRank*6) :(isElite?(132 + entityRank*5) :(122 + entityRank*4))))*spdBoost),
+aggroRange:isVenerableBoss?1350 :(isStageBoss?760 :(isElite?490 :410)),
 attackRange:(isStageBoss||isHumanEntity||isElite)?(340 + entityRank*18) :48,
 rangedGuId:(isStageBoss||isHumanEntity||isElite)?"phong_nhan_gu" :null,
 projectileColor:resolvedProjColor,
@@ -595,7 +596,7 @@ guSkillCooldown:1.0,
 defGuCooldown:3.0,
 moveGuCooldown:2.5,
 healGuCooldown:5.0,
-killerMoveCooldown:isVenerableBoss?1.8 :4.5,
+killerMoveCooldown:isVenerableBoss?1.4 :4.5,
 dashSkillCooldown:4.0,
 slowTimer:0,
 slowFactor:1.0,
@@ -628,8 +629,8 @@ const survivingBosses=(this.enemies.beasts||[]).filter(b=>b.isStageBoss&& !b.isD
 if (target.isVenerable) {
 for (const surv of survivingBosses) {
 surv.enraged=true;
-surv.hp=Math.min(surv.maxHp,surv.hp + Math.round(surv.maxHp*0.20));
-surv.shieldHp=Math.round(surv.maxHp*0.25);
+surv.hp=Math.min(surv.maxHp,surv.hp + Math.round(surv.maxHp*0.30));
+surv.shieldHp=Math.round(surv.maxHp*0.35);
 surv.maxShieldHp=surv.shieldHp;
 this.combat.spawnFloatingText(
 surv.x,
@@ -645,7 +646,7 @@ this.player.y - 42,
 "#ffd700"
 );
 this.ui.addLog(
-`🔥 Ngươi đã đánh bại 【${target.name}】! Nhưng vị Tôn Giả còn lại vừa thôn phệ đạo ngân Hỗn Độn, khôi phục 20% Sinh Mệnh + 25% Hộ Thuẫn và tiến vào trạng thái CUỒNG BẠO CỰC HẠN!`,
+`🔥 Ngươi đã đánh bại 【${target.name}】! Nhưng vị Tôn Giả còn lại vừa thôn phệ đạo ngân Hỗn Độn, khôi phục 30% Sinh Mệnh + 35% Hộ Thuẫn và tiến vào trạng thái CUỒNG BẠO CỰC HẠN!`,
 "danger"
 );
 } else {
@@ -1139,8 +1140,12 @@ const rawDt=(timestamp - this.lastFrameTime) / 1000;
 if (this.currentScreen==="battle") {
 const dt=Math.min(0.1,Math.max(0.001,rawDt));
 this.lastFrameTime=timestamp;
+try {
 this._updateBattleState(dt);
 this._renderBattleArena();
+} catch (err) {
+console.error("[GameEngine] Lỗi khung hình chiến trường:",err);
+}
 requestAnimationFrame((ts)=>this._gameLoop(ts));
 return;
 }
@@ -1221,8 +1226,11 @@ const _asBatEnabled=global.vanCoSettings?global.vanCoSettings.get("autoSaveEnabl
 if (_asBatEnabled) {
 this.autoSaveTimer -=dt;
 if (this.autoSaveTimer<=0) {
-this.autoSaveTimer=global.vanCoSettings?(Number(global.vanCoSettings.get("autoSaveInterval"))||8) :8;
-this.autoSaveNow("periodic_battle");
+const baseInt=global.vanCoSettings?(Number(global.vanCoSettings.get("autoSaveInterval"))||12) :12;
+this.autoSaveTimer=Math.max(18,baseInt);
+const doSave=()=>{if (!this.isPermadead) this.autoSaveNow("periodic_battle");};
+if (typeof window.requestIdleCallback==="function") window.requestIdleCallback(doSave,{timeout:1500});
+else setTimeout(doSave,16);
 }
 }
 this.guSystem.update(dt);
@@ -1354,7 +1362,7 @@ this.combat.render(this.ctx,this.map.camera);
 this.ctx.restore();
 // 1:1 Screen-Space Overlays (zero extra cost when zoomed out!)
 if (this.activeStage&&this.activeStage.themeTint) {
-const _wOn=global.vanCoSettings?global.vanCoSettings.get("weatherEffects") :true;
+const _wOn=global.vanCoSettings?(global.vanCoSettings.get("weatherEffects")&&global.vanCoSettings.getDetailRank()>=1&&global.vanCoSettings.getEffectsRank()>=1) :true;
 if (_wOn) {
 this.ctx.fillStyle=this.activeStage.themeTint;
 this.ctx.fillRect(0,0,vw,vh);

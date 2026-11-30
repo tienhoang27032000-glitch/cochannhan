@@ -153,6 +153,7 @@ body.hide-minimap-pref .minimap-panel,body.hide-minimap-pref .tk-minimap-wrap{di
 .dream-top-title{display:flex;flex-direction:column;gap:2px}
 .dream-top-stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dream-stage-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#reverseFlowCanvas{display:block;flex:0 0 auto;max-width:100%;max-height:100%;border:2px solid #4ce6ff;border-radius:10px;box-shadow:0 8px 34px rgba(0,0,0,0.85);touch-action:none;cursor:crosshair;background:#060912}
 #dreamRealmCanvas{max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:860/540;border:2px solid #d4af37;border-radius:10px;box-shadow:0 8px 34px rgba(0,0,0,0.85);touch-action:none;cursor:crosshair;background:#060912}
 .dream-overlay-card{position:absolute;max-width:min(540px,92%);padding:20px 24px;background:rgba(10,14,24,0.95);border:2px solid #ffd700;border-radius:10px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,0.9)}
 .dream-overlay-card.hidden{display:none !important}

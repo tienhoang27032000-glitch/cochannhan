@@ -2,9 +2,29 @@
 "use strict";
 function _calcRankSuppressionCore(skillRank=1,targetRank=1,target=null) {
 const playerRank=this.aperture?(this.aperture.rank||1) :1;
+const isPseudo=Boolean(this.aperture&&typeof this.aperture.isPseudoVenerable==="function"&&this.aperture.isPseudoVenerable());
 const effTargetRank=(target&&target.isVenerable)?Math.max(9,targetRank) :targetRank;
-// Không còn cơ chế miễn sát thương hay khóa sát thương theo chênh lệch cảnh giới!
-// Cấp cao đánh cấp thấp vẫn có ưu thế nhẹ theo chênh lệch tu vi; cấp thấp đánh cấp cao vẫn gây đủ sát thương thực.
+// Thiên Khiển Cảnh Giới Cửu Chuyển Tôn Giả:
+// - Á Tiên Tôn đánh Cửu Chuyển: giảm 95% sát thương (chỉ gây 5%)
+// - Bát Chuyển (và thấp hơn) đánh Cửu Chuyển: giảm 99% sát thương (chỉ gây 1%)
+if (effTargetRank>=9&&playerRank<9) {
+if (isPseudo) {
+return {
+multiplier:0.05,
+suppressed:true,
+blocked:false,
+label:"👑 Uy Áp Cửu Chuyển vs Á Tiên Tôn (-95% Sát Thương)"
+};
+}
+return {
+multiplier:0.01,
+suppressed:true,
+blocked:false,
+label:playerRank===8
+?"👑 Uy Áp Cửu Chuyển vs Bát Chuyển (-99% Sát Thương)"
+:"👑 Tuyệt Đối Uy Áp Cửu Chuyển (-99% Sát Thương)"
+};
+}
 if (playerRank>effTargetRank) {
 const adv=playerRank - effTargetRank;
 const mult=(playerRank>=6&&effTargetRank<=5)?2.0 :(1 + adv*0.25);

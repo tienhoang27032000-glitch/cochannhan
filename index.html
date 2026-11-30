@@ -194,7 +194,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <span class="nav-icon">🗺️</span>
 <div>
 <strong>Bản Đồ Lịch Luyện</strong>
-<small>25 Ải + 6 Bí Cảnh + Cốt Truyện</small>
+<small>25 Ải + 16 Bí Cảnh + Cốt Truyện</small>
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-five-regions">
@@ -229,7 +229,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <span class="nav-icon">🏡</span>
 <div style="flex:1;">
 <strong>Phúc Địa & Sinh Thái <span id="bl-sidebar-alert-dot" class="bl-alert-dot hidden">🚨</span></strong>
-<small>Xây Tài Nguyên & Phòng Thủ</small>
+<small>Tiên Khiếu • Chỉ Cổ Tiên</small>
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-gu-storage">
@@ -322,7 +322,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div class="filter-tabs" id="map-rank-filter">
 <button class="tab-btn active" data-mfilter="all">Tất Cả (32 Bản Đồ)</button>
 <button class="tab-btn story-filter-btn" data-mfilter="story">📖 Cốt Truyện (1)</button>
-<button class="tab-btn special-filter-btn" data-mfilter="special">⭐ Bí Cảnh Tài Nguyên (6)</button>
+<button class="tab-btn special-filter-btn" data-mfilter="special">⭐ Bí Cảnh Tài Nguyên (16)</button>
 <button class="tab-btn" data-mfilter="1">Nhất Chuyển</button>
 <button class="tab-btn" data-mfilter="2">Nhị Chuyển</button>
 <button class="tab-btn" data-mfilter="3">Tam Chuyển</button>
@@ -431,6 +431,9 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <button class="btn-mini hub-sdir-btn" data-sdir="left" style="padding:2px 6px;font-size:10.5px;">⬅️ Trái 90°</button>
 <button class="btn-mini hub-sdir-btn" data-sdir="down_left" style="padding:2px 6px;font-size:10.5px;">↙️ Trái 45°</button>
 <button id="hub-skin-walk-toggle" class="btn-mini btn-accent" style="padding:2px 7px;font-size:10.5px;">🚶 Đi lại: BẬT</button>
+<button id="hub-skin-fly-toggle" class="btn-mini" style="padding:2px 7px;font-size:10.5px;">🪽 Bay: TẮT</button>
+<button id="hub-skin-fly-cycle" class="btn-mini" style="padding:2px 7px;font-size:10.5px;" title="Chuyển xem trước từng animation bay của các Cổ Bay">🔄 Kiểu Bay</button>
+<button id="hub-skin-swim-toggle" class="btn-mini" style="padding:2px 7px;font-size:10.5px;">🏊 Bơi: TẮT</button>
 </div>
 </div>
 </div>
@@ -1010,6 +1013,7 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/systems/SfxManager.js"></script>
 <script src="js/systems/SettingsManager.js"></script>
 <script src="js/player/PlayerData.js"></script>
+<script src="js/player/FlightVfxRenderer.js"></script>
 <script src="js/player/CharacterArtRenderer.js"></script>
 <script src="js/player/TitleSystem.js"></script>
 <script src="js/player/PlayerManager.js"></script>
@@ -1041,11 +1045,13 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/combat/DaoCounterMatrix.js"></script>
 <script src="js/combat/BuffSystem.js"></script>
 <script src="js/combat/SkillSystem.js"></script>
+<script src="js/combat/SkillVfxEngine.js"></script>
 <script src="js/combat/CombatCore.js"></script>
 <script src="js/combat/CombatSkills.js"></script>
 <script src="js/combat/CombatRender.js"></script>
 <script src="js/combat/TacticalAutoBattle.js"></script>
 <script src="js/enemy/EnemyData.js"></script>
+<script src="js/enemy/EnemyBeastExpansion20.js"></script>
 <script src="js/enemy/EnemyManager.js"></script>
 <script src="js/enemy/EnemyArtRenderer.js"></script>
 <script src="js/enslavement/BeastArmyData.js"></script>

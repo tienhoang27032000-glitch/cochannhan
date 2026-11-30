@@ -31,6 +31,19 @@ this.nextWildUid=1;
 this._accTick=0;
 }
 
+// Phúc Địa nằm trong Tiên Khiếu: chỉ Cổ Tiên (Lục Chuyển trở lên, đã có Tiên Khiếu) mới có thể tiến vào.
+// Phàm cảnh (Nhất → Ngũ Chuyển) chỉ có Không Khiếu nên hoàn toàn không có Phúc Địa.
+isUnlocked() {
+const ap=this.game&&this.game.aperture;
+return Boolean(ap&&ap.isImmortal&&ap.immortalAperture);
+}
+getLockedMessage() {
+return "🔒 Phúc Địa nằm trong Tiên Khiếu — chỉ Cổ Tiên mới có! Phàm cảnh chỉ có Không Khiếu, không có Tiên Khiếu nên chưa thể vào Phúc Địa. Hãy đột phá lên Lục Chuyển (Cổ Tiên) để khai mở Tiên Khiếu.";
+}
+_denyLocked() {
+return {success:false,locked:true,message:this.getLockedMessage()};
+}
+
 _rcToIdx(r,c) {return r*D.GRID_COLS + c;}
 _idxToRC(idx) {return {r:Math.floor(idx / D.GRID_COLS),c:idx % D.GRID_COLS};}
 
@@ -152,6 +165,7 @@ totalSynergyCount
 // BUILD / UPGRADE / DEMOLISH / GRAZE BEASTS
 // ============================================================================
 buildAtPlot(idx,typeId) {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 const ap=g&&g.aperture;
@@ -179,6 +193,7 @@ return {success:true,message:`🏡 Đã xây dựng 【${tpl.icon} ${tpl.name}�
 }
 
 upgradePlot(idx) {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 const plot=this.plots[idx];
@@ -196,6 +211,7 @@ return {success:true,message:`⬆️ Nâng cấp 【${tpl.icon} ${tpl.name}】 l
 }
 
 demolishPlot(idx) {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 const plot=this.plots[idx];
@@ -209,6 +225,7 @@ return {success:true,message:`🔨 Đã tháo dỡ 【${tpl?tpl.name :"Công tr�
 }
 
 assignBeastToPasture(idx,beastUid) {
+if (!this.isUnlocked()) return this._denyLocked();
 const plot=this.plots[idx];
 if (!plot||plot.typeId!=="beast_pasture") return {success:false,message:"Chỉ có thể thả Dị Thú vào ô Bãi Chăn Dị Thú!"};
 if (!beastUid) {
@@ -228,6 +245,7 @@ return {success:true,message:`🐺 Đã thả 【${rec.icon} ${rec.name}】 vào
 }
 
 upgradeDefenseFormation() {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 if (!pl) return {success:false,message:"Hệ thống chưa sẵn sàng."};
@@ -243,6 +261,7 @@ return {success:true,message:`🛡️ Đã cường hóa Trận Pháp Hộ Đị
 }
 
 collectAllYield() {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 if (!pl) return {success:false,message:"Hệ thống chưa sẵn sàng."};
@@ -283,6 +302,11 @@ return {success:true,message:`🌾 [Thu Hoạch Phúc Địa] Đã thu về: ${c
 update(dt) {
 const g=this.game;
 if (!g|| !g.player||g.isPermadead) return;
+if (!this.isUnlocked()) {
+// Phàm cảnh không có Tiên Khiếu => không có Phúc Địa: không sản xuất, không có địch tập kích.
+if (this.activeThreat) {this.activeThreat=null;this._syncSidebarAlertBadge();}
+return;
+}
 const bCount=this.getBuildingCount();
 if (bCount<=0) return;
 
@@ -359,6 +383,7 @@ this._syncSidebarAlertBadge();
 }
 
 triggerThreatAlert(raidType="thief_raid") {
+if (!this.isUnlocked()) return;
 const info=D.RAID_TYPES[raidType]||D.RAID_TYPES.thief_raid;
 this.activeThreat={type:info.id,deadlineSec:180};
 const g=this.game;
@@ -372,6 +397,7 @@ getTamedWildlifeCount() {
 return Array.isArray(this.tamedWildlife)?this.tamedWildlife.length :0;
 }
 tameWildSpecies(speciesId,useStonesFallback=false) {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 const C=global.BlessedLandCreatures;
@@ -415,6 +441,7 @@ message:`💖 [Thuần Dưỡng Thành Công] 【${sp.name}】 (${sp.rarity}) đ
 };
 }
 feedTamedWildlife(uid) {
+if (!this.isUnlocked()) return this._denyLocked();
 const g=this.game;
 const pl=g&&g.player;
 const C=global.BlessedLandCreatures;
@@ -435,6 +462,7 @@ if (g.autoSaveNow) g.autoSaveNow("blessed_feed_wildlife");
 return {success:true,message:`🍖 Đã cho 【${tw.name}】 ăn 1x ${foodMeta.name} → Thăng lên Cấp ${tw.level}/10 (+22% sản lượng đặc sản)!`};
 }
 assignTamedToPlot(uid,plotIdx) {
+if (!this.isUnlocked()) return this._denyLocked();
 if (!Array.isArray(this.tamedWildlife)) return {success:false,message:"Chưa có sinh vật thuần dưỡng."};
 const tw=this.tamedWildlife.find(x=>x&&x.uid===uid);
 if (!tw) return {success:false,message:"Không tìm thấy Linh Thú."};
@@ -480,11 +508,13 @@ if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("blessed_seed_reroll
 return this.worldSeed;
 }
 openExplorer() {
+if (!this.isUnlocked()) return this._denyLocked();
 if (!this.explorer) return {success:false,message:"Chưa nạp chế độ khám phá Phúc Địa."};
 this.explorer.open();
 return {success:true};
 }
 startDefenseBattle(forcedType=null) {
+if (!this.isUnlocked()) return this._denyLocked();
 if (!this.defenseArena) return {success:false,message:"Hệ thống phòng thủ chưa sẵn sàng."};
 const rType=forcedType||(this.activeThreat?this.activeThreat.type :"thief_raid");
 this.defenseArena.open(rType);

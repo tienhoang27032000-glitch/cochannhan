@@ -131,6 +131,11 @@ desc:"Tê tê giáp tử tinh mang gai pha lê tím ánh vàng trên lưng, chuy
 }
 ];
 
+if (global.VanCoBeastExpansion20&&Array.isArray(global.VanCoBeastExpansion20.NEW_20_WILDLIFE_SPECIES)) {
+for (const nsp of global.VanCoBeastExpansion20.NEW_20_WILDLIFE_SPECIES) {
+SPECIES_LIST.push(nsp);
+}
+}
 const SPECIES_BY_ID={};
 const SPECIES_BY_BIOME={};
 for (const sp of SPECIES_LIST) {
@@ -156,6 +161,9 @@ return pool[idx];
 // Centered at (0, 0), facing RIGHT (+X); caller flips scaleX(-1) when facing left!
 // ==============================================================================
 function _drawSpeciesVector(ctx,id,t,phase) {
+if (global.VanCoBeastExpansion20&&global.VanCoBeastExpansion20.hasBeast(id)) {
+if (global.VanCoBeastExpansion20.drawBeastVector(ctx,id,t + (phase||0),false)) return;
+}
 const stride=Math.sin(t*6.5 + phase);
 const flap=Math.sin(t*11.0 + phase);
 const breath=Math.sin(t*3.0 + phase);
@@ -662,7 +670,7 @@ if (zoom>=1.45) {
 ctx.scale(faceDir*scale,scale);
 _drawSpeciesVector(ctx,sp.id,t,cr.phase||0);
 } else {
-const animF=Math.floor(t*3.2 + (cr.phase||0)) % 2;
+const animF=Math.floor(t*4.0 + (cr.phase||0)) % 4;
 const key=`${sp.id}_${faceDir}_${animF}`;
 let spr=_CREATURE_SPRITE_CACHE.get(key);
 if (!spr) {
@@ -672,8 +680,9 @@ const sctx=spr.getContext("2d");
 sctx.scale(2,2);
 sctx.translate(36,42);
 sctx.scale(faceDir,1);
-_drawSpeciesVector(sctx,sp.id,animF===0?0.25 :1.82,0);
-if (_CREATURE_SPRITE_CACHE.size>=120) {
+const _cTimes=[0.20,0.98,1.76,2.54];
+_drawSpeciesVector(sctx,sp.id,_cTimes[animF]||0.20,0);
+if (_CREATURE_SPRITE_CACHE.size>=220) {
 const oldK=_CREATURE_SPRITE_CACHE.keys().next().value;
 _CREATURE_SPRITE_CACHE.delete(oldK);
 }
