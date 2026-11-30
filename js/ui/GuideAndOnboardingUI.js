@@ -13,7 +13,7 @@ const GLOSSARY_TERMS=[
 {term:"Thiên Cơ Sát Chiêu (Z, X, C, V)",cat:"Chiến Đấu",desc:"Phối hợp 1 Cổ Cốt Lõi + 1–2 Cổ Phụ Trợ tại tab Thiên Cơ Sát Chiêu để tạo chiêu thức tổng hợp vượt xa sức mạnh Cổ đơn lẻ."},
 {term:"Luyện Cổ & Pity (Bảo Hiểm)",cat:"Luyện Đạo",desc:"Hợp luyện Cổ theo Cổ Phương tại Luyện Đạo Các. Mỗi lần thất bại tăng +7% tỷ lệ thành công cho lần sau (tối đa +35%), và có thể bật 'Bảo Vệ Cổ Cốt Lõi' để tránh mất cổ quý."},
 {term:"Tam Khí Thăng Tiên",cat:"Cổ Tiên",desc:"Khi đạt Ngũ Chuyển Đỉnh Phong + đủ Nhân Khí, Cổ Sư đập vỡ Phàm Khiếu hòa hợp Thiên Khí – Địa Khí – Nhân Khí để thành tựu Lục Chuyển Cổ Tiên và khai mở Phúc Địa."},
-{term:"Phúc Địa & Động Thiên (1 Mẫu = 3.600 m²)",cat:"Phúc Địa",desc:"Thế giới riêng trong Tiên Khiếu! Xây dựng 8 loại Tài Nguyên Điểm cạnh nhau tạo Chuỗi Sinh Thái tự sinh sản tài nguyên, và bấm 'Tiến Vào Phúc Địa' để tự do du ngoạn theo tỷ lệ thực 3.600 m²/mẫu cho tới tận tường Khiếu Bích."},
+{term:"Phúc Địa & Động Thiên (1 Mẫu = 3.600 m²)",cat:"Phúc Địa",desc:"Thế giới riêng trong Tiên Khiếu — chỉ Cổ Tiên (Lục Chuyển trở lên) mới có, Phàm Cảnh chỉ có Không Khiếu nên không thể vào! Xây dựng 8 loại Tài Nguyên Điểm cạnh nhau tạo Chuỗi Sinh Thái tự sinh sản tài nguyên, và bấm 'Tiến Vào Phúc Địa' để tự do du ngoạn theo tỷ lệ thực 3.600 m²/mẫu cho tới tận tường Khiếu Bích."},
 {term:"Nô Đạo & Thú Triều",cat:"Nô Đạo",desc:"Đánh yếu Dị Thú / Thú Vương (<=48% HP) rồi bấm [H] dùng Nô Thú Cổ thu phục vào Thú Quyển. Ra trận dẫn 3–6 Linh Thú với 3 lệnh [Y]: Hộ Chủ, Tập Kích, Tản Ra."},
 {term:"Mộng Cảnh Tương Tác",cat:"Mộng Cảnh",desc:"10 Mộng Cảnh chơi được thực sự theo 3 lối chơi: Giải đố Tinh Tượng Kỳ Cục (Trí Đạo), Sinh Tồn Sinh Tử Môn (Hồn Đạo) và Nhập Vai Tôn Giả Quyết Chiến (Hồng Liên/Tam Vương/Cuồng Man)."},
 {term:"Đổ Thạch Phường",cat:"Kinh Tế",desc:"Sạp mài đá tại Thương Hội. Mỗi khối đá có ruột cố định — hãy dùng Trí Đạo hoặc Cổ Trinh Sát (Thiên Lý Nhãn / Địa Thính) soi xuyên vỏ đá trước khi mua và tự tay mài mở thưởng."},
@@ -44,13 +44,14 @@ const s2=Boolean(ui.guSystem&&ui.guSystem.equippedGuSlots&&ui.guSystem.equippedG
 const s3=g.getStageClearCount("stage_1")>0;
 const s4=Boolean(g.beastArmy&&g.beastArmy.storedBeasts.length>0);
 const s5=Boolean(g.blessedLand&&g.blessedLand.getBuildingCount()>=2);
+const showBlessedStep=Boolean(ap&&ap.isImmortal);
 const steps=[
 {done:s1,label:"1. Vận Công cọ rửa Khiếu Bích (Tab Không Khiếu)",tab:"tab-aperture"},
 {done:s2,label:"2. Kiểm tra & lắp Cổ Trùng vào 8 ô chiến đấu",tab:"tab-gu-storage"},
 {done:s3,label:"3. Chinh phạt Ải 1: Sườn Núi Thanh Mao",action:"enter_stage_1"},
 {done:s4,label:"4. Thu phục Linh Thú đầu tiên trên chiến trường [H]",tab:"tab-beast-army"},
-{done:s5,label:"5. Xây thêm Tài Nguyên Điểm nối chuỗi sinh thái Phúc Địa",tab:"tab-blessed-land"}
-];
+{done:s5,label:"5. Xây thêm Tài Nguyên Điểm nối chuỗi sinh thái Phúc Địa (chỉ Cổ Tiên có Tiên Khiếu)",tab:"tab-blessed-land",immortalOnly:true}
+].filter(st=>!st.immortalOnly||showBlessedStep);
 const doneCount=steps.filter(s=>s.done).length;
 if (doneCount===steps.length) {container.innerHTML="";container.classList.add("hidden");return;}
 container.classList.remove("hidden");
@@ -134,7 +135,7 @@ body.innerHTML=`
 <strong style="color:#7ef7c4;font-size:14px;">⌨️ Phím Tắt Chiến Trường (Tùy chỉnh tự do trong ⚙️ Cài Đặt [F2])</strong>
 <ul class="keybind-guide-list mt-5">
 <li><strong>W / A / S / D</strong> (hoặc Joystick Mobile): Di chuyển 8 hướng; giữ <strong>Shift</strong> chạy nhanh.</li>
-<li><strong>SPACE:</strong> Nhảy Lên / Khinh Công Nhị Đoạn (nhảy vượt suối nước, đá 2.5D & né AoE mặt đất).</li>
+<li><strong>SPACE:</strong> Nhảy Lên (nhảy 1 lần trên mặt đất để vượt đá 2.5D & né AoE mặt đất; không thể nhảy khi đang bơi).</li>
 <li><strong>G hoặc Chuột Phải:</strong> Lướt Tàn Ảnh né đòn — né sát đạn địch kích hoạt <strong>⚡ Thiên Cơ Phản Kích</strong> (+35% ATK, chắc chắn Bạo Kích, giảm 2s hồi chiêu!).</li>
 <li><strong>1–8 (hoặc Q, R, T, F):</strong> Thúc giục 8 Cổ Trùng • <strong>Z / X / C / V:</strong> Tung 4 Sát Chiêu • <strong>B:</strong> Bộc Phát Chân Nguyên (Overdrive).</li>
 <li><strong>E:</strong> Tương tác NPC, khai thác Mỏ Cổ Tài, kích hoạt Cơ Duyên • <strong>H:</strong> Nô Đạo thu phục Dị Thú • <strong>Y:</strong> Đổi trận hình Thú Triều.</li>

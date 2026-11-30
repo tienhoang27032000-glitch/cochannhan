@@ -28,8 +28,7 @@ const PX_PER_METER=16;
 
 const SPEED_MODES=[
 {id:"walk",label:"🚶 Đi Bộ (x1)",mult:1.0,color:"#7ef7c4"},
-{id:"wind",label:"💨 Ngự Phong (x4)",mult:4.0,color:"#4ce6ff"},
-{id:"void",label:"⚡ Độn Không (x14)",mult:14.0,color:"#ffd700"}
+{id:"fly",label:"🪽 Phi Hành",mult:3.5,color:"#4ce6ff"}
 ];
 
 function _intHash(ix,iy,seed) {
@@ -75,7 +74,7 @@ this._ultraChunks=new Map();
 this._ultraWaterSpans=new Map();
 
 this.speedModeIdx=0;
-this.pl={x:0,y:0,z:0,vz:0,jumpCount:0,maxJumps:2,spd:275,r:14,facing:"down",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
+this.pl={x:0,y:0,z:0,vz:0,jumpCount:0,maxJumps:1,spd:275,r:14,facing:"down",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
 this.cam={x:0,y:0,zoom:1.0};
 this.leaves=[];
 this.ripples=[];
@@ -163,6 +162,7 @@ off.height=Math.round(CHUNK_PX*cScale);
 const octx=off.getContext("2d");
 if (cScale!==1) octx.scale(cScale,cScale);
 
+const _detC=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
 const wg=this.worldGen;
 const seed=wg.seed;
 const worldX0=cx*CHUNK_PX;
@@ -273,6 +273,7 @@ octx.fillStyle=s.isBeach?(this.regionCfg.beachCol||"#8c7848") :(n1>0.52?bm.baseC
 }
 octx.fillRect(lx,ly,TILE_PX,TILE_PX);
 
+if (_detC>=1) {
 if (isDesertDunes) {
 const duneRidge=Math.sin(wx*0.0085 + wy*0.0042 + s.elev*4.5);
 if (duneRidge>0.55) {
@@ -294,6 +295,7 @@ const gx0=lx + 7 + n2*16;const gy0=ly + 15 + n3*10;
 octx.beginPath();octx.moveTo(gx0,gy0);octx.lineTo(gx0 - 3,gy0 - 7);octx.moveTo(gx0,gy0);octx.lineTo(gx0 + 3,gy0 - 6);octx.stroke();
 }
 }
+}
 
 // Spawn Rich Trees, Swaying Flowers, Breakable 2.5D Rocks & Wildlife (outside village/town footprints!)
 if (!inSettle) {
@@ -301,7 +303,13 @@ const nearWater=sampleAt(lc + 1,lr).isWater||sampleAt(lc - 1,lr).isWater||sample
 const fDens=wg.sampleForestDensity(wx,wy);
 const rDens=wg.sampleRockDensity(wx,wy);
 
-if (nearWater&&n1>0.85&&s.biomeId!=="frost_tundra") {
+if (_detC===0) {
+if (n2>0.964&&chunkCreatures.length<4&&global.BlessedLandCreatures&&Array.isArray(bm.species)&&bm.species.length>0) {
+const spId=bm.species[Math.floor(n3*bm.species.length) % bm.species.length];
+const sp=global.BlessedLandCreatures.getSpecies(spId);
+chunkCreatures.push({speciesId:sp.id,name:sp.name,habitat:sp.habitat,rarity:sp.rarity,scale:sp.scale,x:wx,y:wy,homeX:wx,homeY:wy,vx:0,vy:0,spd:sp.spd,timer:n1*2.5,phase:n3*6.28,faceDir:n1>0.5?1 :-1,radius:13,_ripCd:0});
+}
+} else if (nearWater&&n1>0.85&&s.biomeId!=="frost_tundra") {
 const bankTree=(this.regionId==="tay_mac"||this.regionId==="dong_hai")?"desert_palm" :"weeping_willow";
 props.push({x:wx,y:wy,type:bankTree,isTree:true,isFlower:false,isRock:false,swayPhase:n2*6.28,rustleTimer:0,leafCd:0});
 } else if (!s.isBeach&&n1>(isDesertDunes?0.958 :(fDens>0.12?0.84 :(fDens> -0.15?0.935 :0.975)))) {
@@ -758,12 +766,58 @@ const steps=Math.abs(delta) / 0.10;
 const mult=delta>=0?Math.pow(1.18,steps) :Math.pow(1 / 1.18,steps);
 return this._setZoom(cur*mult);
 }
-_cycleSpeedMode() {
-this.speedModeIdx=(this.speedModeIdx + 1) % SPEED_MODES.length;
-const m=SPEED_MODES[this.speedModeIdx];
+_getFlightInfo() {
+const g=this.sys&&this.sys.game;
+const gs=g&&g.guSystem;
+if (gs&&typeof gs.getFlightSupportInfo==="function") {
+return gs.getFlightSupportInfo();
+}
+return {canFly:false,maxModeIdx:0,bestGu:null,flyMult:1.0,flyStyle:"wings",flyColor:"#7ef7f0",reason:"🔒 Cần Cổ hỗ trợ bay để bay!"};
+}
+_syncSpeedBtn() {
 const btn=this._screen&&this._screen.querySelector("#fr-act-speed");
-if (btn) {btn.textContent=`${m.label} [F]`;btn.style.borderColor=m.color;btn.style.color=m.color;}
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:m.label,color:m.color,life:1.0,maxLife:1.0});
+if (!btn) return;
+const fInfo=this._getFlightInfo();
+if (!fInfo.canFly) this.speedModeIdx=0;
+else if (this.speedModeIdx>1) this.speedModeIdx=1;
+if (this.speedModeIdx>=1&&fInfo.canFly) {
+btn.textContent=`🪽 Bay (x${fInfo.flyMult}) [F]`;
+btn.style.borderColor=fInfo.flyColor||"#4ce6ff";
+btn.style.color=fInfo.flyColor||"#4ce6ff";
+} else if (this.pl&&this.pl.isSwimming) {
+btn.textContent=fInfo.canFly?"🏊 Đang Bơi (Bấm [F] Bay)" :"🏊 Đang Bơi (🔒 Cần Cổ Bay)";
+btn.style.borderColor="#4ce6ff";
+btn.style.color="#7ef7f0";
+} else if (!fInfo.canFly) {
+btn.textContent="🚶 Đi Bộ (🔒 Cần Cổ Bay) [F]";
+btn.style.borderColor="";
+btn.style.color="";
+} else {
+btn.textContent="🚶 Đi Bộ (x1) [F]";
+btn.style.borderColor="#7ef7c4";
+btn.style.color="#7ef7c4";
+}
+}
+_cycleSpeedMode() {
+const fInfo=this._getFlightInfo();
+this._cachedFlightInfo=fInfo;
+if (!fInfo.canFly) {
+this.speedModeIdx=0;
+this._syncSpeedBtn();
+this.floats.push({x:this.pl.x,y:this.pl.y - 36,text:"🔒 Cần Cổ Trùng hỗ trợ bay (Bạch Vũ Dực, Ngự Vân, Ngự Kiếm, Lôi Dực...)!",color:"#ff9f43",life:2.1,maxLife:2.1});
+const g=this.sys&&this.sys.game;
+if (g&&g.ui&&typeof g.ui.addLog==="function") g.ui.addLog(fInfo.reason,"warning");
+return;
+}
+this.speedModeIdx=this.speedModeIdx===0?1 :0;
+this._syncSpeedBtn();
+if (this.speedModeIdx>=1) {
+const guName=fInfo.bestGu?fInfo.bestGu.name :"Cổ Phi Hành";
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`🪽 Ngự Không Phi Hành x${fInfo.flyMult} (${guName})`,color:fInfo.flyColor||"#4ce6ff",life:1.5,maxLife:1.5});
+if (global.vanCoSfx) global.vanCoSfx.play("dash");
+} else {
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"🚶 Đã hạ cánh — Đi Bộ (x1)",color:"#7ef7c4",life:1.1,maxLife:1.1});
+}
 }
 
 _handleResize() {
@@ -795,7 +849,7 @@ this.worldGen=new global.FiveRegionsWorldGen(this.regionId,seed);
 
 this.speedModeIdx=0;
 const spawnPt=(this.worldGen&&typeof this.worldGen.findDrySpawnNear==="function")?this.worldGen.findDrySpawnNear(0,0) :{x:0,y:0};
-this.pl={x:spawnPt.x,y:spawnPt.y,z:0,vz:0,jumpCount:0,maxJumps:2,spd:275,r:14,facing:"down",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
+this.pl={x:spawnPt.x,y:spawnPt.y,z:0,vz:0,jumpCount:0,maxJumps:1,spd:275,r:14,facing:"down",isMoving:false,isInWater:false,dashCd:0,_wRip:0};
 this.cam={x:spawnPt.x,y:spawnPt.y,zoom:1.0};
 this._prewarmChunksAround(this.pl.x,this.pl.y);
 this.leaves=[];this.ripples=[];this.floats=[];this.rockDebris=[];
@@ -809,7 +863,7 @@ const scr=this._ensureDOM();
 scr.querySelector("#fr-title").textContent=this.regionCfg.fullTitle;
 scr.querySelector("#fr-region-select").value=this.regionId;
 const spBtn=scr.querySelector("#fr-act-speed");
-if (spBtn) {spBtn.textContent=`${SPEED_MODES[0].label} [F]`;spBtn.style.borderColor="";spBtn.style.color="";}
+this._syncSpeedBtn();
 this._setZoom(1.0);
 this._syncGuHotbar(true);
 scr.classList.remove("hidden");
@@ -1152,7 +1206,8 @@ if (gu.castType==="aoe_cursor"||gu.castType==="aoe_self") {
 const dist=gu.castType==="aoe_self"?0 :Math.min(gu.range||340,Math.hypot(aim.x - px,aim.y - py));
 const tx=px + Math.cos(ang)*dist;const ty=py + Math.sin(ang)*dist;
 const rad=Math.max(68,gu.radius||90);
-this.aoeRings.push({x:tx,y:ty,r:12,maxR:rad,color:col,life:0.5,maxLife:0.5});
+const _gVfx=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuProfile(gu) :null;
+this.aoeRings.push({x:tx,y:ty,r:12,maxR:rad,color:col,path:gu.path,vfxStyle:_gVfx?_gVfx.aoeStyle :null,life:0.5,maxLife:0.5});
 this._damagePropsInRadius(tx,ty,rad,gu.power||60,gu.path);
 this.floats.push({x:tx,y:ty - 30,text:`✨ ${fullName}`,color:col,life:1.1,maxLife:1.1});
 } else {
@@ -1164,8 +1219,8 @@ const a=ang + off;
 this.projectiles.push({
 x:px + Math.cos(a)*18,y:py - (this.pl.z||0) + Math.sin(a)*18,
 vx:Math.cos(a)*(gu.projectileSpeed||520),vy:Math.sin(a)*(gu.projectileSpeed||520),
-r:Math.min(20,Math.max(8,(gu.radius||12)*0.75)),
-color:col,power:gu.power||45,path:gu.path,life:1.1,maxLife:1.1
+r:Math.min(20,Math.max(9,(gu.radius||13)*0.85)),
+color:col,power:gu.power||45,path:gu.path,vfxShape:(global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuProfile(gu).projShape :null),life:1.1,maxLife:1.1
 });
 }
 this.floats.push({x:px,y:py - 34,text:`⚡ ${fullName}`,color:col,life:0.95,maxLife:0.95});
@@ -1189,12 +1244,13 @@ this.killerCooldowns[move.id]=Math.max(1.5,Number(move.cooldown||5.0));
 const aim=this._getAimWorldPoint();
 const ang=Math.atan2(aim.y - this.pl.y,aim.x - this.pl.x);
 const col=(move.combatProfile&&move.combatProfile.primaryColor)||"#ffd700";
+const _kmV=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveKillerMoveVisuals(move,move.combatProfile) :null;
 const cnt=Math.min(9,4 + mRank);
 for (let i=0;i<cnt;i++) {
 const a=ang + (i - (cnt - 1)*0.5)*0.16;
-this.projectiles.push({x:this.pl.x + Math.cos(a)*22,y:this.pl.y - (this.pl.z||0) + Math.sin(a)*22,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:13,color:col,power:move.power||120,path:move.path,life:1.15,maxLife:1.15});
+this.projectiles.push({x:this.pl.x + Math.cos(a)*22,y:this.pl.y - (this.pl.z||0) + Math.sin(a)*22,vx:Math.cos(a)*580,vy:Math.sin(a)*580,r:16,color:col,power:move.power||120,path:move.path,vfxShape:_kmV?_kmV.proj :null,life:1.15,maxLife:1.15});
 }
-this.aoeRings.push({x:this.pl.x,y:this.pl.y,r:18,maxR:155,color:col,life:0.55,maxLife:0.55});
+this.aoeRings.push({x:this.pl.x,y:this.pl.y,r:18,maxR:155,color:col,path:move.path,vfxStyle:_kmV?_kmV.aoe :null,life:0.55,maxLife:0.55});
 this._damagePropsInRadius(this.pl.x,this.pl.y,155,move.power||120,move.path);
 this.floats.push({x:this.pl.x,y:this.pl.y - 42,text:`⚡ ${move.name}!`,color:"#ffd700",life:1.4,maxLife:1.4});
 if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
@@ -1246,13 +1302,19 @@ else if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");
 }
 
 _triggerJump() {
-if (this.pl.jumpCount>=this.pl.maxJumps) return;
-const isD=(this.pl.jumpCount>=1||this.pl.z>4);
-this.pl.vz=isD?320 :365;
+if (this.pl.isSwimming||(this.pl.isInWater&&this.speedModeIdx===0&&this.pl.z<=2)) {
+const nowMs=performance.now();
+if (!this._lastSwimJumpMsg||nowMs - this._lastSwimJumpMsg>1200) {
+this._lastSwimJumpMsg=nowMs;
+this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"🏊 Đang bơi không thể nhảy!",color:"#4ce6ff",life:1.1,maxLife:1.1});
+}
+return;
+}
+if (this.pl.jumpCount>=1||this.pl.z>2) return;
+this.pl.vz=365;
 this.pl.z=Math.max(this.pl.z,2);
-this.pl.jumpCount +=1;
+this.pl.jumpCount=1;
 if (global.vanCoSfx) global.vanCoSfx.play("jump");
-if (this.pl.isInWater) this.ripples.push({x:this.pl.x,y:this.pl.y + 8,r:6,maxR:38,life:0.5,maxLife:0.5});
 }
 
 _triggerDash() {
@@ -1266,7 +1328,8 @@ if (this.keys.KeyD||this.keys.ArrowRight) dx +=1;
 if (dx===0&&dy===0&&this._joy&&this._joy.active) {dx=this._joy.dx;dy=this._joy.dy;}
 const l=Math.hypot(dx,dy);
 const a=l>0.1?Math.atan2(dy,dx) :(global.CharacterArtRenderer?global.CharacterArtRenderer.angleFromFacing(this.pl.facing) :0);
-const dist=150*Math.min(4,SPEED_MODES[this.speedModeIdx].mult);
+const _fM=(this.speedModeIdx>=1&&this._cachedFlightInfo)?this._cachedFlightInfo.flyMult :1.0;
+const dist=150*Math.min(3.5,_fM);
 this.pl.x +=Math.cos(a)*dist;this.pl.y +=Math.sin(a)*dist;
 if (global.vanCoSfx) global.vanCoSfx.play("dash");
 }
@@ -1332,6 +1395,7 @@ this.floats.push({x:pr.x,y:pr.y - 24,text:`💥 Vỡ Đá +${bonus}💎!`,color:
 
 _isBlockedByRock(nx,ny) {
 if (this.pl.z>=20||this.speedModeIdx>=1) return false;
+if (global.vanCoSettings&&global.vanCoSettings.getDetailRank()===0) return false;
 const cx=Math.floor(nx / CHUNK_PX);const cy=Math.floor(ny / CHUNK_PX);
 for (let dy=-1;dy<=1;dy++) {
 for (let dx=-1;dx<=1;dx++) {
@@ -1386,13 +1450,26 @@ if (this.speedBuffTimer>0) this.speedBuffTimer=Math.max(0,this.speedBuffTimer - 
 for (const k of Object.keys(this.guCooldowns)) {this.guCooldowns[k]=Math.max(0,this.guCooldowns[k] - dt);if (this.guCooldowns[k]<=0) delete this.guCooldowns[k];}
 for (const k of Object.keys(this.killerCooldowns)) {this.killerCooldowns[k]=Math.max(0,this.killerCooldowns[k] - dt);if (this.killerCooldowns[k]<=0) delete this.killerCooldowns[k];}
 
-const spdMode=SPEED_MODES[this.speedModeIdx];
+this._flightTick=(this._flightTick||0) - dt;
+if (this._flightTick<=0|| !this._cachedFlightInfo) {
+this._flightTick=0.25;
+this._cachedFlightInfo=this._getFlightInfo();
+if (this.speedModeIdx>this._cachedFlightInfo.maxModeIdx) {
+this.speedModeIdx=this._cachedFlightInfo.maxModeIdx;
+this._syncSpeedBtn();
+if (this.speedModeIdx===0) this.floats.push({x:pl.x,y:pl.y - 34,text:"⚠️ Hết Cổ hỗ trợ bay — Đã hạ cánh!",color:"#ff9f43",life:1.6,maxLife:1.6});
+} else {
+this._syncSpeedBtn();
+}
+}
+const spdMode=SPEED_MODES[this.speedModeIdx]||SPEED_MODES[0];
 if (pl.dashCd>0) pl.dashCd=Math.max(0,pl.dashCd - dt);
 if (pl.z>0||pl.vz!==0) {
 pl.z +=pl.vz*dt;pl.vz -=980*dt;
 if (pl.z<=0) {pl.z=0;pl.vz=0;pl.jumpCount=0;if (pl.isInWater) this.ripples.push({x:pl.x,y:pl.y + 8,r:6,maxR:38,life:0.5,maxLife:0.5});}
 }
 pl.isInWater=(pl.z<=2&&this.speedModeIdx===0)&&this._isWaterAtWorld(pl.x,pl.y);
+pl.isSwimming=pl.isInWater;
 
 let mx=0;let my=0;
 if (this.keys.KeyW||this.keys.ArrowUp) my -=1;
@@ -1410,8 +1487,9 @@ pl.isMoving=(mx!==0||my!==0);
 if (pl.isMoving) {
 const l=Math.hypot(mx,my)||1;mx /=l;my /=l;
 pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(mx,my,pl.facing) :"down";
-pl.walkPhase=(pl.walkPhase||0) + dt*(this.speedModeIdx>=2?16 :(this.speedModeIdx===1?13 :9.8));
-const mult=spdMode.mult*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isInWater?0.86 :1.0));
+pl.walkPhase=(pl.walkPhase||0) + dt*(this.speedModeIdx>=1?13 :9.8);
+const _baseSpdM=(this.speedModeIdx>=1&&this._cachedFlightInfo&&this._cachedFlightInfo.canFly)?this._cachedFlightInfo.flyMult :1.0;
+const mult=_baseSpdM*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isSwimming?0.68 :1.0));
 const nx=pl.x + mx*pl.spd*mult*dt;
 const ny=pl.y + my*pl.spd*mult*dt;
 if (!this._isBlockedByRock(nx,pl.y)) pl.x=nx;
@@ -1472,16 +1550,15 @@ if (an.kind==="inheritance"&&Math.hypot(pl.x - an.x,pl.y - an.y)<=85) {nearEnc=a
 }
 this._nearbyEncounter=nearEnc;
 this._nearbySettlement=foundNear;
-const bEl=this._screen&&this._screen.querySelector("#fr-interact-banner");
-if (bEl) {
-if (nearEnc) {
-bEl.textContent=`${nearEnc.name} — Nhấn [E] (hoặc nút Giao Lưu) để tương tác!`;
-bEl.classList.remove("hidden");
-} else if (foundNear) {
-bEl.textContent=`${foundNear.isTown?"🏯" :"🏘️"} ${foundNear.name} — Nhấn [E] (hoặc nút Giao Lưu) vào Quán Trọ & Chợ Địa Phương!`;
-bEl.classList.remove("hidden");
-} else {
-bEl.classList.add("hidden");
+const nextBannerTxt=nearEnc
+?`${nearEnc.name} — Nhấn [E] (hoặc nút Giao Lưu) để tương tác!`
+:(foundNear?`${foundNear.isTown?"🏯" :"🏘️"} ${foundNear.name} — Nhấn [E] (hoặc nút Giao Lưu) vào Quán Trọ & Chợ Địa Phương!` :"");
+if (this._lastFrBannerTxt!==nextBannerTxt) {
+this._lastFrBannerTxt=nextBannerTxt;
+if (!this._frBannerEl&&this._screen) this._frBannerEl=this._screen.querySelector("#fr-interact-banner");
+if (this._frBannerEl) {
+if (nextBannerTxt) {this._frBannerEl.textContent=nextBannerTxt;this._frBannerEl.classList.remove("hidden");}
+else this._frBannerEl.classList.add("hidden");
 }
 }
 
@@ -1504,7 +1581,7 @@ for (let k=0;k<3;k++) this.leaves.push({x:pr.x + (Math.random() - 0.5)*26,y:pr.y
 }
 }
 
-const camSpeed=this.speedModeIdx>=2?24 :(this.speedModeIdx===1?16 :12);
+const camSpeed=this.speedModeIdx>=1?18 :12;
 const camLerp=Math.min(1,dt*camSpeed);
 const prevCamX=this.cam.x;const prevCamY=this.cam.y;
 this.cam.x +=(pl.x - this.cam.x)*camLerp;
@@ -1546,6 +1623,7 @@ cr.vx=Math.cos(a)*cr.spd*0.65;cr.vy=Math.sin(a)*cr.spd*0.65;
 
 for (let i=this.projectiles.length - 1;i>=0;i--) {
 const pr=this.projectiles[i];
+if (!pr.trail) pr.trail=[];pr.trail.push({x:pr.x,y:pr.y});if (pr.trail.length>7) pr.trail.shift();
 pr.x +=pr.vx*dt;pr.y +=pr.vy*dt;pr.life -=dt;
 if (pr.life<=0) {this.projectiles.splice(i,1);continue;}
 if (this.encounters) {
@@ -1648,7 +1726,7 @@ const uStartY=Math.floor(camY / ULTRA_PX);const uEndY=Math.floor((camY + viewH) 
 if (!isEagleEye) {
 const visCnt=(cEndX - cStartX + 1)*(cEndY - cStartY + 1);
 this._dynChunkCap=Math.min(180,Math.max(visCnt + 24,isMob?56 :110));
-const maxBuilds=isMob?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=2?6 :4);
+const maxBuilds=isMob?(pl&&pl.isMoving?3 :2) :(this.speedModeIdx>=1?5 :4);
 const centerCX=(camX + viewW*0.5) / CHUNK_PX;const centerCY=(camY + viewH*0.5) / CHUNK_PX;
 const missing=[];
 const nCX=Math.max(0,Math.min(28,Math.floor(cEndX - cStartX) + 1));
@@ -1721,6 +1799,7 @@ if (built) ctx.drawImage(built,m.ux*ULTRA_PX - camX,m.uy*ULTRA_PX - camY,ULTRA_P
 const _detRank=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
 const _fxRank=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :3;
 const wPat=_detRank>=2?this._getWaterPattern(ctx) :null;
+if (wPat) {
 ctx.save();
 ctx.beginPath();
 let hasW=false;
@@ -1750,8 +1829,9 @@ ctx.fillStyle=wPat;
 ctx.fillRect(0,0,viewW + 256,viewH + 256);
 }
 ctx.restore();
+}
 
-for (const rp of this.ripples) {
+if (_detRank>=1) for (const rp of this.ripples) {
 const ratio=rp.life / rp.maxLife;
 const rad=rp.r + (rp.maxR - rp.r)*(1 - ratio);
 ctx.save();ctx.globalAlpha=ratio*0.8;ctx.strokeStyle="#bff0ff";ctx.lineWidth=1.6;
@@ -1779,7 +1859,7 @@ if (b.x<camX - 180||b.x>camX + viewW + 180||b.y<camY - 200||b.y>camY + viewH + 1
 renderables.push({kind:"building",y:b.y + b.h*0.3,b,archStyle:st.archStyle});
 }
 if (!isEagleEye) {
-if (Array.isArray(st.innerDecor)) {
+if (_detRank>=1&&Array.isArray(st.innerDecor)) {
 for (let di=0;di<st.innerDecor.length;di++) {
 const dp=st.innerDecor[di];
 if (dp.x<camX - 70||dp.x>camX + viewW + 70||dp.y<camY - 80||dp.y>camY + viewH + 70) continue;
@@ -1811,7 +1891,8 @@ renderables.push({kind:"creature",y:cr.y,cr});
 }
 const props=this._chunkProps.get(`${cx}_${cy}`);
 if (!props) continue;
-const _pStep=_detRank===0?3 :(_detRank===1?2 :1);
+if (_detRank===0) continue;
+const _pStep=_detRank===1?2 :1;
 for (let i=0;i<props.length;i+=_pStep) {
 const pr=props[i];
 if (pr.broken) continue;
@@ -1821,7 +1902,7 @@ renderables.push({kind:"prop",y:pr.y,pr});
 }
 }
 }
-renderables.sort((a,b)=>a.y - b.y);
+if (renderables.length>1) renderables.sort((a,b)=>a.y - b.y);
 
 const skins=(global.PlayerManager&&global.PlayerManager.CHARACTER_SKINS)||{};
 const plObj=this.sys&&this.sys.game&&this.sys.game.player;
@@ -1842,7 +1923,11 @@ const npc=item.npc;
 ctx.save();ctx.translate(npc.x - camX,npc.y - camY);
 ctx.fillStyle="rgba(0,0,0,0.34)";ctx.beginPath();ctx.ellipse(0,12,10,4,0,0,Math.PI*2);ctx.fill();
 if (global.CharacterArtRenderer) {
+if ((_detRank<=2||z<0.85)&&typeof global.CharacterArtRenderer.drawCharacterCached==="function") {
+global.CharacterArtRenderer.drawCharacterCached(ctx,skins[npc.skinKey]||skins.phuong_chinh,{facing:npc.facing||"down",isMoving:Math.hypot(npc.vx,npc.vy)>4});
+} else {
 global.CharacterArtRenderer.drawCharacter(ctx,skins[npc.skinKey]||skins.phuong_chinh,{bobY:0,walkPhase:npc.walkPhase||0,facing:npc.facing||"down",isMoving:Math.hypot(npc.vx,npc.vy)>4});
+}
 }
 ctx.font="bold 9.5px Georgia";ctx.textAlign="center";ctx.fillStyle=npc.role==="elder"?"#ffd700" :"#7ef7c4";
 ctx.fillText(npc.name,0,-24);
@@ -1852,24 +1937,28 @@ if (global.BlessedLandCreatures) global.BlessedLandCreatures.drawCreature(ctx,it
 } else {
 const ghRef=this.sys&&this.sys.game&&this.sys.game.guHouse;
 if (ghRef&&ghRef.isBoarded&&global.GuHouseRenderer) global.GuHouseRenderer.renderGuHouseBack(ctx,ghRef,pl,ghCam);
-const flyH=this.speedModeIdx>=2?22 :(this.speedModeIdx===1?12 :0);
+const flyH=this.speedModeIdx>=1?18 :0;
 const pz=Math.max(0,(pl.z||0) + flyH);
 ctx.save();ctx.translate(pl.x - camX,pl.y - camY);
+if (!pl.isSwimming) {
 const shS=Math.max(0.42,1 - pz/130);
 ctx.fillStyle=`rgba(0,0,0,${(0.44*shS).toFixed(2)})`;
 ctx.beginPath();ctx.ellipse(0,14,12*shS,4.5*shS,0,0,Math.PI*2);ctx.fill();
-if (pl.isInWater&&pz<=2) {
-ctx.strokeStyle="rgba(200,248,255,0.75)";ctx.lineWidth=1.5;
-ctx.beginPath();ctx.ellipse(0,12,13 + Math.sin(t*5)*1.5,5,0,0,Math.PI*2);ctx.stroke();
 }
 ctx.translate(0,-pz);
-if (this.speedModeIdx>=1) {
-ctx.fillStyle=this.speedModeIdx>=2?"rgba(255,215,0,0.28)" :"rgba(126,247,240,0.26)";
-ctx.beginPath();ctx.ellipse(0,14,18,7,0,0,Math.PI*2);ctx.fill();
-}
+const _fInfo=this._cachedFlightInfo||this._getFlightInfo();
 if (global.CharacterArtRenderer) {
 ctx.scale(1.15,1.15);
-global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:0,walkPhase:pl.walkPhase||0,facing:pl.facing,isMoving:pl.isMoving});
+global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{
+bobY:0,
+walkPhase:pl.walkPhase||0,
+facing:pl.facing,
+isMoving:pl.isMoving,
+isSwimming:Boolean(pl.isSwimming),
+isFlying:this.speedModeIdx>=1,
+flyStyle:_fInfo.flyStyle||"cloud",
+flyColor:_fInfo.flyColor||"#7ef7f0"
+});
 }
 if (isEagleEye) {
 ctx.strokeStyle="#ffd700";ctx.lineWidth=3.0 / Math.max(0.05,z);
@@ -1908,8 +1997,9 @@ this._compassTarget=null;
 // Particles & Floating Texts
 if (_fxRank>=1) for (const lf of this.leaves) {ctx.save();ctx.globalAlpha=lf.life/lf.maxLife;ctx.fillStyle=lf.col;ctx.beginPath();ctx.ellipse(lf.x - camX,lf.y - camY,3.5,2,t*4,0,Math.PI*2);ctx.fill();ctx.restore();}
 if (_fxRank>=1) for (const rd of this.rockDebris) {ctx.save();ctx.globalAlpha=rd.life/rd.maxLife;ctx.fillStyle=rd.col;ctx.fillRect(rd.x - camX,rd.y - camY,rd.sz,rd.sz);ctx.restore();}
-for (const ar of this.aoeRings) {const r=Math.max(0,ar.life/ar.maxLife);const rad=ar.r + (ar.maxR - ar.r)*(1 - r);ctx.save();ctx.globalAlpha=r*0.85;ctx.strokeStyle=ar.color;ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(ar.x - camX,ar.y - camY,rad,0,Math.PI*2);ctx.stroke();ctx.restore();}
-for (const pb of this.projectiles) {ctx.save();ctx.fillStyle=pb.color;ctx.beginPath();ctx.arc(pb.x - camX,pb.y - camY,pb.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
+const _exV=global.VanCoSkillVfx;
+for (const ar of this.aoeRings) {const r=Math.max(0,ar.life/ar.maxLife);const rad=ar.r + (ar.maxR - ar.r)*(1 - r);if (_exV&&typeof _exV.drawAoE==="function") _exV.drawAoE(ctx,ar,ar.x - camX,ar.y - camY,rad,1 - r,r*0.9,t);else {ctx.save();ctx.globalAlpha=r*0.85;ctx.strokeStyle=ar.color;ctx.lineWidth=3.2;ctx.beginPath();ctx.arc(ar.x - camX,ar.y - camY,rad,0,Math.PI*2);ctx.stroke();ctx.restore();}}
+for (const pb of this.projectiles) {if (_exV&&typeof _exV.drawProjectile==="function") {if (pb.trail&&pb.trail.length>1) _exV.drawProjectileTrail(ctx,{trail:pb.trail,color:pb.color,radius:pb.r||12},camX,camY);_exV.drawProjectile(ctx,{radius:pb.r||12,color:pb.color,path:pb.path,vfxShape:pb.vfxShape},pb.x - camX,pb.y - camY,Math.atan2(pb.vy||0,pb.vx||1),t);}else {ctx.save();ctx.fillStyle=pb.color;ctx.beginPath();ctx.arc(pb.x - camX,pb.y - camY,pb.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffffff";ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}}
 ctx.font="bold 13px Georgia";ctx.textAlign="center";
 for (const ft of this.floats) {ctx.save();ctx.globalAlpha=ft.life/ft.maxLife;ctx.fillStyle=ft.color;ctx.fillText(ft.text,ft.x - camX,ft.y - camY);ctx.restore();}
 ctx.restore();

@@ -36,7 +36,7 @@ return `rgba(${c.r},${c.g},${c.b},${a})`;
 function getLiquidStyle(th,stageId) {
 const pat=(th&&th.gridPattern)||"bamboo_grove";
 const sid=stageId||"";
-if (sid==="stage_3"||sid==="stage_14"||sid==="stage_19") {
+if (sid==="stage_3"||sid==="stage_14"||sid==="stage_19"||sid==="special_blood_sea") {
 return {
 kind:"blood",
 deep:"#47070e",
@@ -64,7 +64,7 @@ bankCol:"#2b1a12",
 rippleCol:"rgba(255,200,85,0.78)"
 };
 }
-if (sid==="stage_6") {
+if (sid==="stage_6"||sid==="special_luo_po_valley") {
 return {
 kind:"poison",
 deep:"#1f102b",
@@ -78,7 +78,7 @@ bankCol:"#24291b",
 rippleCol:"rgba(126,247,196,0.70)"
 };
 }
-if (sid==="stage_22") {
+if (sid==="stage_22"||sid==="special_time_island") {
 return {
 kind:"time_river",
 deep:"#1d3238",
@@ -196,8 +196,9 @@ const liq=getLiquidStyle(th,map.currentStageId);
 octx.fillStyle=th.cPrimary;
 octx.fillRect(0,0,chunkPx,chunkPx);
 
-// 1B. Multi-octave organic soil / moss / sand / snow patches
-for (let i=0;i<22;i++) {
+const _detR=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+// 1B. Multi-octave organic soil / moss / sand / snow patches (SKIPPED on lowest for pure flat ultra-fast ground!)
+if (_detR>=1) for (let i=0;i<(_detR===1?8 :22);i++) {
 const h1=_hash(cxIdx*19 + i,cyIdx*23 + i,seed);
 const h2=_hash(cxIdx*31 + i,cyIdx*13 + i,seed + 3);
 const h3=_hash(cxIdx*7 + i,cyIdx*41 + i,seed + 9);
@@ -232,6 +233,7 @@ const n2=_hash(c + 17,r - 11,seed + 5);
 const n3=_hash(c - 29,r + 37,seed + 13);
 
 if (tile===TILE_TYPES.GROUND_PRIMARY||tile===TILE_TYPES.GROUND_SECONDARY) {
+if (_detR===0) continue;
 if (n1>0.60) {
 octx.fillStyle=_rgba(th.cSecondary,0.42);
 octx.beginPath();
@@ -409,6 +411,8 @@ octx.fillRect(lx,ly + TS - 5,TS,5);
 //    Uses 1 single clip path + 2 GPU-scrolled CanvasPatterns -> 144 FPS locked!
 // ==============================================================================
 function renderLiveWater(ctx,map,camX,camY,t,cStartX,cEndX,cStartY,cEndY) {
+const _detR=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+if (_detR<=1) return;
 if (!map|| !map._waterSpansByChunk||map._waterSpansByChunk.size===0) return;
 const th=map.activeTheme;
 const style=getLiquidStyle(th,map.currentStageId);

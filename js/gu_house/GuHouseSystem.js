@@ -260,10 +260,27 @@ const gs=g&&g.guSystem;
 const tpl=D.getGuHouseById(houseId);
 if (!tpl|| !pl|| !ap|| !gs) return {canAssemble:false,missing:["Hệ thống chưa sẵn sàng"],guChecks:[]};
 
+const lockMap=(typeof gs.getGuLockMap==="function")?gs.getGuLockMap() :new Map();
+const usedTemp=new Set();
 const guChecks=tpl.requiredGuIds.map(gid=>{
-const owned=gs.ownedGuList.find(x=>x.id===gid&&x.isRefined);
 const dbTpl=(global.GuSystem&&global.GuSystem.GU_DATABASE&&global.GuSystem.GU_DATABASE[gid])||{id:gid,name:gid,icon:"🪲"};
-return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:Boolean(owned)};
+if (this.ownedHouses[houseId]) {
+return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:true,lockedInOther:false};
+}
+const freeOwned=gs.ownedGuList
+.filter(x=>{
+if (x.id!==gid|| !x.isRefined||usedTemp.has(x.instanceId)) return false;
+const lk=lockMap.get(x.instanceId);
+return !lk||lk.source!=="gu_house";
+})
+.sort((a,b)=>(b.rank - a.rank)||(b.power - a.power))[0];
+if (freeOwned) {
+usedTemp.add(freeOwned.instanceId);
+return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:true,lockedInOther:false,instanceId:freeOwned.instanceId};
+}
+const anyInHouse=gs.ownedGuList.find(x=>x.id===gid&&x.isRefined&&lockMap.get(x.instanceId)&&lockMap.get(x.instanceId).source==="gu_house");
+const otherName=anyInHouse?lockMap.get(anyInHouse.instanceId).ownerName :"";
+return {id:gid,name:dbTpl.name,icon:dbTpl.icon||"🪲",has:false,lockedInOther:Boolean(anyInHouse),otherHouseName:otherName};
 });
 if (this.ownedHouses[houseId]) {
 return {canAssemble:false,alreadyOwned:true,missing:[],guChecks};
@@ -274,7 +291,9 @@ if ((ap.rank||1)<tpl.reqRank) {
 missing.push(`Cần tu vi ${tpl.reqRank} Chuyển`);
 }
 for (const gc of guChecks) {
-if (!gc.has) missing.push(`Thiếu ${gc.name}`);
+if (!gc.has) {
+missing.push(gc.lockedInOther?`${gc.name} (đang nằm trong ${gc.otherHouseName})` :`Thiếu ${gc.name}`);
+}
 }
 const c=tpl.assembleCost;
 if (pl.primevalStones<c.stones) missing.push(`Thiếu ${c.stones.toLocaleString("vi-VN")}💎 Nguyên Thạch`);
@@ -295,18 +314,30 @@ if (check.alreadyOwned) return {success:false,message:`Ngươi đã lắp ghép 
 if (!check.canAssemble) return {success:false,message:`Chưa đủ điều kiện lắp ghép 【${tpl.name}】: ${check.missing.slice(0,3).join("; ")}`};
 
 const c=tpl.assembleCost;
+const lockedIds=(check.guChecks||[]).map(gc=>gc.instanceId).filter(Boolean);
+if (lockedIds.length<tpl.requiredGuIds.length) {
+return {success:false,message:`Không đủ Cổ Trùng lõi trống để lắp ghép 【${tpl.name}】!`};
+}
+if (pl.primevalStones<c.stones) return {success:false,message:`Thiếu Nguyên Thạch (Cần ${c.stones.toLocaleString("vi-VN")}💎)!`};
+if ((c.immortalStones||0)>0&&(pl.immortalStones||0)<c.immortalStones) return {success:false,message:`Thiếu Tiên Nguyên Thạch (Cần ${c.immortalStones}🌟)!`};
+if (c.itemId&&(c.itemCount||0)>0&&pl.getItemCount(c.itemId)<c.itemCount) return {success:false,message:"Thiếu vật liệu lắp ghép Tiên Cổ Ốc!"};
+
 pl.primevalStones -=c.stones;
-if ((c.immortalStones||0)>0) pl.consumeItem("immortal_stone",c.immortalStones);
-if (c.itemId&&(c.itemCount||0)>0) pl.consumeItem(c.itemId,c.itemCount);
+if ((c.immortalStones||0)>0) pl.removeItem("immortal_stone",c.immortalStones);
+if (c.itemId&&(c.itemCount||0)>0) pl.removeItem(c.itemId,c.itemCount);
 
 this.ownedHouses[houseId]={
 id:houseId,
 level:1,
-assembledAt:new Date().toLocaleTimeString("vi-VN")
+assembledAt:new Date().toLocaleTimeString("vi-VN"),
+lockedGuInstanceIds:lockedIds
 };
 this._ensureHouseState(houseId);
 
-// Auto-equip into first empty Gu House Slot (0..2), or selectedUiSlot if all 3 are full!
+const removedFromBar=(g.guSystem&&typeof g.guSystem.enforceExclusiveGuLocks==="function")
+?g.guSystem.enforceExclusiveGuLocks()
+:[];
+
 let targetSlot=this.equippedHouseSlots.indexOf(null);
 if (targetSlot<0) targetSlot=Math.max(0,Math.min(MAX_SLOTS - 1,this.selectedUiSlot||0));
 this.equippedHouseSlots[targetSlot]=houseId;
@@ -319,9 +350,10 @@ pl.addPathAttainmentExp(tpl.path,15 + tpl.rank*5);
 }
 if (g.autoSaveNow) g.autoSaveNow("gu_house_assemble");
 this._notifyUI();
+const remMsg=removedFromBar.length>0?` (Đã đưa ${removedFromBar.join(", ")} từ Ô 1–8 vào lõi Cổ Ốc)` :"";
 return {
 success:true,
-message:`🏛️ [LẮP GHÉP THÀNH CÔNG] Tòa 【${tpl.icon} ${tpl.name}】 đã tự động lắp vào Ô Cổ Ốc ${targetSlot + 1}! Vào Chiến Trường hoặc Phúc Địa nhấn Ô Cổ Ốc ${targetSlot + 1} (hoặc phím [N]) để lái ngay!`
+message:`🏛️ [LẮP GHÉP THÀNH CÔNG] Tòa 【${tpl.icon} ${tpl.name}】 đã lắp vào Ô Cổ Ốc ${targetSlot + 1}!${remMsg} Vào Chiến Trường/Phúc Địa nhấn phím [N] để triệu hồi & lái ngay!`
 };
 }
 
@@ -359,6 +391,36 @@ this._notifyUI();
 return {success:true,message:`Đã tháo Cổ Ốc khỏi Ô ${idx + 1}.`};
 }
 
+disassembleHouse(houseId) {
+const g=this.game;
+const pl=g&&g.player;
+const rec=this.ownedHouses[houseId];
+const tpl=D.getGuHouseById(houseId);
+if (!rec|| !tpl) return {success:false,message:"Không tìm thấy Tiên Cổ Ốc để tháo dỡ."};
+for (let i=0;i<MAX_SLOTS;i++) {
+if (this.equippedHouseSlots[i]===houseId) {
+this.equippedHouseSlots[i]=null;
+if (this.activeSlotIdx===i) this.isBoarded=false;
+}
+}
+delete this.ownedHouses[houseId];
+delete this.houseStates[houseId];
+const refundStones=Math.round((tpl.assembleCost&&tpl.assembleCost.stones||0)*0.5);
+const refundImm=Math.floor((tpl.assembleCost&&tpl.assembleCost.immortalStones||0)*0.5);
+if (pl) {
+if (refundStones>0) pl.primevalStones +=refundStones;
+if (refundImm>0) pl.addItem("immortal_stone",refundImm);
+}
+this._syncActiveAliasFromSlot();
+if (g&&g.autoSaveNow) g.autoSaveNow("gu_house_disassemble");
+this._notifyUI();
+return {
+success:true,
+message:`🔧 Đã tháo dỡ 【${tpl.icon} ${tpl.name}】 — Toàn bộ Cổ Trùng lõi đã trở về Kho Cổ (có thể lắp lại Ô 1–8)${refundStones>0?` & hoàn trả 💎 +${refundStones.toLocaleString("vi-VN")}` :""}${refundImm>0?` + 🌟 ${refundImm}` :""}!`
+};
+}
+
+
 upgradeHouse(houseId) {
 const g=this.game;
 const pl=g&&g.player;
@@ -370,7 +432,7 @@ const cost=D.getUpgradeCost(tpl,rec.level);
 if (pl.primevalStones<cost.stones) return {success:false,message:`Thiếu Nguyên Thạch (Cần ${cost.stones.toLocaleString("vi-VN")}💎)!`};
 if (cost.immortalStones>0&&(pl.immortalStones||0)<cost.immortalStones) return {success:false,message:`Thiếu Tiên Thạch (Cần ${cost.immortalStones}🌟)!`};
 pl.primevalStones -=cost.stones;
-if (cost.immortalStones>0) pl.consumeItem("immortal_stone",cost.immortalStones);
+if (cost.immortalStones>0) pl.removeItem("immortal_stone",cost.immortalStones);
 rec.level +=1;
 const st=this._ensureHouseState(houseId);
 if (st) st.shieldHp=st.maxShieldHp;
@@ -570,6 +632,8 @@ const uDmg=stats.ultDmg;
 
 g.combat.triggerScreenShake(6 + Math.min(5,tpl.rank*0.6),0.26);
 g.combat.spawnFloatingText(px,py - 48,`🏛️ 【${ult.name}】!`,tpl.color);
+if (typeof g.combat.triggerKillerCutin==="function") g.combat.triggerKillerCutin(`🏛️ 『 ${ult.name} 』`,`${tpl.name} • ${tpl.tierLabel}`,tpl.color,1.55);
+if (typeof g.combat.spawnCastSigil==="function") g.combat.spawnCastSigil({x:px,y:py,color:tpl.color,maxR:125,isKiller:true,duration:0.75});
 if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
 if (g.ui) g.ui.addLog(`🏛️ [${tpl.name}] Kích hoạt Đại Chiêu Trấn Phái 【${ult.name}】 (Uy lực: ${uDmg.toLocaleString("vi-VN")})!`,"combat");
 
@@ -581,75 +645,114 @@ this.shieldHp=state.shieldHp;
 if (tpl.id==="bach_cot_xa") {
 for (let i=0;i<8;i++) {
 const a=aimAngle + (Math.PI*2*i)/8;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*26,y:py + Math.sin(a)*26,angle:a,speed:520,maxRange:440,radius:20,damage:Math.round(uDmg*0.52),color:"#dce8f2",pierce:4,spinning:true,statusEffect:"bleed"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"bone_spear",x:px + Math.cos(a)*26,y:py + Math.sin(a)*26,angle:a,speed:540,maxRange:450,radius:20,damage:Math.round(uDmg*0.54),color:"#dce8f2",pierce:5,armorPenPct:0.3,spinning:true,statusEffect:"bleed"});
 }
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:175,damage:Math.round(uDmg*0.65),color:"#dce8f2",duration:0.45,statusEffect:"stun",knockbackForce:110});
+for (let k=0;k<3;k++) {
+g.combat.spawnOrbiter({name:"Cốt Luân Hộ Xa",skillRank:tpl.rank,color:"#edf4fa",damage:Math.round(uDmg*0.24),radius:72,initialAngle:(Math.PI*2*k)/3,duration:7.0,speed:5.5});
+}
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"bone_cage",x:px,y:py,radius:185,damage:Math.round(uDmg*0.68),color:"#dce8f2",duration:0.50,statusEffect:"stun",knockbackForce:120});
 } else if (tpl.id==="thanh_moc_linh_cu") {
 restoreShield(0.35);
 g.player.heal(Math.round(g.player.maxHp*0.35));
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:210,damage:Math.round(uDmg*0.75),color:"#5cc995",duration:0.50,statusEffect:"stun"});
+g.player.mental=Math.min(g.player.maxMental,g.player.mental + 35);
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"lotus_bloom",x:px,y:py,radius:215,damage:Math.round(uDmg*0.75),color:"#5cc995",duration:0.55,statusEffect:"stun"});
+if (g.combat.groundZones.length>=6) g.combat.groundZones.shift();
+g.combat.groundZones.push({isKillerMove:true,path:tpl.path,vfxStyle:"lotus_bloom",x:px,y:py,skillRank:tpl.rank,radius:190,color:"#5cc995",damagePerTick:Math.round(uDmg*0.18),tickTimer:0.45,duration:5.0,statusEffect:"chill",pullForce:0});
 for (let i=0;i<8;i++) {
 const a=(Math.PI*2*i)/8;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*26,y:py + Math.sin(a)*26,angle:a,speed:490,maxRange:460,radius:18,damage:Math.round(uDmg*0.46),color:"#7ef7c4",pierce:3,homing:true});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"wood_leaf",x:px + Math.cos(a)*26,y:py + Math.sin(a)*26,angle:a,speed:500,maxRange:470,radius:19,damage:Math.round(uDmg*0.48),color:"#7ef7c4",pierce:3,homing:true});
 }
 } else if (tpl.id==="huyet_ha_xa") {
-restoreShield(0.30);
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:220,damage:Math.round(uDmg*0.75),color:"#e03e3e",duration:0.50,lifesteal:0.25,statusEffect:"bleed"});
+restoreShield(0.32);
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"blood_vortex",x:px,y:py,radius:225,damage:Math.round(uDmg*0.78),color:"#e03e3e",duration:0.55,lifesteal:0.28,statusEffect:"bleed"});
+if (g.combat.groundZones.length>=6) g.combat.groundZones.shift();
+g.combat.groundZones.push({isKillerMove:true,path:tpl.path,vfxStyle:"blood_vortex",x:px,y:py,skillRank:tpl.rank,radius:205,color:"#e03e3e",damagePerTick:Math.round(uDmg*0.22),tickTimer:0.42,duration:4.8,statusEffect:"bleed",pullForce:55});
 for (let i=0;i<10;i++) {
 const a=(Math.PI*2*i)/10;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*28,y:py + Math.sin(a)*28,angle:a,speed:470,maxRange:480,radius:22,damage:Math.round(uDmg*0.48),color:"#ff3b30",pierce:3,homing:true,lifesteal:0.25,statusEffect:"bleed"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"blood_drop",x:px + Math.cos(a)*28,y:py + Math.sin(a)*28,angle:a,speed:480,maxRange:490,radius:22,damage:Math.round(uDmg*0.48),color:"#ff3b30",pierce:3,homing:true,lifesteal:0.28,statusEffect:"bleed"});
 }
 } else if (tpl.id==="han_suong_bang_dien") {
 restoreShield(0.35);
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:235,damage:Math.round(uDmg*0.85),color:"#74eaff",duration:0.52,slowEffect:0.65,statusEffect:"chill"});
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"frost_nova",x:px,y:py,radius:240,damage:Math.round(uDmg*0.85),color:"#74eaff",duration:0.55,slowEffect:0.68,statusEffect:"chill"});
+for (let k=0;k<6;k++) {
+const a=(Math.PI*2*k)/6;
+if (g.combat.fallingStrikes.length>=12) g.combat.fallingStrikes.shift();
+g.combat.fallingStrikes.push({isKillerMove:true,name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"ice_pillar",aoeStyle:"frost_nova",targetX:px + Math.cos(a)*145,targetY:py + Math.sin(a)*145,currentYOffset:220 + k*20,radius:95,damage:Math.round(uDmg*0.42),color:"#bff0ff",statusEffect:"chill"});
+}
 for (let i=0;i<10;i++) {
 const a=(Math.PI*2*i)/10;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*28,y:py + Math.sin(a)*28,angle:a,speed:510,maxRange:500,radius:20,damage:Math.round(uDmg*0.50),color:"#bff0ff",pierce:4,spinning:true,statusEffect:"chill"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"ice_lance",x:px + Math.cos(a)*28,y:py + Math.sin(a)*28,angle:a,speed:520,maxRange:510,radius:20,damage:Math.round(uDmg*0.50),color:"#bff0ff",pierce:4,spinning:true,statusEffect:"chill"});
 }
 } else if (tpl.id==="can_thuy_lau_dai") {
 restoreShield(0.40);
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:250,damage:Math.round(uDmg*0.90),color:"#4ce6ff",duration:0.55,slowEffect:0.65,statusEffect:"chill",knockbackForce:95});
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"dragon_tide",x:px,y:py,radius:255,damage:Math.round(uDmg*0.90),color:"#4ce6ff",duration:0.58,slowEffect:0.65,statusEffect:"chill",knockbackForce:105});
+for (let k=0;k<4;k++) {
+g.combat.spawnOrbiter({name:"Thủy Kính Hộ Đài",skillRank:tpl.rank,color:"#7ef7f0",damage:Math.round(uDmg*0.26),radius:84,initialAngle:(Math.PI*k)/2,duration:7.5,speed:4.8});
+}
 for (let i=0;i<8;i++) {
 const a=(Math.PI*2*i)/8;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*30,y:py + Math.sin(a)*30,angle:a,speed:500,maxRange:520,radius:24,damage:Math.round(uDmg*0.52),color:"#7ef7f0",pierce:4,slowEffect:0.55,statusEffect:"chill"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"water_wave",x:px + Math.cos(a)*30,y:py + Math.sin(a)*30,angle:a,speed:510,maxRange:530,radius:24,damage:Math.round(uDmg*0.52),color:"#7ef7f0",pierce:4,slowEffect:0.55,statusEffect:"chill"});
 }
 } else if (tpl.id==="kinh_hong_loan_dau_dai") {
 if (typeof g.combat.triggerChainLightning==="function") {
-g.combat.triggerChainLightning(px,py,Math.round(uDmg*0.90),6,"#b75cff",tpl.rank);
+g.combat.triggerChainLightning(px,py,Math.round(uDmg*0.92),6,"#b75cff",tpl.rank);
+}
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"thunder_storm",x:px,y:py,radius:220,damage:Math.round(uDmg*0.65),color:"#b75cff",duration:0.50,statusEffect:"stun"});
+for (let k=0;k<4;k++) {
+const a=aimAngle + (Math.PI*2*k)/4;
+if (g.combat.fallingStrikes.length>=12) g.combat.fallingStrikes.shift();
+g.combat.fallingStrikes.push({isKillerMove:true,name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"lightning_pillar",aoeStyle:"thunder_storm",targetX:px + Math.cos(a)*165,targetY:py + Math.sin(a)*165,currentYOffset:210,radius:95,damage:Math.round(uDmg*0.48),color:"#c278ff",statusEffect:"stun"});
 }
 for (let i=0;i<10;i++) {
 const a=(Math.PI*2*i)/10;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:"Viêm Đạo",x:px + Math.cos(a)*30,y:py + Math.sin(a)*30,angle:a,speed:560,maxRange:560,radius:22,damage:Math.round(uDmg*0.55),color:"#ff6b35",pierce:4,statusEffect:"burn"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:"Viêm Đạo",vfxShape:"fire_orb",x:px + Math.cos(a)*30,y:py + Math.sin(a)*30,angle:a,speed:560,maxRange:560,radius:22,damage:Math.round(uDmg*0.55),color:"#ff6b35",pierce:4,statusEffect:"burn"});
 }
 } else if (tpl.id==="dong_hai_long_cung") {
 for (const off of [-0.28,0,0.28]) {
-g.combat.spawnLaserBeam({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,angle:aimAngle + off,length:640,width:38,damage:Math.round(uDmg*0.85),color:"#ffd700",statusEffect:"stun"});
+g.combat.spawnLaserBeam({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"dragon_beam",x:px,y:py,angle:aimAngle + off,length:650,width:40,damage:Math.round(uDmg*0.86),color:"#ffd700",statusEffect:"stun"});
 }
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:240,damage:Math.round(uDmg*0.75),color:"#4ce6ff",duration:0.50,statusEffect:"stun",knockbackForce:130});
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"dragon_tide",x:px,y:py,radius:250,damage:Math.round(uDmg*0.78),color:"#4ce6ff",duration:0.55,statusEffect:"stun",knockbackForce:140});
 } else if (tpl.id==="u_minh_hon_dien") {
 restoreShield(0.40);
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:260,damage:Math.round(uDmg*0.88),color:"#c278ff",duration:0.55,lifesteal:0.30,statusEffect:"stun"});
+g.player.mental=Math.min(g.player.maxMental,g.player.mental + 60);
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"soul_scream",x:px,y:py,radius:265,damage:Math.round(uDmg*0.88),color:"#c278ff",duration:0.58,lifesteal:0.30,statusEffect:"stun"});
+if (g.combat.groundZones.length>=6) g.combat.groundZones.shift();
+g.combat.groundZones.push({isKillerMove:true,path:tpl.path,vfxStyle:"soul_scream",x:px,y:py,skillRank:tpl.rank,radius:220,color:"#c278ff",damagePerTick:Math.round(uDmg*0.24),tickTimer:0.45,duration:5.2,statusEffect:"stun",pullForce:65});
+for (let s=0;s<2;s++) {
+if (g.combat.summons.length<6) g.combat.spawnSummon({name:"U Minh Hồn Vệ",skillRank:tpl.rank,icon:"👻",color:"#c278ff",x:px + (s===0? -48 :48),y:py,hp:Math.round(uDmg*2.2),atk:Math.round(uDmg*0.35),duration:14});
+}
 for (let i=0;i<12;i++) {
 const a=(Math.PI*2*i)/12;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*30,y:py + Math.sin(a)*30,angle:a,speed:540,maxRange:580,radius:22,damage:Math.round(uDmg*0.54),color:"#d29eff",pierce:4,homing:true,lifesteal:0.30});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"soul_skull",x:px + Math.cos(a)*30,y:py + Math.sin(a)*30,angle:a,speed:540,maxRange:590,radius:22,damage:Math.round(uDmg*0.54),color:"#d29eff",pierce:4,homing:true,lifesteal:0.30});
 }
 } else if (tpl.id==="chan_duong_lau") {
 restoreShield(0.45);
-g.combat.addMomentum(35);
+g.combat.addMomentum(40);
 g.combat.guaranteedNextCrit=true;
+for (let k=0;k<4;k++) {
+const a=aimAngle + (Math.PI*k)/2;
+if (g.combat.fallingStrikes.length>=12) g.combat.fallingStrikes.shift();
+g.combat.fallingStrikes.push({isKillerMove:true,name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"star_drop",aoeStyle:"luck_sun",targetX:px + Math.cos(a)*170,targetY:py + Math.sin(a)*170,currentYOffset:240,radius:115,damage:Math.round(uDmg*0.55),color:"#ffe066",statusEffect:"stun"});
+}
 for (let i=0;i<12;i++) {
 const a=(Math.PI*2*i)/12;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*32,y:py + Math.sin(a)*32,angle:a,speed:580,maxRange:620,radius:24,damage:Math.round(uDmg*0.62),color:"#ffe066",pierce:5,statusEffect:"burn"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"luck_coin",x:px + Math.cos(a)*32,y:py + Math.sin(a)*32,angle:a,speed:590,maxRange:630,radius:24,damage:Math.round(uDmg*0.62),color:"#ffe066",pierce:5,spinning:true,statusEffect:"burn"});
 }
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,radius:270,damage:Math.round(uDmg*0.95),color:"#ffd700",duration:0.55,statusEffect:"stun"});
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"luck_sun",x:px,y:py,radius:275,damage:Math.round(uDmg*0.95),color:"#ffd700",duration:0.58,statusEffect:"stun"});
 } else {
 for (let i=0;i<14;i++) {
 const a=(Math.PI*2*i)/14;
-g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,x:px + Math.cos(a)*34,y:py + Math.sin(a)*34,angle:a,speed:680,maxRange:680,radius:22,damage:Math.round(uDmg*0.60),color:"#c2f0ff",pierce:5,homing:true,statusEffect:"bleed"});
+g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxShape:"sword_qi",x:px + Math.cos(a)*34,y:py + Math.sin(a)*34,angle:a,speed:690,maxRange:690,radius:22,damage:Math.round(uDmg*0.60),color:"#c2f0ff",pierce:5,armorPenPct:0.40,homing:true,statusEffect:"bleed"});
 }
 for (let k=0;k<4;k++) {
-g.combat.spawnLaserBeam({owner:"player",name:ult.name,skillRank:tpl.rank,x:px,y:py,angle:aimAngle + (Math.PI*k)/2,length:680,width:34,damage:Math.round(uDmg*0.85),color:"#b75cff",statusEffect:"bleed"});
+g.combat.spawnLaserBeam({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"sword_beam",x:px,y:py,angle:aimAngle + (Math.PI*k)/2,length:690,width:36,damage:Math.round(uDmg*0.86),color:"#b75cff",statusEffect:"bleed"});
 }
+for (let k=0;k<6;k++) {
+const a=(Math.PI*2*k)/6;
+if (g.combat.fallingStrikes.length>=12) g.combat.fallingStrikes.shift();
+g.combat.fallingStrikes.push({isKillerMove:true,name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"sword_drop",aoeStyle:"sword_domain",targetX:px + Math.cos(a)*185,targetY:py + Math.sin(a)*185,currentYOffset:250 + k*18,radius:105,damage:Math.round(uDmg*0.52),color:"#c2f0ff",statusEffect:"bleed"});
+}
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"sword_domain",x:px,y:py,radius:240,damage:Math.round(uDmg*0.65),color:"#c2f0ff",duration:0.55,statusEffect:"bleed"});
 }
 this._notifyUI();
 return true;
@@ -684,9 +787,36 @@ const cfg=this.getEquippedConfig();
 if (!cfg|| !this.isBoarded) return;
 const {tpl,stats,state}=cfg;
 
-// Passive HP regeneration for Thanh Mộc Linh Cư!
+// Unique Per-House Active Passives (All 10 Immortal Gu Houses!)
 if (tpl.regenHpPerSec&&g.player.hp<g.player.maxHp) {
 g.player.heal(tpl.regenHpPerSec*dt);
+if (tpl.id==="thanh_moc_linh_cu") g.player.mental=Math.min(g.player.maxMental,g.player.mental + 3.5*dt);
+}
+if (g.currentScreen==="battle"&&g.combat&&g.enemies) {
+this._housePassiveTimer=(this._housePassiveTimer||2.5) - dt;
+if (this._housePassiveTimer<=0) {
+this._housePassiveTimer=3.4;
+const nearFoes=g.enemies.getHostileTargetsInRadius(g.player.x,g.player.y,210);
+if (tpl.id==="chan_duong_lau") {
+g.combat.addMomentum(10);
+} else if (tpl.id==="u_minh_hon_dien"&&nearFoes.length>0) {
+g.player.mental=Math.min(g.player.maxMental,g.player.mental + 14);
+} else if (tpl.id==="han_suong_bang_dien"&&nearFoes.length>0) {
+g.combat.spawnAoEEffect({owner:"player",name:"Hàn Sương Lĩnh Vực",skillRank:tpl.rank,path:tpl.path,vfxStyle:"frost_nova",x:g.player.x,y:g.player.y,radius:165,damage:Math.round(stats.turretDmg*0.65),color:"#74eaff",duration:0.4,slowEffect:0.55,statusEffect:"chill"});
+} else if (tpl.id==="dong_hai_long_cung"&&nearFoes.length>0) {
+g.combat.spawnAoEEffect({owner:"player",name:"Long Uy Hộ Thể",skillRank:tpl.rank,path:tpl.path,vfxStyle:"dragon_tide",x:g.player.x,y:g.player.y,radius:175,damage:Math.round(stats.turretDmg*0.75),color:"#ffd700",duration:0.42,statusEffect:"stun",knockbackForce:115});
+} else if (tpl.id==="van_kiem_tien_dien"&&nearFoes.length>0) {
+const t0=nearFoes[0];
+const ang=Math.atan2(t0.y - g.player.y,t0.x - g.player.x);
+g.combat.spawnProjectile({owner:"player",name:"Vạn Kiếm Hộ Chủ",skillRank:tpl.rank,path:tpl.path,vfxShape:"sword_qi",x:g.player.x,y:g.player.y,angle:ang,speed:700,maxRange:520,radius:19,damage:Math.round(stats.turretDmg*1.25),color:"#c2f0ff",pierce:4,armorPenPct:0.35,homing:true,statusEffect:"bleed"});
+} else if (tpl.id==="kinh_hong_loan_dau_dai"&&nearFoes.length>0) {
+g.combat.addMomentum(8);
+if (typeof g.combat.triggerChainLightning==="function") g.combat.triggerChainLightning(g.player.x,g.player.y,Math.round(stats.turretDmg*0.85),3,"#b75cff",tpl.rank);
+} else if ((tpl.id==="bach_cot_xa"||tpl.id==="can_thuy_lau_dai")&&nearFoes.length>0) {
+const isBone=tpl.id==="bach_cot_xa";
+g.combat.spawnAoEEffect({owner:"player",name:isBone?"Cốt Giáp Phản Chấn" :"Thủy Kính Phản Chiếu",skillRank:tpl.rank,path:tpl.path,vfxStyle:isBone?"bone_cage" :"dragon_tide",x:g.player.x,y:g.player.y,radius:140,damage:Math.round(stats.turretDmg*0.72),color:tpl.color,duration:0.38,knockbackForce:85,statusEffect:isBone?"bleed" :"chill"});
+}
+}
 }
 
 // Slight speed bonus while piloting in Battle Arena
@@ -711,11 +841,14 @@ for (let s=0;s<shots;s++) {
 const tgt=targets[s % targets.length];
 const ang=Math.atan2(tgt.y - g.player.y,tgt.x - g.player.x);
 const turretOffAng=ang + (s - (shots - 1)*0.5)*0.35;
+const _ghV=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuHouseVisuals(tpl.id) :{proj:"sword_qi"};
+const _tShape=(tpl.id==="kinh_hong_loan_dau_dai"&&(s % 2===1))?"fire_orb" :_ghV.proj;
 g.combat.spawnProjectile({
 owner:"player",
 name:`${tpl.name} Pháo Đài`,
 skillRank:tpl.rank,
 path:tpl.path,
+vfxShape:_tShape,
 x:g.player.x + Math.cos(turretOffAng)*30,
 y:g.player.y + Math.sin(turretOffAng)*24,
 angle:ang,
@@ -754,11 +887,13 @@ const tgt=wTargets[idx % wTargets.length];
 const side=idx===0? -1 :1;
 const wx=g.player.x + side*58;const wy=g.player.y - 44;
 const ang=Math.atan2(tgt.y - wy,tgt.x - wx);
+const _wV=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuHouseVisuals(rc.tpl.id) :{proj:"sword_qi"};
 g.combat.spawnProjectile({
 owner:"player",
 name:`${rc.tpl.name} Yểm Trợ`,
 skillRank:rc.tpl.rank,
 path:rc.tpl.path,
+vfxShape:_wV.proj,
 x:wx,y:wy,
 angle:ang,
 speed:580,
@@ -796,7 +931,8 @@ if (D.getGuHouseById(k)&&v&&typeof v==="object") {
 this.ownedHouses[k]={
 id:k,
 level:Math.max(1,Math.min(10,Math.floor(Number(v.level)||1))),
-assembledAt:String(v.assembledAt||"")
+assembledAt:String(v.assembledAt||""),
+lockedGuInstanceIds:Array.isArray(v.lockedGuInstanceIds)?v.lockedGuInstanceIds.filter(x=>typeof x==="string") :[]
 };
 this._ensureHouseState(k);
 }

@@ -14,17 +14,20 @@ if (!this.player|| !this.aperture) return;
 const d=this.dom;
 const pl=this.player;
 const ap=this.aperture;
-d.battlePlayerName.textContent=pl.name;
-const btBadge=document.getElementById("battle-title-badge");
-if (btBadge&&typeof pl.getEquippedTitle==="function") {
+if (!this._hudPrev) this._hudPrev={};
+const hp=this._hudPrev;
+if (hp.pName!==pl.name) {hp.pName=pl.name;d.battlePlayerName.textContent=pl.name;}
+if (!this._btTitleEl) this._btTitleEl=document.getElementById("battle-title-badge");
+if (this._btTitleEl&&typeof pl.getEquippedTitle==="function") {
 const eqT=pl.getEquippedTitle();
-btBadge.textContent=eqT.name;
-btBadge.style.color=eqT.color||"#ffd700";
+if (hp.tName!==eqT.name) {hp.tName=eqT.name;this._btTitleEl.textContent=eqT.name;this._btTitleEl.style.color=eqT.color||"#ffd700";}
 }
-d.battleRealmBadge.textContent=ap.getRealmDisplayName();
-const hpPct=Math.max(0,Math.min(100,(pl.hp / pl.maxHp)*100));
-d.battleHpText.textContent=`${Math.ceil(pl.hp)} / ${pl.maxHp}`;
-d.battleHpFill.style.width=`${hpPct}%`;
+const rName=ap.getRealmDisplayName();
+if (hp.rName!==rName) {hp.rName=rName;d.battleRealmBadge.textContent=rName;}
+const hpPct=Math.round(Math.max(0,Math.min(100,(pl.hp / pl.maxHp)*100))*2)/2;
+const hpTxt=`${Math.ceil(pl.hp)} / ${pl.maxHp}`;
+if (hp.hpTxt!==hpTxt) {hp.hpTxt=hpTxt;d.battleHpText.textContent=hpTxt;}
+if (hp.hpPct!==hpPct) {hp.hpPct=hpPct;d.battleHpFill.style.width=`${hpPct}%`;}
 d.battleEssenceName.textContent=ap.getEssenceQualityName();
 d.battleEssenceFill.className=`progress-fill ${ap.getEssenceCssClass()}`;
 if (!ap.isImmortal) {
@@ -259,6 +262,9 @@ d.stageVictoryModal.classList.remove("hidden");
 }
 function _updateInteractionBanner(promptInfo) {
 if (!this.dom.interactionPrompt) return;
+const _sig=promptInfo?(typeof promptInfo==="object"?`${promptInfo.action||""}|${promptInfo.target||""}` :String(promptInfo)) :"";
+if (this._lastInteractPromptSig===_sig) return;
+this._lastInteractPromptSig=_sig;
 if (promptInfo) {
 global.UIManager._clearEl(this.dom.interactionPrompt);
 if (typeof promptInfo==="object"&&promptInfo.target) {

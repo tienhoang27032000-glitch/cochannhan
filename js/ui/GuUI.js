@@ -34,6 +34,7 @@ list.sort((a,b)=>(a.hunger - b.hunger));
 } else if (this.guSortBy==="path_asc") {
 list.sort((a,b)=>(a.path||"").localeCompare(b.path||"")||(b.rank - a.rank));
 }
+const _guLockMap=(typeof this.guSystem.getGuLockMap==="function")?this.guSystem.getGuLockMap() :new Map();
 if (list.length===0) {
 global.UIManager._setEmptyHint(d.guStorageGrid,"Không tìm thấy Cổ Trùng phù hợp.",true);
 } else {
@@ -41,7 +42,9 @@ d.guStorageGrid.innerHTML=list.map(gu=>{
 const isSel=gu.instanceId===this.selectedGuInstanceId;
 const vitalStar=gu.isVital?"★" :"";
 const rankName=G.getRankName?G.getRankName(gu.rank) :`${gu.rank} Chuyển`;
-const statusTag= !gu.isRefined?"[Hoang Dã]" :(gu.equippedSlot!==null?`[Ô ${gu.equippedSlot + 1}]` :"");
+const _flySpec=(G&&typeof G.getGuFlightSpec==="function")?G.getGuFlightSpec(gu) :null;
+const _lk=_guLockMap.get(gu.instanceId);
+const statusTag= !gu.isRefined?"[Hoang Dã]" :(_lk?`[${_lk.shortBadge}]` :((gu.equippedSlot!==null?`[Ô ${gu.equippedSlot + 1}]` :"") + (_flySpec?" 🪽" :"")));
 const hungerPct=Math.max(0,Math.min(100,Math.round(gu.hunger||0)));
 return `
 <div class="item-card rank-border-${Number(gu.rank)||1} ${isSel?"selected" :""}" data-gu-inst="${global.UIManager.escapeHtml(gu.instanceId)}">
@@ -159,7 +162,12 @@ upgradeBoxHtml=`
                     `;
 }
 }
-const equipBtns=gu.isRefined?`
+const _selLock=_guLockMap.get(gu.instanceId)||null;
+const equipBtns=gu.isRefined?(_selLock?`
+<div class="sim-box mt-10" style="border-color:#ff9f43;background:rgba(46,24,10,0.65);padding:8px 10px;">
+<strong style="color:#ff9f43;font-size:12.5px;">🔒 ${_selLock.label}</strong>
+<div class="sub-text" style="color:#ffd8a8;margin-top:3px;">${global.UIManager.escapeHtml(_selLock.reason)}</div>
+</div>` :`
 <div class="mt-10">
 <div class="sub-text" style="margin-bottom:4px;">Gán vào Ô Xuất Chiến (1–8):</div>
 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
@@ -167,8 +175,7 @@ const equipBtns=gu.isRefined?`
 `<button class="btn-mini btn-equip-gu-slot" data-slot="${sIdx}">Ô ${sIdx + 1}</button>`
 ).join("")}
 </div>
-</div>
-            ` :"";
+</div>`) :"";
 d.guDetailBox.innerHTML=`
 <div class="gu-detail-hero">
 <div class="gu-detail-portrait rank-border-${Number(gu.rank)||1} ${gu.rank>=6?"immortal-portrait" :""}">
@@ -182,6 +189,7 @@ ${global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gu,72,"gu-showcase-art") :gl
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
 <span class="badge" style="border-color:${gu.rank>=6?"#4cd964" :"#b89758"};color:${gu.rank>=6?"#7ef7c4" :"#e2bf75"};">${global.UIManager.escapeHtml(realmCatLabel)}</span>
 ${gu.isVital?`<span class="badge" style="border-color:#ffd700;color:#ffd700;">★ Cổ Bản Mệnh</span>` :""}
+${(G&&typeof G.getGuFlightSpec==="function"&&G.getGuFlightSpec(gu))?`<span class="badge" style="border-color:#4ce6ff;color:#7ef7f0;">🪽 Hỗ Trợ Bay (x${G.computeGuFlightMult(gu)})</span>` :""}
 ${!gu.isRefined?`<span class="badge" style="border-color:#e05252;color:#ff9c9c;">Hoang Dã</span>` :""}
 </div>
 </div>
@@ -193,6 +201,13 @@ ${!gu.isRefined?`<span class="badge" style="border-color:#e05252;color:#ff9c9c;"
 <div class="info-row"><span>Độ No / Thức Ăn:</span> <strong>${Math.round(gu.hunger)}% | ${foodMeta.name} (Có: ${foodCount})</strong></div>
 <div class="info-row"><span>Tiêu hao / Hồi chiêu:</span> <strong>${gu.rank>=6?gu.essenceCost + " viên Tiên Nguyên" :gu.essenceCost + "% Chân Nguyên"} | ${gu.cooldown}s</strong></div>
 <div class="info-row"><span>Uy lực (${G.getRankName(gu.rank)}):</span> <strong>${gu.power} (Thực chiến Đạo Ngân: <span class="highlight-gold">${effectivePower}</span>)</strong></div>
+${(()=>{
+const _fs=(G&&typeof G.getGuFlightSpec==="function")?G.getGuFlightSpec(gu) :null;
+if (!_fs) return "";
+const _sLbl=(global.VanCoFlightVfx&&global.VanCoFlightVfx.getFlightStyleLabel)?global.VanCoFlightVfx.getFlightStyleLabel(_fs.style) :_fs.style;
+const _isPref=(this.guSystem&&this.guSystem.preferredFlightGuInstanceId===gu.instanceId);
+return `<div class="info-row"><span>🪽 Animation Bay Riêng:</span> <strong style="color:#7ef7f0;">${global.UIManager.escapeHtml(_sLbl)} (x${G.computeGuFlightMult(gu)})${_isPref?" ★ Đang Chọn Bay Chính" :""}</strong></div>`;
+})()}
 <div class="info-row"><span>Đặc tính ghép Sát Chiêu:</span> <strong style="color:#5cc995">${traitDesc}</strong></div>
 ${(()=>{
 const TF=global.VanCoGuTraitFusion;
@@ -215,9 +230,13 @@ return `<div class="info-row" style="flex-wrap:wrap;gap:4px;"><span>🐉 Đặc 
 ?`<button id="btn-set-vital-gu" class="btn-secondary" ${gu.isVital?"disabled" :""}>☯ Đặt Làm Cổ Bản Mệnh</button>`
 :""
 }
+${(gu.isRefined&&G&&typeof G.getGuFlightSpec==="function"&&G.getGuFlightSpec(gu))
+?`<button id="btn-set-flight-gu" class="btn-secondary" style="border-color:#4ce6ff;color:#7ef7f0;">${this.guSystem.preferredFlightGuInstanceId===gu.instanceId?"🪽 Đang Là Cổ Bay Chính (Bấm Bỏ)" :"🪽 Đặt Làm Cổ Bay Chính"}</button>`
+:""
+}
 <button id="btn-feed-gu" class="btn-accent">🍖 Cho Cổ Ăn (${foodMeta.name})</button>
 <button id="btn-send-gu-to-refine" class="btn-secondary">⚗️ Đưa Sang Lò Hợp Luyện</button>
-                    ${!gu.isVital?`<button id="btn-salvage-this-gu" class="btn-danger">♻️ Phân Giải Cổ</button>` :""}
+                    ${(!gu.isVital&& !_selLock)?`<button id="btn-salvage-this-gu" class="btn-danger">♻️ Phân Giải Cổ</button>` :""}
 </div>
                 ${equipBtns}
             `;
@@ -299,6 +318,14 @@ this.renderGuStorageTab();
 this.updateHubTopbar();
 });
 }
+const btnSetFlight=d.guDetailBox.querySelector("#btn-set-flight-gu");
+if (btnSetFlight) {
+btnSetFlight.addEventListener("click",()=>{
+const res=this.guSystem.setPreferredFlightGu(gu.instanceId);
+this.addLog(res.message,res.success?"system" :"warning");
+this.renderGuStorageTab();
+});
+}
 d.guDetailBox.querySelectorAll(".btn-equip-gu-slot").forEach(btn=>{
 btn.addEventListener("click",()=>{
 const slotIdx=parseInt(btn.getAttribute("data-slot"),10);
@@ -325,14 +352,14 @@ modal.innerHTML=`
 <div class="modal-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
 <div>
 <h2 id="gu-enc-title" style="margin:0;color:#ffd700;font-size:17px;">📖 Cổ Trùng Đại Toàn Đồ Giám</h2>
-<span class="sub-text" style="color:#7ef7c4;">Toàn bộ 212 Cổ Trùng Phàm Đạo, Linh Cổ &amp; Tiên Cổ được vẽ mới hoàn toàn bằng Vector Ngọc Bích HD!</span>
+<span class="sub-text" style="color:#7ef7c4;">Toàn bộ ${allGus.length} Cổ Trùng Phàm Đạo, Linh Cổ &amp; Tiên Cổ được vẽ mới hoàn toàn bằng Vector Ngọc Bích HD!</span>
 </div>
 <button id="gu-enc-close" class="btn-mini btn-danger">✕ Đóng</button>
 </div>
 <div style="padding:8px 14px;border-bottom:1px solid #3a3124;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
 <input id="gu-enc-search" type="text" placeholder="🔍 Tìm tên Cổ Trùng hoặc Lưu Phái..." style="flex:1;min-width:180px;">
 <select id="gu-enc-cat" style="width:auto;">
-<option value="all">Tất Cả Phân Loại (212)</option>
+<option value="all">Tất Cả Phân Loại (${allGus.length})</option>
 <option value="mortal_only">Phàm Cổ (1–5 Chuyển)</option>
 <option value="ascendable">Linh Cổ (1–9 Chuyển)</option>
 <option value="immortal_only">Tiên Cổ (6–9 Chuyển)</option>

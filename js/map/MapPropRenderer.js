@@ -995,9 +995,16 @@ ctx.drawImage(spr,x - _PROP_AX,y - _PROP_AY,_PROP_W,_PROP_H);
 
 function drawDynamicProp(ctx,dec,camX,camY,t,player,zoom=1.0) {
 if (!dec||dec.broken) return;
+const _detR=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+if (_detR===0) return;
 const sx=dec.x - camX;
 const sy=dec.y - camY;
-const useLiveVector=(zoom>=1.35);
+if (_detR===1) {
+if (dec.isFlower) return;
+drawCachedProp(ctx,sx,sy,dec.type);
+return;
+}
+const useLiveVector=(_detR>=3&&zoom>=2.2);
 ctx.save();
 if (dec.isTree) {
 const behind=Boolean(player&&player.y<dec.y&&player.y>dec.y - 54&&Math.abs(player.x - dec.x)<32);

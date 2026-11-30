@@ -1047,8 +1047,14 @@ e.preventDefault();
 this.el.btnJump.classList.add("is-pressed");
 if (this.game&&this.game.player&&typeof this.game.player.triggerJump==="function") {
 const jRes=this.game.player.triggerJump(this.game.map);
-if (jRes&&jRes.jumped&&jRes.isDoubleJump&&this.game.combat) {
-this.game.combat._spawnParticleBurst(this.game.player.x,this.game.player.y - this.game.player.z + 10,"#7ef7c4",6);
+if (jRes&&jRes.jumped) {
+if (global.vanCoSfx) global.vanCoSfx.play("jump");
+} else if (jRes&&jRes.blockedBySwim&&this.game.combat) {
+const nowMs=performance.now();
+if (!this._lastSwimJumpMsg||nowMs - this._lastSwimJumpMsg>1200) {
+this._lastSwimJumpMsg=nowMs;
+this.game.combat.spawnFloatingText(this.game.player.x,this.game.player.y - 28,"🏊 Đang bơi không thể nhảy!","#4ce6ff");
+}
 }
 }
 });

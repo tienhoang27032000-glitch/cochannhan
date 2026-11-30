@@ -563,7 +563,8 @@ return true;
 return false;
 }
 // 2.5D Interactive Rock Collision (leaped over cleanly when jumping with jumpZ >= 20!)
-if (jumpZ<20&&radius>=10&&this._dynamicPropsByChunk&&this._dynamicPropsByChunk.size>0) {
+const _detWalk=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+if (_detWalk>=1&&jumpZ<20&&radius>=10&&this._dynamicPropsByChunk&&this._dynamicPropsByChunk.size>0) {
 const chunkPx=this._chunkSizeTiles*TILE_SIZE;
 const rcx=Math.floor(x / chunkPx);
 const rcy=Math.floor(y / chunkPx);
@@ -810,7 +811,8 @@ const th=this.activeTheme||STAGE_THEMES.stage_1;
 octx.fillStyle=th.cPrimary;
 octx.fillRect(0,0,chunkPx,chunkPx);
 }
-const decs=this._decorByChunk.get(key);
+const _detR=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+const decs=_detR>=1?this._decorByChunk.get(key) :null;
 if (decs&&decs.length) {
 if (!decs._sorted) {
 decs.sort((a,b)=>a.y - b.y);
@@ -890,7 +892,8 @@ const t=performance.now()*0.004;
 if (global.MapArtRenderer&&typeof global.MapArtRenderer.renderLiveWater==="function") {
 global.MapArtRenderer.renderLiveWater(ctx,this,camX,camY,t,cStartX,cEndX,cStartY,cEndY);
 }
-if (global.MapArtRenderer&&typeof global.MapArtRenderer.renderStageLandmarks==="function") {
+const _detW=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+if (_detW>=1&&global.MapArtRenderer&&typeof global.MapArtRenderer.renderStageLandmarks==="function") {
 global.MapArtRenderer.renderStageLandmarks(ctx,this,camX,camY,t);
 }
 for (let i=0;i<this.resourceNodes.length;i++) {
@@ -905,6 +908,8 @@ global.MapArtRenderer.renderResourceNode(ctx,nx,ny,node,t);
 }
 }
 renderDynamicPropsForeground(ctx,player) {
+const _detF=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+if (_detF===0) return;
 if (!ctx|| !this._dynamicPropsByChunk||this._dynamicPropsByChunk.size===0) return;
 if (!global.MapArtRenderer||typeof global.MapArtRenderer.drawDynamicProp!=="function") return;
 const camX=Math.floor(this.camera.x);
@@ -921,7 +926,7 @@ const cEndY=Math.min(maxChunkY,Math.floor((camY + viewH) / chunkPx));
 const t=performance.now()*0.004;
 const curZoom=(this.camera&&this.camera.zoom)?this.camera.zoom :1.0;
 const fastStaticLod=(curZoom<0.45);
-const stride=(curZoom<0.32)?2 :1;
+const stride=(_detF===1||curZoom<0.32)?2 :1;
 const drawFast=global.MapArtRenderer.drawCachedProp;
 
 for (let cy=cStartY;cy<=cEndY;cy++) {
@@ -943,7 +948,7 @@ global.MapArtRenderer.drawDynamicProp(ctx,dec,camX,camY,t,player,curZoom);
 }
 }
 // Draw falling leaves & shattered stone debris!
-if (this.fallingLeaves&&this.fallingLeaves.length>0) {
+if (_detF>=2&&this.fallingLeaves&&this.fallingLeaves.length>0) {
 ctx.save();
 for (let i=0;i<this.fallingLeaves.length;i++) {
 const lf=this.fallingLeaves[i];
@@ -955,7 +960,7 @@ ctx.beginPath();ctx.ellipse(lx,ly,3.5,2,t*4 + i,0,Math.PI*2);ctx.fill();
 }
 ctx.restore();
 }
-if (this.rockDebris&&this.rockDebris.length>0) {
+if (_detF>=2&&this.rockDebris&&this.rockDebris.length>0) {
 ctx.save();
 for (let i=0;i<this.rockDebris.length;i++) {
 const rd=this.rockDebris[i];
@@ -980,9 +985,12 @@ const w=this.camera.screenWidth||ctx.canvas.width||1280;
 const h=this.camera.screenHeight||ctx.canvas.height||720;
 const hourInfo=this.getCurrentHourInfo();
 const weather=this.getCurrentWeather();
+const _detLW=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+const _fxLW=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (_detLW===0||_fxLW===0) return;
 const _weatherOn=global.vanCoSettings?global.vanCoSettings.get("weatherEffects") :true;
 const _vigOn=global.vanCoSettings?global.vanCoSettings.get("vignetteEnabled") :true;
-const _gQual=global.vanCoSettings?global.vanCoSettings.get("graphicsQuality") :"high";
+const _gQual=global.vanCoSettings?global.vanCoSettings.get("graphicsQuality") :"medium";
 if (_weatherOn&&(weather.id==="spirit_rain"||weather.id==="thunder_storm"||weather.id==="gale")) {
 ctx.save();
 ctx.strokeStyle=weather.id==="gale"

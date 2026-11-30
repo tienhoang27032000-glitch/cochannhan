@@ -757,7 +757,12 @@ ctx.beginPath();ctx.ellipse(0,12,17,6.5,0,0,Math.PI*2);ctx.stroke();
 }
 if (global.CharacterArtRenderer) {
 ctx.scale(1.1,1.1);
+const _eDet=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
+if (_eDet<=2&&typeof global.CharacterArtRenderer.drawCharacterCached==="function") {
+global.CharacterArtRenderer.drawCharacterCached(ctx,skins[rm.skinKey]||skins.phuong_nguyen,{facing:rm.facing,isMoving:true});
+} else {
 global.CharacterArtRenderer.drawCharacter(ctx,skins[rm.skinKey]||skins.phuong_nguyen,{bobY:0,walkPhase:rm.walkPhase||(t*3.2),facing:rm.facing,isMoving:true});
+}
 }
 ctx.restore();
 

@@ -46,6 +46,7 @@ this.unlockedRecipeIds=REFINEMENT_RECIPES
 .map(r=>r.id);
 this.refinementExp=0;
 this.refinementPityStreak=0;
+this.preferredFlightGuInstanceId=null;
 }
 getRefinementMasteryInfo() {
 const exp=this.refinementExp||0;
@@ -170,6 +171,7 @@ this.hasRefinedGuByTemplate("thanh_phong_gu")
 const preset=JSON.parse(JSON.stringify(PRESET_KILLER_MOVES[0]));
 this.savedKillerMoves.push(preset);
 this.equippedKillerSlots[0]=preset.id;
+this.preferredFlightGuInstanceId=(typeof data.preferredFlightGuInstanceId==='string'&&data.preferredFlightGuInstanceId)?data.preferredFlightGuInstanceId :null;
 this._recalculateSavedKillerMoves();
 }
 }
@@ -354,8 +356,9 @@ const slots=[null,null,null];
 const usedInstances=new Set();
 for (let i=0;i<recipe.requiredGuIds.length;i++) {
 const reqGuId=recipe.requiredGuIds[i];
+const _lkMap=this.getGuLockMap();
 const matchGu=this.ownedGuList.find(
-g=>g.id===reqGuId&&g.isRefined&& !usedInstances.has(g.instanceId)
+g=>g.id===reqGuId&&g.isRefined&& !usedInstances.has(g.instanceId)&& !_lkMap.has(g.instanceId)
 );
 if (!matchGu) {
 const tpl=GU_DATABASE[reqGuId];
@@ -431,7 +434,8 @@ message:`🍖 Đã cho ăn no ${fedCount} Cổ Trùng đang đói chỉ với 1 
 };
 }
 autoEquipBestLoadout(player) {
-const refined=this.ownedGuList.filter(g=>g.isRefined);
+const lockMap=this.getGuLockMap();
+const refined=this.ownedGuList.filter(g=>g.isRefined&& !lockMap.has(g.instanceId));
 if (refined.length===0) {
 return {success:false,message:"Chưa có Cổ Trùng nào đã luyện hóa để tự động lắp!"};
 }
@@ -696,13 +700,30 @@ message:"Thôi diễn thất bại! Các cổ trùng bài xích lẫn nhau khi�
 };
 }
 const moveObj=JSON.parse(JSON.stringify(preview.customData));
+const lockMap=this.getGuLockMap();
+for (const reqId of (moveObj.requiredGuIds||[])) {
+const freeCopy=this.ownedGuList.find(g=>{
+if (g.id!==reqId|| !g.isRefined) return false;
+const lk=lockMap.get(g.instanceId);
+return !lk||lk.source!=="gu_house";
+});
+if (!freeCopy) {
+const tpl=GU_DATABASE[reqId];
+return {
+success:false,
+message:`🔒 [${tpl?tpl.name :reqId}] đang nằm trong Tiên Cổ Ốc nên không thể dùng hợp Sát Chiêu! Hãy Tháo Dỡ Cổ Ốc trước.`
+};
+}
+}
 const existingIdx=this.savedKillerMoves.findIndex(m=>m.id===moveObj.id);
 if (existingIdx!== -1) {
 this.savedKillerMoves[existingIdx]=moveObj;
+const removed=this.enforceExclusiveGuLocks();
+const remNote=removed.length>0?` (Đã rút ${removed.join(", ")} khỏi Ô 1–8 vào Sát Chiêu)` :"";
 return {
 success:true,
 move:moveObj,
-message:`⚡ Đã cập nhật Sát Chiêu 【${moveObj.name}】 lên ${GuSystem.getRankName(moveObj.moveRank)} (Uy lực gốc: ${moveObj.power})!`
+message:`⚡ Đã cập nhật Sát Chiêu 【${moveObj.name}】 lên ${GuSystem.getRankName(moveObj.moveRank)} (Uy lực gốc: ${moveObj.power})!${remNote}`
 };
 }
 this.savedKillerMoves.push(moveObj);
@@ -713,10 +734,12 @@ const emptyKSlot=this.equippedKillerSlots.findIndex(s=>s===null);
 if (emptyKSlot!== -1) {
 this.equippedKillerSlots[emptyKSlot]=moveObj.id;
 }
+const removed=this.enforceExclusiveGuLocks();
+const remNote=removed.length>0?` • Đã rút [${removed.join(", ")}] khỏi Ô 1–8 vì đã hợp vào Sát Chiêu!` :"";
 return {
 success:true,
 move:moveObj,
-message:`⚡ Thôi diễn thành công 【${moveObj.name} (${GuSystem.getRankName(moveObj.moveRank)})】 (Uy lực gốc: ${moveObj.power})!`
+message:`⚡ Thôi diễn thành công 【${moveObj.name} (${GuSystem.getRankName(moveObj.moveRank)})】 (Uy lực gốc: ${moveObj.power})!${remNote}`
 };
 }
 addKillerMoveMasteryExp(moveId,gain=12,countCast=false) {
@@ -743,11 +766,15 @@ const move=this.savedKillerMoves.find(m=>m.id===moveId);
 if (!move) {
 return {success:false,message:"Không tìm thấy Sát Chiêu này."};
 }
+const valRes=this.validateKillerMoveComponents(move);
+if (!valRes.valid) return {success:false,message:valRes.reason};
 this.equippedKillerSlots[kSlotIdx]=move.id;
+const removed=this.enforceExclusiveGuLocks();
+const remNote=removed.length>0?` (Đã rút ${removed.join(", ")} khỏi Ô 1–8)` :"";
 const keys=["Z","X","C","V"];
 return {
 success:true,
-message:`Đã gán Sát Chiêu [${move.name} (${GuSystem.getRankName(move.moveRank)})] vào phím [${keys[kSlotIdx]}].`
+message:`Đã gán Sát Chiêu [${move.name} (${GuSystem.getRankName(move.moveRank)})] vào phím [${keys[kSlotIdx]}].${remNote}`
 };
 }
 getEquippedKillerMoveAt(kSlotIdx) {
@@ -759,11 +786,24 @@ validateKillerMoveComponents(move) {
 if (!move|| !Array.isArray(move.requiredGuIds)) {
 return {valid:false,reason:"Dữ liệu Sát Chiêu bị lỗi."};
 }
+const lockMap=this.getGuLockMap();
 for (const reqGuId of move.requiredGuIds) {
 const resolvedId=LEGACY_GU_ALIASES[reqGuId]?LEGACY_GU_ALIASES[reqGuId].id :reqGuId;
-const owned=this.ownedGuList.find(g=>g.id===resolvedId&&g.isRefined);
+const owned=this.ownedGuList.find(g=>{
+if (g.id!==resolvedId|| !g.isRefined) return false;
+const lk=lockMap.get(g.instanceId);
+return !lk||lk.source!=="gu_house";
+});
 if (!owned) {
 const tpl=GU_DATABASE[resolvedId];
+const inHouse=this.ownedGuList.find(g=>g.id===resolvedId&&g.isRefined&&lockMap.get(g.instanceId)&&lockMap.get(g.instanceId).source==="gu_house");
+if (inHouse) {
+const lk=lockMap.get(inHouse.instanceId);
+return {
+valid:false,
+reason:`🔒 [${tpl?tpl.name :reqGuId}] đang nằm trong ${lk.label}, không thể vận hành Sát Chiêu [${move.name}]!`
+};
+}
 return {
 valid:false,
 reason:`Thiếu cổ trùng thành phần [${tpl?tpl.name :reqGuId}] trong Kho Cổ! Sát chiêu [${move.name}] không thể vận hành.`
@@ -778,6 +818,149 @@ reason:`Cổ trùng thành phần [${GuSystem.formatGuNameWithRank(owned)}] đan
 }
 return {valid:true};
 }
+getGuLockMap() {
+const lockMap=new Map();
+const g=global.vanCoTienDoGame;
+const gh=g&&g.guHouse;
+const D=global.VanCoGuHouseData;
+
+// 1. Lock Gu worms assembled inside Owned Immortal Gu Houses (highest priority!)
+if (gh&&gh.ownedHouses&&D) {
+for (const [hid,rec] of Object.entries(gh.ownedHouses)) {
+if (!rec) continue;
+const tpl=D.getGuHouseById(hid);
+if (!tpl) continue;
+const lockedInsts=[];
+if (Array.isArray(rec.lockedGuInstanceIds)&&rec.lockedGuInstanceIds.length>0) {
+for (const iid of rec.lockedGuInstanceIds) {
+const inst=this.getGuByInstanceId(iid);
+if (inst&& !lockMap.has(inst.instanceId)) {
+lockedInsts.push(inst);
+}
+}
+}
+if (lockedInsts.length<(tpl.requiredGuIds||[]).length) {
+const coveredIds=new Set(lockedInsts.map(x=>x.id));
+for (const reqId of (tpl.requiredGuIds||[])) {
+if (coveredIds.has(reqId)) continue;
+const cands=this.ownedGuList
+.filter(x=>x.id===reqId&&x.isRefined&& !lockMap.has(x.instanceId)&& !lockedInsts.includes(x))
+.sort((a,b)=>(b.rank - a.rank)||(b.power - a.power));
+if (cands[0]) {
+lockedInsts.push(cands[0]);
+coveredIds.add(reqId);
+}
+}
+rec.lockedGuInstanceIds=lockedInsts.map(x=>x.instanceId);
+}
+for (const inst of lockedInsts) {
+lockMap.set(inst.instanceId,{
+locked:true,
+source:"gu_house",
+houseId:hid,
+ownerName:tpl.name,
+label:`🏛️ Tiên Cổ Ốc: ${tpl.name}`,
+shortBadge:"🏛️ Cổ Ốc",
+reason:`Đang lắp trong Tiên Cổ Ốc 【${tpl.icon} ${tpl.name}】 — không thể lắp vào Ô 1–8 (hãy Tháo Dỡ Cổ Ốc nếu muốn lấy lại Cổ).`
+});
+}
+}
+}
+
+// 2. Lock Gu worms composed into Killer Moves (savedKillerMoves / equippedKillerSlots)!
+const keys=["Z","X","C","V"];
+const moves=Array.isArray(this.savedKillerMoves)?this.savedKillerMoves :[];
+for (const mv of moves) {
+if (!mv|| !Array.isArray(mv.requiredGuIds)) continue;
+const slotIdx=this.equippedKillerSlots.indexOf(mv.id);
+const slotTag=slotIdx>=0?`Phím ${keys[slotIdx]}` :"Chưa gán phím";
+for (const rawId of mv.requiredGuIds) {
+const resolvedId=LEGACY_GU_ALIASES[rawId]?LEGACY_GU_ALIASES[rawId].id :rawId;
+const cands=this.ownedGuList
+.filter(x=>{
+if (x.id!==resolvedId|| !x.isRefined) return false;
+const ex=lockMap.get(x.instanceId);
+return !ex||ex.source!=="gu_house";
+})
+.sort((a,b)=>(b.rank - a.rank)||(b.power - a.power));
+const target=cands[0];
+if (!target) continue;
+const existing=lockMap.get(target.instanceId);
+if (!existing) {
+lockMap.set(target.instanceId,{
+locked:true,
+source:"killer_move",
+moveId:mv.id,
+moveNames:[mv.name],
+slotTag:slotTag,
+ownerName:mv.name,
+label:`⚡ Sát Chiêu: ${mv.name} (${slotTag})`,
+shortBadge:"⚡ Sát Chiêu",
+reason:`Đang nằm trong Sát Chiêu 【${mv.name}】 (${slotTag}) — không thể lắp vào Ô 1–8 (hãy Giải Tán Sát Chiêu nếu muốn dùng riêng).`
+});
+} else if (existing.source==="killer_move") {
+if (!existing.moveNames.includes(mv.name)) {
+existing.moveNames.push(mv.name);
+existing.label=`⚡ Sát Chiêu: ${existing.moveNames[0]} (+${existing.moveNames.length - 1})`;
+existing.reason=`Đang nằm trong ${existing.moveNames.length} Sát Chiêu (${existing.moveNames.slice(0,2).join(", ")}) — không thể lắp vào Ô 1–8.`;
+}
+}
+}
+}
+return lockMap;
+}
+getGuLockInfo(instanceId) {
+if (!instanceId) return null;
+return this.getGuLockMap().get(instanceId)||null;
+}
+isGuLockedInHouse(instanceId) {
+const info=this.getGuLockInfo(instanceId);
+return Boolean(info&&info.source==="gu_house");
+}
+enforceExclusiveGuLocks() {
+const lockMap=this.getGuLockMap();
+const removedNames=[];
+for (let i=0;i<8;i++) {
+const instId=this.equippedGuSlots[i];
+if (!instId) continue;
+const lock=lockMap.get(instId);
+if (lock) {
+const gu=this.getGuByInstanceId(instId);
+this.equippedGuSlots[i]=null;
+if (gu) {
+gu.equippedSlot=null;
+removedNames.push(GuSystem.formatGuNameWithRank(gu));
+}
+}
+}
+for (const gu of this.ownedGuList) {
+const idx=this.equippedGuSlots.indexOf(gu.instanceId);
+gu.equippedSlot=idx>=0?idx :null;
+}
+return removedNames;
+}
+unequipKillerMoveSlot(kSlotIdx) {
+if (kSlotIdx<0||kSlotIdx>3) return {success:false,message:"Ô Sát Chiêu không hợp lệ."};
+const prevId=this.equippedKillerSlots[kSlotIdx];
+if (!prevId) return {success:false,message:"Phím Sát Chiêu này đang trống."};
+const mv=this.savedKillerMoves.find(m=>m.id===prevId);
+this.equippedKillerSlots[kSlotIdx]=null;
+const keys=["Z","X","C","V"];
+return {success:true,message:`Đã gỡ Sát Chiêu 【${mv?mv.name :prevId}】 khỏi phím [${keys[kSlotIdx]}].`};
+}
+deleteKillerMove(moveId) {
+const idx=this.savedKillerMoves.findIndex(m=>m.id===moveId);
+if (idx===-1) return {success:false,message:"Không tìm thấy Sát Chiêu này."};
+const mv=this.savedKillerMoves[idx];
+this.savedKillerMoves.splice(idx,1);
+for (let i=0;i<4;i++) {
+if (this.equippedKillerSlots[i]===moveId) this.equippedKillerSlots[i]=null;
+}
+return {
+success:true,
+message:`🗑️ Đã giải tán Sát Chiêu 【${mv.name}】 — các Cổ Trùng thành phần đã được giải phóng để lắp lại vào Ô 1–8!`
+};
+}
 equipGuToSlot(instanceId,slotIdx) {
 if (slotIdx<0||slotIdx>7) {
 return {success:false,message:"Ô kỹ năng phải từ 1 đến 8."};
@@ -788,6 +971,13 @@ if (!gu.isRefined) {
 return {
 success:false,
 message:`[${GuSystem.formatGuNameWithRank(gu)}] là Cổ Hoang Dã chưa được luyện hóa, không thể trang bị!`
+};
+}
+const lockInfo=this.getGuLockInfo(gu.instanceId);
+if (lockInfo) {
+return {
+success:false,
+message:`🔒 [${GuSystem.formatGuNameWithRank(gu)}] ${lockInfo.reason}`
 };
 }
 if (gu.equippedSlot!==null&&gu.equippedSlot!==slotIdx) {
@@ -880,7 +1070,8 @@ savedKillerMoves:this.savedKillerMoves,
 equippedKillerSlots:this.equippedKillerSlots,
 unlockedRecipeIds:this.unlockedRecipeIds,
 refinementExp:this.refinementExp||0,
-refinementPityStreak:this.refinementPityStreak||0
+refinementPityStreak:this.refinementPityStreak||0,
+preferredFlightGuInstanceId:this.preferredFlightGuInstanceId||null
 };
 }
 fromSaveData(data) {
@@ -946,6 +1137,117 @@ this.unlockedRecipeIds=data.unlockedRecipeIds.filter(r=>typeof r==="string");
 this.refinementExp=(typeof data.refinementExp==="number"&&Number.isFinite(data.refinementExp))?Math.max(0,Math.floor(data.refinementExp)) :0;
 this.refinementPityStreak=(typeof data.refinementPityStreak==="number"&&Number.isFinite(data.refinementPityStreak))?Math.max(0,Math.min(5,Math.floor(data.refinementPityStreak))) :0;
 this._recalculateSavedKillerMoves();
+}
+
+
+static getGuFlightSpec(guOrId) {
+const id=(typeof guOrId==="string")?guOrId :(guOrId&&guOrId.id);
+if (!id) return null;
+const tpl=GU_DATABASE[id];
+if (tpl&&tpl.canFly) {
+return {
+style:tpl.flyStyle||"wings",
+color:tpl.flyColor||tpl.visualColor||"#7ef7f0",
+baseMult:Number(tpl.flySpeedBase)||3.2
+};
+}
+// Existing genuine flying Gu worms ONLY (ground-only movement Gu worms cannot fly!)
+const BUILTIN_FLIGHT_GUS={
+cuong_phong_du_hac_gu: {style:"crane_wind_wings",      color:"#7ef7c4",baseMult:3.2},
+u_minh_anh_diep_gu:    {style:"shadow_butterfly_wings",color:"#9fa8da",baseMult:3.1},
+phong_hoa_luan_gu:     {style:"wind_fire_wheels",      color:"#ff9f43",baseMult:3.5},
+loi_duc_gu:            {style:"lightning_wings",       color:"#c278ff",baseMult:4.1},
+toan_phong_gu:         {style:"tornado_vortex",        color:"#38e8a8",baseMult:4.2},
+thanh_lien_kiem_gu:    {style:"immortal_sword_light",  color:"#7ef7c4",baseMult:3.6},
+thien_phong_kiem_gu:   {style:"flying_sword",          color:"#74b9ff",baseMult:4.3},
+khong_minh_gu:         {style:"space_rift_platform",   color:"#7ef7f0",baseMult:4.5},
+khong_gian_thuan_di_gu:{style:"space_rift_platform",   color:"#38e8a8",baseMult:4.8},
+dinh_tien_du_gu:       {style:"jade_butterfly_wings",  color:"#7ef7c4",baseMult:6.4},
+phi_kiem_tien_gu:      {style:"immortal_sword_light",  color:"#e6f9ff",baseMult:6.8},
+kiem_don_tien_gu:      {style:"sword_array",           color:"#ffffff",baseMult:7.8}
+};
+return BUILTIN_FLIGHT_GUS[id]||null;
+}
+
+static computeGuFlightMult(gu) {
+if (!gu) return 1.0;
+const spec=GuSystem.getGuFlightSpec(gu);
+if (!spec) return 1.0;
+const rank=Math.max(1,Number(gu.rank)||1);
+const tpl=GU_DATABASE[gu.id];
+const minR=(tpl&&Number(tpl.minRank))||1;
+const extraRanks=Math.max(0,rank - minR);
+const perRank=rank>=6?0.65 :0.42;
+return Number(Math.min(10.5,spec.baseMult + extraRanks*perRank).toFixed(1));
+}
+
+setPreferredFlightGu(instanceId) {
+const g=(this.ownedGuList||[]).find(item=>item.instanceId===instanceId);
+if (!g|| !g.isRefined) return {success:false,message:"Cần luyện hóa Cổ Trùng này trước khi đặt làm Cổ bay chính!"};
+const spec=GuSystem.getGuFlightSpec(g);
+if (!spec) return {success:false,message:"Cổ Trùng này không hỗ trợ phi hành!"};
+this.preferredFlightGuInstanceId=(this.preferredFlightGuInstanceId===instanceId)?null :instanceId;
+const activeNow=this.preferredFlightGuInstanceId===instanceId;
+const sLabel=(global.VanCoFlightVfx&&global.VanCoFlightVfx.getFlightStyleLabel)?global.VanCoFlightVfx.getFlightStyleLabel(spec.style) :spec.style;
+return {
+success:true,
+active:activeNow,
+message:activeNow
+?`🪽 Đã chọn 【${g.name}】 làm Cổ Bay Chính (${sLabel})!`
+:`🪽 Đã trả về chế độ tự động chọn Cổ Bay mạnh nhất.`
+};
+}
+
+getFlightSupportInfo() {
+let bestGu=null;
+let bestMult=0;
+let flyStyle="white_feather_wings";
+let flyColor="#7ef7f0";
+
+const list=Array.isArray(this.ownedGuList)?this.ownedGuList :[];
+// 1. Honor player's explicitly chosen preferred flight Gu if valid & fed!
+if (this.preferredFlightGuInstanceId) {
+const pref=list.find(g=>g&&g.instanceId===this.preferredFlightGuInstanceId&&g.isRefined&&(g.hunger===undefined||g.hunger>0));
+if (pref) {
+const pSpec=GuSystem.getGuFlightSpec(pref);
+if (pSpec) {
+bestGu=pref;
+bestMult=GuSystem.computeGuFlightMult(pref);
+flyStyle=pSpec.style;
+flyColor=pSpec.color;
+}
+}
+}
+// 2. Otherwise pick highest-speed refined & fed flight Gu (slight tie-break for equipped slot)
+if (!bestGu) {
+for (let i=0;i<list.length;i++) {
+const g=list[i];
+if (!g|| !g.isRefined||(g.hunger!==undefined&&g.hunger<=0)) continue;
+const spec=GuSystem.getGuFlightSpec(g);
+if (!spec) continue;
+const mult=GuSystem.computeGuFlightMult(g);
+const eqBonus=(g.equippedSlot!==null&&g.equippedSlot!==undefined)?0.05 :0;
+if (mult + eqBonus>bestMult + (bestGu&&bestGu.equippedSlot!==null?0.05 :0)) {
+bestMult=mult;
+bestGu=g;
+flyStyle=spec.style;
+flyColor=spec.color;
+}
+}
+}
+
+const canFly=Boolean(bestGu);
+return {
+canFly:canFly,
+maxModeIdx:canFly?1 :0,
+bestGu:bestGu,
+flyMult:canFly?bestMult :1.0,
+flyStyle:flyStyle,
+flyColor:flyColor,
+reason:canFly
+?""
+:"🔒 Cần sở hữu & luyện hóa Cổ Trùng hỗ trợ bay (Bạch Vũ Dực, Ngự Vân, Hắc Điêu Dực, Ngự Kiếm, Huyết Bức Dực, Lôi Dực, Kim Ô Phi Dực...) để bay!"
+};
 }
 }
 GuSystem.RANK_NAMES=RANK_NAMES;

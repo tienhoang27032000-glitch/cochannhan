@@ -642,6 +642,154 @@ stoneCost:9500,
 baseChance:0.24,
 unlockedByDefault:false,
 ingredientsDesc:"Tinh Hải Cổ + Chử Vận Oa Tiên Cổ + 1 Tiên Nguyên Thạch + 9500 Nguyên Thạch"
+},
+{
+id:"recipe_huyet_buc_duc_r2",
+resultGuId:"huyet_buc_duc_gu",
+resultRank:2,
+resultName:"Huyết Bức Dực Cổ Nhị Chuyển",
+requiredGuIds:["bach_vu_duc_gu","huyet_nguyet_gu"],
+requiredItemId:"beast_blood_core",
+requiredRealmRank:2,
+essenceCost:42,
+stoneCost:95,
+baseChance:0.72,
+unlockedByDefault:true,
+ingredientsDesc:"Bạch Vũ Dực Cổ + Huyết Nguyệt Cổ + Huyết Hạch Dã Thú + 95 Nguyên Thạch"
+},
+{
+id:"recipe_ngu_kiem_phi_hanh_r2",
+resultGuId:"ngu_kiem_phi_hanh_gu",
+resultRank:2,
+resultName:"Ngự Kiếm Cổ Nhị Chuyển",
+requiredGuIds:["bach_vu_duc_gu","thanh_lien_kiem_gu"],
+requiredItemId:"red_iron_ore",
+requiredRealmRank:2,
+essenceCost:45,
+stoneCost:110,
+baseChance:0.70,
+unlockedByDefault:true,
+ingredientsDesc:"Bạch Vũ Dực Cổ + Thanh Liên Kiếm Cổ + Xích Thiết Khoáng + 110 Nguyên Thạch"
+},
+{
+id:"recipe_bang_tinh_duc_r3",
+resultGuId:"bang_tinh_duc_gu",
+resultRank:3,
+resultName:"Băng Tinh Dực Cổ Tam Chuyển",
+requiredGuIds:["bach_vu_duc_gu","bang_nhan_gu"],
+requiredItemId:"jade_bone",
+requiredRealmRank:3,
+essenceCost:62,
+stoneCost:260,
+baseChance:0.62,
+unlockedByDefault:true,
+ingredientsDesc:"Bạch Vũ Dực Cổ + Băng Nhận Cổ + Ngọc Cốt Yêu Thú + 260 Nguyên Thạch"
+},
+{
+id:"recipe_kim_o_phi_duc_r3",
+resultGuId:"kim_o_phi_duc_gu",
+resultRank:3,
+resultName:"Kim Ô Phi Dực Cổ Tam Chuyển",
+requiredGuIds:["hac_dieu_duc_gu","hoa_y_gu"],
+requiredItemId:"hundred_year_ginseng",
+requiredRealmRank:3,
+essenceCost:68,
+stoneCost:310,
+baseChance:0.60,
+unlockedByDefault:true,
+ingredientsDesc:"Hắc Điêu Dực Cổ + Hỏa Y Cổ + Bách Niên Khổ Sâm + 310 Nguyên Thạch"
+},
+{
+id:"recipe_can_dau_van_tien_r6",
+resultGuId:"can_dau_van_tien_gu",
+resultRank:6,
+resultName:"Cân Đẩu Vân Tiên Cổ Lục Chuyển",
+requiredGuIds:["ngu_van_gu","toan_phong_gu"],
+requiredItemId:"immortal_stone",
+requiredRealmRank:6,
+essenceCost:2.2,
+stoneCost:3200,
+baseChance:0.34,
+unlockedByDefault:true,
+ingredientsDesc:"Ngự Vân Cổ + Toàn Phong Cổ + 1 Tiên Nguyên Thạch + 3.200 Nguyên Thạch"
+},
+{
+id:"recipe_thien_bang_duc_tien_r7",
+resultGuId:"thien_bang_duc_tien_gu",
+resultRank:7,
+resultName:"Thiên Bằng Dực Tiên Cổ Thất Chuyển",
+requiredGuIds:["kim_o_phi_duc_gu","loi_duc_gu"],
+requiredItemId:"immortal_stone",
+requiredRealmRank:7,
+essenceCost:3.2,
+stoneCost:5800,
+baseChance:0.28,
+unlockedByDefault:false,
+ingredientsDesc:"Kim Ô Phi Dực Cổ + Lôi Dực Cổ + 1 Tiên Nguyên Thạch + 5.800 Nguyên Thạch"
+},
+{
+id:"recipe_tinh_ha_phi_do_tien_r8",
+resultGuId:"tinh_ha_phi_do_tien_gu",
+resultRank:8,
+resultName:"Tinh Hà Phi Độ Tiên Cổ Bát Chuyển",
+requiredGuIds:["can_dau_van_tien_gu","tinh_hai_gu"],
+requiredItemId:"immortal_stone",
+requiredRealmRank:8,
+essenceCost:4.5,
+stoneCost:9200,
+baseChance:0.22,
+unlockedByDefault:false,
+ingredientsDesc:"Cân Đẩu Vân Tiên Cổ + Tinh Hải Cổ + 1 Tiên Nguyên Thạch + 9.200 Nguyên Thạch"
+},
+{
+id:"recipe_thanh_lien_dai_r1",resultGuId:"thanh_lien_dai_gu",resultRank:1,resultName:"Thanh Liên Đài Cổ Nhất Chuyển",
+requiredGuIds:["ngu_van_gu","hoi_xuong_gu"],requiredItemId:"spirit_herb",requiredRealmRank:1,essenceCost:30,stoneCost:80,baseChance:0.78,unlockedByDefault:true,
+ingredientsDesc:"Ngự Vân Cổ + Hồi Xuân Cổ + Thanh Linh Thảo + 80 Nguyên Thạch"
+},
+{
+id:"recipe_ho_lo_ngu_phong_r1",resultGuId:"ho_lo_ngu_phong_gu",resultRank:1,resultName:"Tửu Hồ Lô Ngự Phong Cổ Nhất Chuyển",
+requiredGuIds:["ngu_van_gu","tuu_trung_gu"],requiredItemId:"moon_orchid",requiredRealmRank:1,essenceCost:32,stoneCost:90,baseChance:0.76,unlockedByDefault:true,
+ingredientsDesc:"Ngự Vân Cổ + Tửu Trùng Cổ + Nguyệt Lan Hoa + 90 Nguyên Thạch"
+},
+{
+id:"recipe_thanh_truc_diep_r1",resultGuId:"thanh_truc_diep_gu",resultRank:1,resultName:"Bích Trúc Diệp Độn Cổ Nhất Chuyển",
+requiredGuIds:["bach_vu_duc_gu","hoi_xuong_gu"],requiredItemId:"spirit_herb",requiredRealmRank:1,essenceCost:28,stoneCost:75,baseChance:0.80,unlockedByDefault:true,
+ingredientsDesc:"Bạch Vũ Dực Cổ + Hồi Xuân Cổ + Thanh Linh Thảo + 75 Nguyên Thạch"
+},
+{
+id:"recipe_u_minh_cot_duc_r2",resultGuId:"u_minh_cot_duc_gu",resultRank:2,resultName:"Bạch Cốt Sí Dực Cổ Nhị Chuyển",
+requiredGuIds:["hac_dieu_duc_gu","cot_thuong_gu"],requiredItemId:"jade_bone",requiredRealmRank:2,essenceCost:46,stoneCost:125,baseChance:0.72,unlockedByDefault:true,
+ingredientsDesc:"Hắc Điêu Dực Cổ + Cốt Thương Cổ + Bạch Ngọc Cốt Tủy + 125 Nguyên Thạch"
+},
+{
+id:"recipe_hoa_phuong_duc_r3",resultGuId:"hoa_phuong_duc_gu",resultRank:3,resultName:"Chu Tước Phượng Dực Cổ Tam Chuyển",
+requiredGuIds:["kim_o_phi_duc_gu","hoa_cau_gu"],requiredItemId:"hundred_year_ginseng",requiredRealmRank:3,essenceCost:68,stoneCost:310,baseChance:0.64,unlockedByDefault:true,
+ingredientsDesc:"Kim Ô Phi Dực Cổ + Hỏa Cầu Cổ + Bách Niên Khổ Sâm + 310 Nguyên Thạch"
+},
+{
+id:"recipe_bich_thuy_giao_r3",resultGuId:"bich_thuy_giao_gu",resultRank:3,resultName:"Bích Thủy Ngự Giao Cổ Tam Chuyển",
+requiredGuIds:["ngu_van_gu","xoay_nuoc_gu"],requiredItemId:"wind_essence_crystal",requiredRealmRank:3,essenceCost:64,stoneCost:280,baseChance:0.66,unlockedByDefault:true,
+ingredientsDesc:"Ngự Vân Cổ + Xoáy Nước Cổ + Phong Tuyền Tinh Thạch + 280 Nguyên Thạch"
+},
+{
+id:"recipe_kiem_tran_ngu_khong_r4",resultGuId:"kiem_tran_ngu_khong_gu",resultRank:4,resultName:"Thất Tinh Kiếm Trận Cổ Tứ Chuyển",
+requiredGuIds:["ngu_kiem_phi_hanh_gu","thien_phong_kiem_gu"],requiredItemId:"red_iron_ore",requiredRealmRank:4,essenceCost:82,stoneCost:620,baseChance:0.56,unlockedByDefault:true,
+ingredientsDesc:"Ngự Kiếm Cổ + Thiên Phong Kiếm Cổ + Xích Thiết Tinh Khoáng + 620 Nguyên Thạch"
+},
+{
+id:"recipe_thai_cuc_bat_quai_tien_r6",resultGuId:"thai_cuc_bat_quai_tien_gu",resultRank:6,resultName:"Thái Cực Bát Quái Đài Tiên Cổ Lục Chuyển",
+requiredGuIds:["can_dau_van_tien_gu","tinh_ha_phi_do_tien_gu"],requiredItemId:"immortal_stone",requiredRealmRank:6,essenceCost:2.4,stoneCost:3600,baseChance:0.32,unlockedByDefault:false,
+ingredientsDesc:"Cân Đẩu Vân Tiên Cổ + Tinh Hà Phi Độ Tiên Cổ + 1 Tiên Nguyên Thạch + 3.600 Nguyên Thạch"
+},
+{
+id:"recipe_cuu_vi_huyet_ho_tien_r7",resultGuId:"cuu_vi_huyet_ho_tien_gu",resultRank:7,resultName:"Cửu Vĩ Huyết Linh Độn Tiên Cổ Thất Chuyển",
+requiredGuIds:["huyet_buc_duc_gu","dang_hon_tien_gu"],requiredItemId:"immortal_stone",requiredRealmRank:7,essenceCost:3.4,stoneCost:5800,baseChance:0.26,unlockedByDefault:false,
+ingredientsDesc:"Huyết Bức Dực Cổ + Đãng Hồn Tiên Cổ + 1 Tiên Nguyên Thạch + 5.800 Nguyên Thạch"
+},
+{
+id:"recipe_thoi_khong_luan_tien_r8",resultGuId:"thoi_khong_luan_tien_gu",resultRank:8,resultName:"Thời Không Tinh Luân Tiên Cổ Bát Chuyển",
+requiredGuIds:["tinh_ha_phi_do_tien_gu","xuan_thu_thien_gu"],requiredItemId:"immortal_stone",requiredRealmRank:8,essenceCost:4.8,stoneCost:9800,baseChance:0.20,unlockedByDefault:false,
+ingredientsDesc:"Tinh Hà Phi Độ Tiên Cổ + Xuân Thu Thiền + 1 Tiên Nguyên Thạch + 9.800 Nguyên Thạch"
 }
 ,
 {"id": "rec_nhat_nguyet_luon", "name": "Cổ Phương: Nhật Nguyệt Luân Cổ", "unlockedByDefault": true, "ingredients": [{"type": "gu", "id": "nguyet_quang_gu"}, {"type": "gu", "id": "quang_mang_thao_gu"}, {"type": "item", "id": "moon_orchid"}], "resultGuId": "nhat_nguyet_luon_gu", "resultRank": 2, "baseSuccessRate": 0.72, "essenceCost": 18, "stoneCost": 120, "description": "Hợp luyện Nguyệt Quang Cổ + Quang Mang Thảo Cổ + Nguyệt Lan Hoa tạo Linh Cổ Nhật Nguyệt Luân."},

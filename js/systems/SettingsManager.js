@@ -45,7 +45,7 @@ items:[
 {id:"moveLeft",label:"Di chuyển Trái"},
 {id:"moveRight",label:"Di chuyển Phải"},
 {id:"sprint",label:"Chạy Nhanh (Giữ)"},
-{id:"jump",label:"Nhảy Lên / Khinh Công Nhị Đoạn"},
+{id:"jump",label:"Nhảy Lên"},
 {id:"dash",label:"Lướt Tàn Ảnh (Hoặc Chuột Phải)"},
 {id:"interact",label:"Tương Tác / Nhặt Cổ Tài / Đối Thoại"},
 {id:"overdrive",label:"Bộc Phát Chân Nguyên (Overdrive)"},
@@ -91,10 +91,10 @@ items:[
 
 const DEFAULT_SETTINGS={
 // Graphics & Display
-graphicsQuality:"high", // "lowest" | "low" | "medium" | "high"
+graphicsQuality:"medium", // "lowest" | "low" | "medium" | "high"
 sharpnessLevel:"medium", // "lowest" | "low" | "medium" | "high"
-detailLevel:"high", // "lowest" | "low" | "medium" | "high"
-effectsLevel:"high", // "lowest" | "low" | "medium" | "high"
+detailLevel:"medium", // "lowest" | "low" | "medium" | "high"
+effectsLevel:"medium", // "lowest" | "low" | "medium" | "high"
 weatherEffects:true,
 vignetteEnabled:true,
 floatingTextEnabled:true,
@@ -376,7 +376,7 @@ return this._tierToRank(this.settings&&this.settings.effectsLevel,3);
 }
 getParticleScale() {
 const r=this.getEffectsRank();
-return r===0?0.18 :(r===1?0.45 :(r===2?0.75 :1.0));
+return r===0?0.10 :(r===1?0.35 :(r===2?0.70 :1.0));
 }
 getSmoothingQuality() {
 const r=this.getSharpnessRank();
@@ -385,17 +385,17 @@ return r>=3?"medium" :"low";
 getRenderDpr() {
 const r=this.getSharpnessRank();
 const nativeDpr=Math.max(1,Number(window.devicePixelRatio)||1);
-if (r===0) return 0.65;
-if (r===1) return 0.85;
+if (r===0) return 0.55;
+if (r===1) return 0.75;
 if (r===2) return 1.0;
-return Number(Math.min(1.5,nativeDpr).toFixed(2));
+return Number(Math.min(1.35,Math.max(1.0,nativeDpr)).toFixed(2));
 }
 getChunkScale() {
 const r=this.getSharpnessRank();
-if (r===0) return 0.75;
-if (r===1) return 1.0;
-if (r===2) return 1.25;
-return 1.5;
+if (r===0) return 0.65;
+if (r===1) return 0.85;
+if (r===2) return 1.0;
+return 1.25;
 }
 applyAll() {
 const s=this.settings;
@@ -477,8 +477,15 @@ if (gNow.map&&gNow.map._chunkCache) gNow.map._chunkCache.clear();
 if (gNow.blessedLand&&gNow.blessedLand.explorer) {
 const ex=gNow.blessedLand.explorer;
 if (ex._chunks) ex._chunks.clear();
+if (ex._chunkProps) ex._chunkProps.clear();
+if (ex._chunkWaterSpans) ex._chunkWaterSpans.clear();
+if (ex._chunkCreatures) ex._chunkCreatures.clear();
 if (ex._macroChunks) ex._macroChunks.clear();
+if (ex._ultraChunks) ex._ultraChunks.clear();
 if (ex.active&&typeof ex._handleResize==="function") ex._handleResize();
+}
+if (gNow.reverseFlow&&gNow.reverseFlow.arena&&gNow.reverseFlow.arena.active&&typeof gNow.reverseFlow.arena._fitCanvas==="function") {
+gNow.reverseFlow.arena._fitCanvas();
 }
 if (gNow.fiveRegions&&gNow.fiveRegions.explorer) {
 const fre=gNow.fiveRegions.explorer;
@@ -633,52 +640,52 @@ body.innerHTML=`
 <div class="ext-set-row">
 <div class="ext-set-info">
 <strong>⚡ Cấu Hình Nhanh Đồ Họa (Preset)</strong>
-<small>Chỉnh nhanh đồng bộ cả 3 mục Độ Nét, Độ Chi Tiết và Hiệu Ứng bên dưới.</small>
+<small>Chọn "Thấp Nhất" để cắt sạch cây cỏ, hoa lá, đất đá &amp; đưa chiêu thức về dạng thô sơ siêu nhẹ (FPS cao nhất).</small>
 </div>
 <select id="set-graphics-quality" class="ext-set-select">
-<option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Sắc nét + Đầy đủ chi tiết)</option>
-<option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (Cân bằng 60+ FPS)</option>
-<option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (Mượt tối đa)</option>
-<option value="lowest" ${s.graphicsQuality==="lowest"?"selected" :""}>Thấp Nhất (Siêu nhẹ / Chống giật)</option>
+<option value="lowest" ${s.graphicsQuality==="lowest"?"selected" :""}>Thấp Nhất (Cắt cây cỏ, đất đá &amp; chiêu thức tối giản)</option>
+<option value="low" ${s.graphicsQuality==="low"?"selected" :""}>Thấp (Giảm cảnh quan &amp; hiệu ứng nhẹ)</option>
+<option value="medium" ${s.graphicsQuality==="medium"?"selected" :""}>Trung Bình (Chuẩn PC — Ổn định 60–144 FPS)</option>
+<option value="high" ${s.graphicsQuality==="high"?"selected" :""}>Cao (Đầy đủ cây cỏ, nước chảy &amp; Bloom điện ảnh)</option>
 </select>
 </div>
 
 <div class="ext-set-row">
 <div class="ext-set-info">
 <strong>🔍 Độ Nét (Độ Phân Giải Render)</strong>
-<small>Điều chỉnh độ phân giải Canvas &amp; độ nét bản đồ (Trung bình = 100% gốc, Cao = tới 1.5x).</small>
+<small>Hạ độ phân giải Canvas giúp giảm tải GPU/CPU trực tiếp (Trung bình = 1.0x gốc).</small>
 </div>
 <select id="set-sharpness-level" class="ext-set-select">
-<option value="lowest" ${s.sharpnessLevel==="lowest"?"selected" :""}>Thấp nhất (0.65x — Siêu mượt)</option>
-<option value="low" ${s.sharpnessLevel==="low"?"selected" :""}>Thấp (0.85x — Rất nhẹ)</option>
-<option value="medium" ${s.sharpnessLevel==="medium"?"selected" :""}>Trung bình (1.0x — Chuẩn 60+ FPS)</option>
-<option value="high" ${s.sharpnessLevel==="high"?"selected" :""}>Cao (Tới 1.5x — Sắc nét)</option>
+<option value="lowest" ${s.sharpnessLevel==="lowest"?"selected" :""}>Thấp nhất (0.55x — Siêu nhẹ, FPS cao nhất)</option>
+<option value="low" ${s.sharpnessLevel==="low"?"selected" :""}>Thấp (0.75x — Rất mượt)</option>
+<option value="medium" ${s.sharpnessLevel==="medium"?"selected" :""}>Trung bình (1.0x — Chuẩn sắc nét)</option>
+<option value="high" ${s.sharpnessLevel==="high"?"selected" :""}>Cao (Tới 1.35x — Nét cao)</option>
 </select>
 </div>
 
 <div class="ext-set-row">
 <div class="ext-set-info">
-<strong>🌿 Độ Chi Tiết (Môi Trường &amp; Vật Thể)</strong>
-<small>Điều chỉnh mật độ cây cỏ, mặt nước động và bộ nhớ đệm nhân vật/quái vật.</small>
+<strong>🌿 Độ Chi Tiết (Cây Cỏ, Hoa Lá, Đất Đá &amp; Nước)</strong>
+<small>Mức Thấp Nhất cắt toàn bộ cây cỏ, hoa lá, đất đá trang trí, mặt nước động &amp; dùng sprite đệm cho toàn bộ nhân vật.</small>
 </div>
 <select id="set-detail-level" class="ext-set-select">
-<option value="lowest" ${s.detailLevel==="lowest"?"selected" :""}>Thấp nhất (Giảm cây/nước động, tối ưu FPS)</option>
-<option value="low" ${s.detailLevel==="low"?"selected" :""}>Thấp (Giản lược vật thể phụ)</option>
-<option value="medium" ${s.detailLevel==="medium"?"selected" :""}>Trung bình (Đầy đủ cảnh quan + Cache nhanh)</option>
-<option value="high" ${s.detailLevel==="high"?"selected" :""}>Cao (Toàn bộ cây cỏ, nước chảy &amp; chi tiết)</option>
+<option value="lowest" ${s.detailLevel==="lowest"?"selected" :""}>Thấp nhất (Cắt sạch cây cỏ, hoa lá, đất đá &amp; nước động)</option>
+<option value="low" ${s.detailLevel==="low"?"selected" :""}>Thấp (Giảm 50% cây đá, bỏ hoa lá &amp; nước động)</option>
+<option value="medium" ${s.detailLevel==="medium"?"selected" :""}>Trung bình (Đủ cảnh quan + Cache nhanh)</option>
+<option value="high" ${s.detailLevel==="high"?"selected" :""}>Cao (Toàn bộ cây cỏ, hoa lá, đất đá &amp; nước chảy)</option>
 </select>
 </div>
 
 <div class="ext-set-row">
 <div class="ext-set-info">
-<strong>✨ Mức Hiệu Ứng &amp; Hạt Chiêu Thức</strong>
-<small>Điều chỉnh số lượng hạt nổ, lá rơi, gợn sóng và hào quang khi giao chiến đông.</small>
+<strong>✨ Hiệu Ứng Chiêu Thức (Cổ Trùng, Sát Chiêu &amp; Cổ Ốc)</strong>
+<small>Mức Thấp Nhất cắt giảm chiêu thức về hình khối thô sơ nhất (không vệt, không hào quang, không mandala/cut-in).</small>
 </div>
 <select id="set-effects-level" class="ext-set-select">
-<option value="lowest" ${s.effectsLevel==="lowest"?"selected" :""}>Thấp nhất (20% hạt — Tối giản)</option>
-<option value="low" ${s.effectsLevel==="low"?"selected" :""}>Thấp (45% hạt — Nhẹ máy)</option>
-<option value="medium" ${s.effectsLevel==="medium"?"selected" :""}>Trung bình (75% hạt — Cân bằng)</option>
-<option value="high" ${s.effectsLevel==="high"?"selected" :""}>Cao (100% hạt — Đầy đủ rực rỡ)</option>
+<option value="lowest" ${s.effectsLevel==="lowest"?"selected" :""}>Thấp nhất (Thô sơ tối đa — Cắt giảm mọi hiệu ứng chiêu)</option>
+<option value="low" ${s.effectsLevel==="low"?"selected" :""}>Thấp (Đơn giản, tắt vệt &amp; hào quang)</option>
+<option value="medium" ${s.effectsLevel==="medium"?"selected" :""}>Trung bình (Đầy đủ hình dạng — Tắt Bloom nặng)</option>
+<option value="high" ${s.effectsLevel==="high"?"selected" :""}>Cao (Đầy đủ đa tầng + Bloom điện ảnh)</option>
 </select>
 </div>
 
@@ -739,9 +746,16 @@ body.innerHTML=`
 body.querySelector("#set-graphics-quality").addEventListener("change",(e)=>{
 const v=e.target.value;
 this.settings.graphicsQuality=v;
-this.settings.sharpnessLevel=v==="high"?"high" :v;
+this.settings.sharpnessLevel=v;
 this.settings.detailLevel=v;
 this.settings.effectsLevel=v;
+if (v==="lowest"||v==="low") {
+this.settings.weatherEffects=false;
+this.settings.vignetteEnabled=false;
+} else {
+this.settings.weatherEffects=true;
+this.settings.vignetteEnabled=true;
+}
 this._save();this.applyAll();this._renderTabBody();
 });
 body.querySelector("#set-sharpness-level").addEventListener("change",(e)=>this.set("sharpnessLevel",e.target.value));

@@ -22,7 +22,7 @@ this.z=0;
 this.vz=0;
 this.isJumping=false;
 this.jumpCount=0;
-this.maxJumps=2;
+this.maxJumps=1;
 this.jumpSquash=0;
 this.isInWater=false;
 this._waterRippleTimer=0;
@@ -583,9 +583,20 @@ if (this._jumpRings[i].life<=0) this._jumpRings.splice(i,1);
 }
 }
 
-// Check if wading in water (only when grounded!)
+// On water: NEVER walk! Must either FLY across (if holding flying Gu & sprinting/buffed) or SWIM!
 const onWater=Boolean(mapManager&&typeof mapManager.isWaterAt==="function"&&mapManager.isWaterAt(this.x,this.y));
-this.isInWater=onWater&&(this.z<=2);
+const _gRefW=global.vanCoTienDoGame;
+const _inNoGuStage=Boolean(_gRefW&&_gRefW.activeStage&&_gRefW.activeStage.id==="stage_21");
+const _isBoardedHouse=Boolean(_gRefW&&_gRefW.guHouse&&_gRefW.guHouse.isBoarded);
+let _flyOverInfo=null;
+if (onWater&& !_inNoGuStage&& !_isBoardedHouse&&_gRefW&&_gRefW.guSystem&&typeof _gRefW.guSystem.getFlightSupportInfo==="function") {
+const fi=_gRefW.guSystem.getFlightSupportInfo();
+if (fi&&fi.canFly) _flyOverInfo=fi;
+}
+this._waterFlyInfo=_flyOverInfo;
+this.isFlyingOverWater=Boolean(onWater&&this.z<=2&& !_isBoardedHouse&&_flyOverInfo);
+this.isSwimming=Boolean(onWater&&this.z<=2&& !_isBoardedHouse&& !this.isFlyingOverWater);
+this.isInWater=this.isSwimming;
 
 if (this.isMoving) {
 const len=Math.hypot(moveX,moveY);
@@ -594,9 +605,9 @@ moveY /=len;
 this.facing=global.CharacterArtRenderer
 ?global.CharacterArtRenderer.facingFromVector(moveX,moveY,this.facing)
 :(Math.abs(moveX)>Math.abs(moveY)?(moveX>0?"right" :"left") :(moveY>0?"down" :"up"));
-this.walkPhase=(this.walkPhase||0) + dt*(this.isSprinting?13.2 :9.6);
-// Wading in water slightly slows walking (0.84x) — jumping leaps cleanly over water at 1.08x speed!
-const terrainMult=this.z>4?1.08 :(this.isInWater?0.84 :1.0);
+this.walkPhase=(this.walkPhase||0) + dt*(this.isSwimming?8.4 :(this.isSprinting?13.2 :9.6));
+// Swimming slows to 0.68x; flying across water with flying Gu gets 1.12x glide!
+const terrainMult=this.z>4?1.08 :(this.isFlyingOverWater?1.12 :(this.isSwimming?0.68 :1.0));
 this.vx=moveX*this.spd*terrainMult;
 this.vy=moveY*this.spd*terrainMult;
 const nextX=this.x + this.vx*dt;
@@ -633,6 +644,8 @@ mapManager.spawnWaterRipple(this.x,this.y + 10,false);
 if (this.attackAnimCooldown>0) {
 this.attackAnimCooldown -=dt;
 this.animState="attack";
+} else if (this.isSwimming) {
+this.animState="swim";
 } else if (this.isMoving) {
 this.animState=this.isSprinting?"run" :"walk";
 } else {
@@ -651,29 +664,15 @@ this._jumpRings.push({x,y,color,maxR,isSplash,life:0.34,maxLife:0.34});
 }
 triggerJump(mapManager=null) {
 if (this.hp<=0) return false;
-if (this.jumpCount>=this.maxJumps) return false;
-const isAirJump=(this.jumpCount>=1||this.z>4);
-if (isAirJump) {
-if (this.stamina<6) return false;
-this.stamina=Math.max(0,this.stamina - 6);
-this.vz=305;
-this.jumpCount=2;
-this.isJumping=true;
-this.jumpSquash=0.22;
-this._spawnJumpRing(this.x,this.y - this.z + 12,"#7ef7c4",32,false);
-return {jumped:true,isDoubleJump:true};
-}
+const inSwimWater=Boolean(this.isSwimming||(this.isInWater&& !this.isFlyingOverWater&&this.z<=2));
+if (inSwimWater) return {jumped:false,blockedBySwim:true};
+if (this.jumpCount>=1||this.z>2) return false;
 this.vz=345;
 this.z=Math.max(this.z,2);
 this.jumpCount=1;
 this.isJumping=true;
 this.jumpSquash=0.18;
-if (mapManager&&typeof mapManager.isWaterAt==="function"&&mapManager.isWaterAt(this.x,this.y)) {
-mapManager.spawnWaterRipple(this.x,this.y + 10,true);
-this._spawnJumpRing(this.x,this.y + 10,"#7ef7f0",30,true);
-} else {
 this._spawnJumpRing(this.x,this.y + 12,"rgba(255,234,167,0.68)",24,false);
-}
 return {jumped:true,isDoubleJump:false};
 }
 addBuff(buffData) {
@@ -696,11 +695,20 @@ this.activeBuffs.push(newBuff);
 this.recalculateStats();
 }
 takeDamage(rawDamage,sourceName="Đòn tấn công",attackerRank=null,attackerRef=null) {
-let actualDamage=rawDamage;
+let effRaw=rawDamage;
 if (!sourceName.includes("Khiếu Bích")&& !sourceName.includes("Đồng Hóa")) {
-// Không miễn sát thương theo cấp độ — mọi đòn đánh đều xuyên tối thiểu 20% sát thương qua phòng ngự
-const minPenetration=Math.max(1,rawDamage*0.20);
-actualDamage=Math.max(minPenetration,rawDamage - this.def*0.55);
+const pRank=this.aperture?(this.aperture.rank||1) :1;
+const effAtkRank=(attackerRef&&attackerRef.isVenerable)?9 :(attackerRank||(attackerRef&&attackerRef.rank)||null);
+if (pRank>=9&&effAtkRank&&effAtkRank<9) {
+const atkIsPseudo=Boolean(attackerRef&&(attackerRef.isPseudoVenerable||String(attackerRef.rankBadge||"").includes("Á Tiên Tôn")));
+effRaw=Math.max(1,effRaw*(atkIsPseudo?0.05 :0.01));
+}
+}
+let actualDamage=effRaw;
+if (!sourceName.includes("Khiếu Bích")&& !sourceName.includes("Đồng Hóa")) {
+// Mọi đòn đánh đều xuyên tối thiểu 20% sát thương sau áp chế cảnh giới qua phòng ngự
+const minPenetration=Math.max(1,effRaw*0.20);
+actualDamage=Math.max(minPenetration,effRaw - this.def*0.55);
 }
 for (const buff of this.activeBuffs) {
 if (buff.shieldHp&&buff.shieldHp>0) {
@@ -771,6 +779,9 @@ if (this.inventory[idx].count<=0) {
 this.inventory.splice(idx,1);
 }
 return true;
+}
+consumeItem(itemId,count=1) {
+return this.removeItem(itemId,count);
 }
 getItemCount(itemId) {
 if (itemId==="primeval_stone") return this.primevalStones;
@@ -1035,39 +1046,52 @@ break;
 const wp=this.walkPhase||0;
 const legOffset=this.isMoving?Math.sin(wp)*3.2 :0;
 const armSwing=(this.animState==="attack")? -6.5 :(legOffset*0.85);
+const _pDet=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :2;
+const _gMap=(global.vanCoTienDoGame&&global.vanCoTienDoGame.map)?global.vanCoTienDoGame.map :null;
+const _liq=(this.isSwimming&&_gMap&&typeof _gMap.getLiquidStyle==="function")?_gMap.getLiquidStyle() :null;
+const _wCol=_liq?(_liq.kind==="blood"?"rgba(145, 16, 28, 0.56)" :(_liq.kind==="lava"?"rgba(195, 58, 16, 0.56)" :(_liq.kind==="poison"?"rgba(68, 28, 92, 0.54)" :(_liq.kind==="time_river"?"rgba(105, 128, 86, 0.52)" :"rgba(24, 128, 168, 0.48)")))) :"rgba(24, 128, 168, 0.48)";
+const _fCol=(_liq&&_liq.foam)||"rgba(220, 252, 255, 0.88)";
+const _wf=this._waterFlyInfo;
+if (this.isFlyingOverWater&&zH<=2) ctx.translate(0,-14);
 PlayerManager.drawSkinPixelSprite(ctx,skin,{
 bobY:0,
 legOffset:legOffset,
 armSwing:armSwing,
 walkPhase:wp,
 facing:this.facing,
-isMoving:this.isMoving
+isMoving:this.isMoving,
+isSwimming:Boolean(this.isSwimming),
+isFlying:Boolean(this.isFlyingOverWater),
+flyStyle:(_wf&&_wf.flyStyle)||"wings",
+flyColor:(_wf&&_wf.flyColor)||"#7ef7f0",
+waterColor:_wCol,
+waterFoam:_fCol,
+allowCache:(_pDet===0)
 });
 
 // Crescent Dao-Energy Slash Arc on Attack
-if (this.animState==="attack") {
+const _pFx=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (this.animState==="attack"&&_pFx>=1) {
+const prog=Math.max(0,Math.min(1,1 - (this.attackAnimCooldown||0)/0.25));
+const slashCol=this.lastCastColor||skin.weaponColor||"#e3c178";
 ctx.save();
 ctx.rotate(this.aimAngle);
-const slashCol=skin.weaponColor||"#e3c178";
-ctx.strokeStyle=slashCol;
-ctx.globalAlpha=0.88;
-ctx.lineWidth=4.5;
 ctx.lineCap="round";
-ctx.beginPath();
-ctx.arc(6,0,22,-0.88,0.88);
-ctx.stroke();
-ctx.strokeStyle="#ffffff";
-ctx.lineWidth=1.8;
-ctx.beginPath();
-ctx.arc(7,0,22,-0.65,0.65);
-ctx.stroke();
+ctx.globalAlpha=(1 - prog*0.65)*0.45;
+ctx.strokeStyle=slashCol;ctx.lineWidth=9.5*(1 - prog*0.4);
+ctx.beginPath();ctx.arc(4,0,24 + prog*6,-1.05,1.05);ctx.stroke();
+ctx.globalAlpha=(1 - prog*0.45)*0.95;
+ctx.strokeStyle=slashCol;ctx.lineWidth=4.2*(1 - prog*0.3);
+ctx.beginPath();ctx.arc(6,0,25 + prog*6,-0.92,0.92);ctx.stroke();
+ctx.strokeStyle="#ffffff";ctx.lineWidth=1.9;
+ctx.beginPath();ctx.arc(7,0,26 + prog*6,-0.68,0.68);ctx.stroke();
 ctx.restore();
 }
 // Close Jump Elevation Transform
 ctx.restore();
 
 // Translucent Live Water Ring around ankles when wading in water!
-if (this.isInWater&&zH<=2) {
+if (this.isInWater&& !this.isSwimming&&zH<=2) {
 const wPulse=Math.sin(rt*4.2)*1.6;
 ctx.save();
 ctx.fillStyle="rgba(26,115,148,0.34)";

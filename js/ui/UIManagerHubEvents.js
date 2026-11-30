@@ -447,6 +447,8 @@ d.killerSub2Select.value,
 this.player
 );
 this.addLog(res.message,res.success?"cultivation" :"warning");
+if (typeof this.renderGuStorageTab==="function") this.renderGuStorageTab();
+if (typeof this.updateQuickbars==="function") this.updateQuickbars();
 this.renderKillerMovesTab();
 this.updateHubTopbar();
 });
@@ -672,6 +674,23 @@ d.hubSkinDesc.textContent=`[${skinCfg.title}] ${skinCfg.desc}`;
 if (d.hubSkinCanvas&&global.PlayerManager) {
 if (!this._skinPreviewDir) this._skinPreviewDir="down";
 if (this._skinPreviewWalk===undefined) this._skinPreviewWalk=true;
+if (this._skinPreviewFly===undefined) this._skinPreviewFly=false;
+if (this._skinPreviewSwim===undefined) this._skinPreviewSwim=false;
+if (this._skinPreviewFlyIdx===undefined) this._skinPreviewFlyIdx=-1;
+const getPrevOpts=()=>{
+const fInf=(this.guSystem&&typeof this.guSystem.getFlightSupportInfo==="function")?this.guSystem.getFlightSupportInfo() :null;
+const cat=(global.VanCoFlightVfx&&Array.isArray(global.VanCoFlightVfx.FLIGHT_STYLE_CATALOG))?global.VanCoFlightVfx.FLIGHT_STYLE_CATALOG :[];
+const custom=(this._skinPreviewFlyIdx>=0&&cat.length>0)?cat[this._skinPreviewFlyIdx % cat.length] :null;
+return {
+facing:this._skinPreviewDir||"down",
+isMoving:Boolean(this._skinPreviewWalk),
+isFlying:Boolean(this._skinPreviewFly),
+isSwimming:Boolean(this._skinPreviewSwim)&& !this._skinPreviewFly,
+flyStyle:custom?custom.style :((fInf&&fInf.canFly)?fInf.flyStyle :"lotus_throne"),
+flyColor:custom?custom.color :((fInf&&fInf.canFly)?fInf.flyColor :"#5ef2b8"),
+walkPhase:performance.now()*0.01
+};
+};
 const dirBar=document.getElementById("hub-skin-dir-bar");
 if (dirBar&& !dirBar._bound8Dir) {
 dirBar._bound8Dir=true;
@@ -684,7 +703,7 @@ b.classList.toggle("active",act);
 b.style.borderColor=act?"#ffd700" :"";
 b.style.color=act?"#ffd700" :"";
 });
-global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,{facing:this._skinPreviewDir,isMoving:this._skinPreviewWalk,walkPhase:performance.now()*0.01});
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,getPrevOpts());
 });
 });
 const wBtn=document.getElementById("hub-skin-walk-toggle");
@@ -692,18 +711,59 @@ if (wBtn) {
 wBtn.addEventListener("click",()=>{
 this._skinPreviewWalk= !this._skinPreviewWalk;
 wBtn.textContent=this._skinPreviewWalk?"🚶 Đi lại: BẬT" :"🧍 Đứng yên";
-global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,{facing:this._skinPreviewDir,isMoving:this._skinPreviewWalk,walkPhase:performance.now()*0.01});
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,getPrevOpts());
+if ((this._skinPreviewWalk||this._skinPreviewFly)&& !this._skinPreviewRaf) this.renderApertureTab();
+});
+}
+const fBtn=document.getElementById("hub-skin-fly-toggle");
+const sBtn=document.getElementById("hub-skin-swim-toggle");
+const syncModeBtns=()=>{
+if (fBtn) {fBtn.textContent=this._skinPreviewFly?"🪽 Bay: BẬT" :"🪽 Bay: TẮT";fBtn.style.borderColor=this._skinPreviewFly?"#7ef7f0" :"";fBtn.style.color=this._skinPreviewFly?"#7ef7f0" :"";}
+if (sBtn) {sBtn.textContent=this._skinPreviewSwim?"🏊 Bơi: BẬT" :"🏊 Bơi: TẮT";sBtn.style.borderColor=this._skinPreviewSwim?"#4ce6ff" :"";sBtn.style.color=this._skinPreviewSwim?"#4ce6ff" :"";}
+};
+if (fBtn) {
+fBtn.addEventListener("click",()=>{
+this._skinPreviewFly= !this._skinPreviewFly;
+if (this._skinPreviewFly) this._skinPreviewSwim=false;
+syncModeBtns();
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,getPrevOpts());
+if ((this._skinPreviewWalk||this._skinPreviewFly||this._skinPreviewSwim)&& !this._skinPreviewRaf) this.renderApertureTab();
+});
+}
+if (sBtn) {
+sBtn.addEventListener("click",()=>{
+this._skinPreviewSwim= !this._skinPreviewSwim;
+if (this._skinPreviewSwim) this._skinPreviewFly=false;
+syncModeBtns();
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,getPrevOpts());
+if ((this._skinPreviewWalk||this._skinPreviewFly||this._skinPreviewSwim)&& !this._skinPreviewRaf) this.renderApertureTab();
+});
+}
+const fcBtn=document.getElementById("hub-skin-fly-cycle");
+if (fcBtn) {
+fcBtn.addEventListener("click",()=>{
+const cat=(global.VanCoFlightVfx&&Array.isArray(global.VanCoFlightVfx.FLIGHT_STYLE_CATALOG))?global.VanCoFlightVfx.FLIGHT_STYLE_CATALOG :[];
+if (cat.length===0) return;
+this._skinPreviewFly=true;
+this._skinPreviewSwim=false;
+this._skinPreviewFlyIdx=(this._skinPreviewFlyIdx + 1) % cat.length;
+const cur=cat[this._skinPreviewFlyIdx];
+fcBtn.textContent=`🔄 ${cur.label.slice(0,18)}`;
+fcBtn.title=cur.label;
+syncModeBtns();
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),this.player.skinId,getPrevOpts());
+if (!this._skinPreviewRaf) this.renderApertureTab();
 });
 }
 }
-global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),pl.skinId,{facing:this._skinPreviewDir,isMoving:this._skinPreviewWalk,walkPhase:performance.now()*0.01});
-if (!this._skinPreviewRaf) {
+global.PlayerManager.renderSkinPreview(d.hubSkinCanvas.getContext("2d"),pl.skinId,getPrevOpts());
+if (!this._skinPreviewRaf&&(this._skinPreviewWalk||this._skinPreviewFly||this._skinPreviewSwim)) {
 const stepSkinPrev=()=>{
 const apPanel=document.getElementById("tab-aperture");
-const isVis=Boolean(apPanel&&apPanel.classList.contains("active")&&this.game&&this.game.currentScreen==="hub"&&this._skinPreviewWalk);
+const isVis=Boolean(apPanel&&apPanel.classList.contains("active")&&this.game&&this.game.currentScreen==="hub"&&(this._skinPreviewWalk||this._skinPreviewFly||this._skinPreviewSwim));
 if (!isVis) {this._skinPreviewRaf=null;return;}
 if (this.dom&&this.dom.hubSkinCanvas&&this.player&&global.PlayerManager) {
-global.PlayerManager.renderSkinPreview(this.dom.hubSkinCanvas.getContext("2d"),this.player.skinId,{facing:this._skinPreviewDir||"down",isMoving:true,walkPhase:performance.now()*0.01});
+global.PlayerManager.renderSkinPreview(this.dom.hubSkinCanvas.getContext("2d"),this.player.skinId,getPrevOpts());
 }
 this._skinPreviewRaf=requestAnimationFrame(stepSkinPrev);
 };

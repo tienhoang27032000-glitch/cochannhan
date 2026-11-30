@@ -557,7 +557,8 @@ unlockedRecipeIds:Array.isArray(gs.unlockedRecipeIds)
 ?gs.unlockedRecipeIds.map(r=>_sanitizeSaveString(r,"",64)).filter(Boolean)
 :[],
 refinementExp:Math.floor(_safeFiniteNumber(gs.refinementExp,0,0,9999999)),
-refinementPityStreak:Math.floor(_safeFiniteNumber(gs.refinementPityStreak,0,0,5))
+refinementPityStreak:Math.floor(_safeFiniteNumber(gs.refinementPityStreak,0,0,5)),
+preferredFlightGuInstanceId:typeof gs.preferredFlightGuInstanceId==="string"&&ownedIdSet.has(gs.preferredFlightGuInstanceId)?gs.preferredFlightGuInstanceId :null
 };
 }
 if (_isPlainObject(data.map)) {

@@ -202,6 +202,11 @@ ex.floats.push({x:ex.pl.x,y:ex.pl.y - 38,text:String(msg).slice(0,54),color:type
 _castGuInCurrentWorld(gu) {
 const g=this._getGame();
 if (!g|| !gu) return;
+const lk=(g.guSystem&&typeof g.guSystem.getGuLockInfo==="function")?g.guSystem.getGuLockInfo(gu.instanceId) :null;
+if (lk) {
+this._notify(`🔒 ${lk.reason}`,"warning");
+return;
+}
 const ctxTag=this._getActiveContextTag();
 if (ctxTag==="five_regions"&&g.fiveRegions&&g.fiveRegions.explorer) {
 const ok=g.fiveRegions.explorer.castGuInstanceDirect(gu);
@@ -413,6 +418,7 @@ list.sort((a,b)=>(b.rank - a.rank)||(b.isRefined?1 :0) - (a.isRefined?1 :0));
 const guFilters=[["all","Tất Cả"],["refined","Đã Luyện Hóa"],["wild","Cổ Hoang Dã"],["immortal","Tiên Cổ (6C+)"]];
 const gfHtml=guFilters.map(([k,lbl])=>`<button class="btn-mini qba-gfbtn ${this.guFilter===k?"active" :""}" data-gf="${k}">${lbl}</button>`).join("");
 
+const _qLockMap=(typeof gs.getGuLockMap==="function")?gs.getGuLockMap() :new Map();
 const listHtml=list.length===0
 ?`<p class="empty-hint" style="grid-column:1/-1;">Chưa có Cổ Trùng nào trong mục này.</p>`
 :list.map(gu=>{
@@ -421,10 +427,16 @@ const art=global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gu,32,"gu-inline-art
 const eqSlot=gs.equippedGuSlots.indexOf(gu.instanceId);
 const hungerPct=Math.round(gu.hunger||0);
 const costLbl=gu.rank>=6?`${gu.essenceCost} Tiên Nguyên` :`${gu.essenceCost}% Chân Nguyên`;
+const _qlk=_qLockMap.get(gu.instanceId)||null;
 
 let btns="";
 if (!gu.isRefined) {
 btns=`<button class="btn-mini btn-accent qba-gu-wildref" data-gid="${_esc(gu.instanceId)}">⚗️ Luyện Hóa (${Math.round(gu.refinementProgress||0)}%)</button>`;
+} else if (_qlk) {
+btns=`
+<span class="badge" style="border-color:#ff9f43;color:#ff9f43;font-size:10.5px;" title="${_esc(_qlk.reason)}">🔒 ${_esc(_qlk.label)}</span>
+${hungerPct<90?`<button class="btn-mini btn-secondary qba-gu-feed" data-gid="${_esc(gu.instanceId)}">🍖 Cho Ăn</button>` :""}
+`;
 } else {
 btns=`
 <button class="btn-mini btn-primary qba-gu-equip" data-gid="${_esc(gu.instanceId)}">${eqSlot>=0?`✅ Ô ${eqSlot + 1} → Đổi Ô ${this.selectedEquipSlot + 1}` :`📥 Lắp Ô ${this.selectedEquipSlot + 1}`}</button>

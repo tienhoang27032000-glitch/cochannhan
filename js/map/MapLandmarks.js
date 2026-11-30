@@ -633,7 +633,17 @@ special_herb_valley:  {title:"🌿 DƯỢC CỐC NGŨ VỰC",pA:"peach_blossom_t
 special_relic_tomb:   {title:"⚱️ CỔ MỘ XÁ LỢI BÍ ĐIỆN",pA:"ruined_wall_seg",pB:"golden_brazier",edge:"#ffd700",base:"#261e12",top:"#40321c"},
 special_dang_hun:     {title:"🔮 ĐÃNG HỒN BẢO ĐỊA",pA:"crystal_tree",pB:"pink_soul_crystal",edge:"#ff85d5",base:"#2b1029",top:"#4a1c46"},
 special_immortal_vein:{title:"🌟 THÁI CỔ LINH MẠCH",pA:"spirit_cypress",pB:"refinement_cauldron",edge:"#7ef7f0",base:"#122436",top:"#1f3e5c"},
-special_chaos_vault:  {title:"👑 BẢO KHỐ VÔ CỰC CHÍ TÔN",pA:"chaos_monolith",pB:"dragon_pillar",edge:"#ffd700",base:"#1a0d2e",top:"#301854"}
+special_chaos_vault:  {title:"👑 BẢO KHỐ VÔ CỰC CHÍ TÔN",pA:"chaos_monolith",pB:"dragon_pillar",edge:"#ffd700",base:"#1a0d2e",top:"#301854"},
+special_beast_hunting:{title:"🍖 VẠN THÚ SĂN LÂM",pA:"ancient_banyan",pB:"wolf_totem",edge:"#5cc995",base:"#142617",top:"#234529"},
+special_iron_forge:   {title:"🌋 HỎA QUẬT XÍCH THIẾT",pA:"charred_tree",pB:"refinement_cauldron",edge:"#ff6b35",base:"#291410",top:"#4d241b"},
+special_wind_gorge:   {title:"🎐 PHONG TUYỀN HIỆP CỐC",pA:"jade_parasol_tree",pB:"jade_pillar",edge:"#7ef7c4",base:"#162b28",top:"#254d47"},
+special_moon_marsh:   {title:"🌸 ĐẦM NGUYỆT LAN HOA",pA:"wisteria_tree",pB:"moon_flower",edge:"#e6a8d7",base:"#141b2e",top:"#253357"},
+special_blood_sea:    {title:"🩸 HUYẾT HẢI TÀN MẠCH",pA:"blood_coral_tree",pB:"blood_altar",edge:"#ff3b30",base:"#290b10",top:"#4d141e"},
+special_frost_abyss:  {title:"❄️ CỰC BẮC BĂNG UYÊN",pA:"frozen_pine",pB:"ice_crystal",edge:"#74eaff",base:"#122436",top:"#214263"},
+special_luo_po_valley:{title:"🌫️ LẠC PHÁCH HỒN CỐC",pA:"crystal_tree",pB:"pink_soul_crystal",edge:"#c278ff",base:"#1c1029",top:"#341d4d"},
+special_sword_grave:  {title:"⚔️ KIẾM MỘ BẠC THANH",pA:"spirit_cypress",pB:"sword_monument",edge:"#a8f0ff",base:"#16202e",top:"#283a54"},
+special_star_observatory:{title:"🌌 TINH TÚC KỲ ĐÀI",pA:"jade_parasol_tree",pB:"dragon_pillar",edge:"#7ef7f0",base:"#0f1833",top:"#1d2e61"},
+special_time_island:  {title:"⏳ QUANG ÂM THẠCH LIÊN ĐẢO",pA:"golden_ginkgo",pB:"stone_lotus",edge:"#ffd700",base:"#292412",top:"#4d4322"}
 };
 const sp=specialSpecs[stageId];
 if (sp) {

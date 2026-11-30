@@ -228,7 +228,27 @@ thau_thien_hoan_nhat_tien_gu:{shape:"jade_gourd",c1:"#ffffff",c2:"#ffd700",c3:"#
 tinh_hoa_lo_gu:{shape:"cauldron_gu",c1:"#ffe0a8",c2:"#f39c12",c3:"#4d2504",glow:"#fff8cc",accent:"#7ef7c4",detail:"flames"},
 luyen_tai_ngoc_diep_gu:{shape:"butterfly",c1:"#e6fff5",c2:"#f39c12",c3:"#4d2c08",glow:"#ffffff",accent:"#7ef7c4",detail:"runes"},
 tu_bao_dinh_gu:{shape:"cauldron_gu",c1:"#fff2b8",c2:"#d4af37",c3:"#4d2b05",glow:"#ffffff",accent:"#4ce6ff",detail:"runes"},
-luyen_hai_chi_chu_tien_gu:{shape:"cauldron_gu",c1:"#ffffff",c2:"#ff9f43",c3:"#591c04",glow:"#fff8c2",accent:"#7ef7c4",detail:"crown"}
+luyen_hai_chi_chu_tien_gu:{shape:"cauldron_gu",c1:"#ffffff",c2:"#ff9f43",c3:"#591c04",glow:"#fff8c2",accent:"#7ef7c4",detail:"crown"},
+bach_vu_duc_gu:{shape:"spirit_crane",c1:"#ffffff",c2:"#c8e8ff",c3:"#2b4b63",glow:"#ffffff",accent:"#7ef7f0",detail:"wings2"},
+hac_dieu_duc_gu:{shape:"blood_bat",c1:"#7f8fa6",c2:"#2f3640",c3:"#0c0f14",glow:"#c56cf0",accent:"#7ef7f0",detail:"wings2"},
+ngu_van_gu:{shape:"vortex_pearl",c1:"#ffffff",c2:"#b8ecff",c3:"#1f5673",glow:"#e6f9ff",accent:"#7ef7c4",detail:"halos"},
+huyet_buc_duc_gu:{shape:"blood_bat",c1:"#ff7b89",c2:"#d62828",c3:"#3d050a",glow:"#ff4757",accent:"#ffd700",detail:"blood"},
+ngu_kiem_phi_hanh_gu:{shape:"sword_insect",c1:"#ffffff",c2:"#80d8ff",c3:"#163854",glow:"#e6f9ff",accent:"#ffd700",detail:"wings2"},
+bang_tinh_duc_gu:{shape:"snowflake_moth",c1:"#ffffff",c2:"#74e3ff",c3:"#0e3c59",glow:"#e6fbff",accent:"#ffffff",detail:"frost"},
+kim_o_phi_duc_gu:{shape:"sun_crow",c1:"#fff5b8",c2:"#ff8c1a",c3:"#5c1505",glow:"#ffd700",accent:"#ff3b30",detail:"flames"},
+can_dau_van_tien_gu:{shape:"vortex_pearl",c1:"#fffbe0",c2:"#ffd700",c3:"#6e4b08",glow:"#ffffff",accent:"#7ef7c4",detail:"crown"},
+thien_bang_duc_tien_gu:{shape:"phoenix_moth",c1:"#fffbe0",c2:"#ffd700",c3:"#5c3405",glow:"#ffffff",accent:"#ff9f43",detail:"wings2"},
+tinh_ha_phi_do_tien_gu:{shape:"astrolabe",c1:"#ffffff",c2:"#7ef7f0",c3:"#14284d",glow:"#d6f9ff",accent:"#ffd700",detail:"stars"},
+thanh_lien_dai_gu:{shape:"lotus",c1:"#e6fff5",c2:"#5ef2b8",c3:"#0f593b",glow:"#a8ffd6",accent:"#ffd700",detail:"petals"},
+ho_lo_ngu_phong_gu:{shape:"jade_gourd",c1:"#fff5cc",c2:"#ffd166",c3:"#6e4208",glow:"#ffeaa7",accent:"#ff5252",detail:"mist"},
+thanh_truc_diep_gu:{shape:"dragonfly_blade",c1:"#d8fff0",c2:"#4cd964",c3:"#0e4f28",glow:"#7ef7c4",accent:"#ffd700",detail:"veins"},
+u_minh_cot_duc_gu:{shape:"bone_lance",c1:"#ffffff",c2:"#dce8f2",c3:"#2b3a4a",glow:"#7ef7f0",accent:"#c278ff",detail:"soulfire"},
+hoa_phuong_duc_gu:{shape:"phoenix_moth",c1:"#fff5b8",c2:"#ff6b35",c3:"#6e1408",glow:"#ffd700",accent:"#ff3b30",detail:"flames"},
+bich_thuy_giao_gu:{shape:"water_dragon",c1:"#e6fbff",c2:"#4ce6ff",c3:"#0a3b59",glow:"#7ef7f0",accent:"#ffd700",detail:"waves"},
+kiem_tran_ngu_khong_gu:{shape:"sword_insect",c1:"#ffffff",c2:"#a8f0ff",c3:"#163554",glow:"#e6fbff",accent:"#ffd700",detail:"blades"},
+thai_cuc_bat_quai_tien_gu:{shape:"taiji_embryo",c1:"#ffffff",c2:"#b8d4e8",c3:"#121926",glow:"#ffd700",accent:"#ffd700",detail:"bagua"},
+cuu_vi_huyet_ho_tien_gu:{shape:"nine_tail_fox",c1:"#ffd6de",c2:"#ff4757",c3:"#590814",glow:"#ff8aa5",accent:"#ffd700",detail:"tails"},
+thoi_khong_luan_tien_gu:{shape:"hourglass_gu",c1:"#fffbe0",c2:"#f2d16b",c3:"#4a3408",glow:"#7ef7c4",accent:"#c56cf0",detail:"chrono"}
 };
 
 const PATH_FALLBACK_COLORS={

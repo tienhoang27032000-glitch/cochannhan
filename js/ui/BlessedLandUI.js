@@ -95,6 +95,19 @@ const ap=this.aperture;
 const D=global.VanCoBlessedLandData;
 if (!host|| !sys|| !pl|| !D) return;
 
+// Phúc Địa nằm trong Tiên Khiếu: Phàm cảnh chỉ có Không Khiếu nên bị khóa hoàn toàn.
+if (typeof sys.isUnlocked==="function"&&!sys.isUnlocked()) {
+const curRank=(ap&&ap.rank)?ap.rank :1;
+host.innerHTML=`
+<div class="card-box" style="border-color:#8a7a5a;text-align:center;padding:26px 16px;">
+<div style="font-size:46px;line-height:1;">🔒</div>
+<h3 style="color:#ffd700;margin:10px 0 6px;">Phúc Địa Chưa Khai Mở</h3>
+<p class="sub-text" style="max-width:520px;margin:0 auto;line-height:1.55;">Phúc Địa / Động Thiên là thế giới nằm bên trong <strong style="color:#7ef7c4;">Tiên Khiếu</strong>. Ở Phàm Cảnh (Nhất → Ngũ Chuyển) ngươi chỉ có <strong>Không Khiếu</strong>, không có Tiên Khiếu nên không thể xây dựng, du ngoạn hay phòng thủ Phúc Địa.</p>
+<p class="sub-text" style="margin-top:10px;color:#ffeaa7;">Hiện tại: <strong>${curRank} Chuyển (Phàm Cảnh)</strong> — Hãy tu luyện và đột phá lên <strong>Lục Chuyển (Cổ Tiên)</strong> để Không Khiếu hóa thành Tiên Khiếu, mở ra Phúc Địa.</p>
+</div>`;
+return;
+}
+
 const prod=sys.getProductionSummary();
 const bCount=sys.getBuildingCount();
 const rank=(ap&&ap.rank)?ap.rank :1;
@@ -224,7 +237,7 @@ ${inspectorHtml}
 <div class="card-box mt-10" style="border-color:#7ef7c4;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
 <h3 style="margin:0;color:#7ef7c4;">🐾 Sinh Thái Thuần Dưỡng (${sys.getTamedWildlifeCount()}/12 Linh Thú Định Cư)</h3>
-<span class="sub-text">Tiến vào Phúc Địa lại gần 20 loài sinh vật và nhấn <strong>[E]</strong> để thuần dưỡng! Phân công vào ô công trình để tăng +25% đặc sản &amp; buff ô đó.</span>
+<span class="sub-text">Tiến vào Phúc Địa lại gần 40 loài sinh vật & dị thú và nhấn <strong>[E]</strong> để thuần dưỡng! Phân công vào ô công trình để tăng +25% đặc sản &amp; buff ô đó.</span>
 </div>
 <div id="bl-tamed-wildlife-grid" class="maps-grid mt-10"></div>
 </div>

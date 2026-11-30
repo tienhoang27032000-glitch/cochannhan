@@ -139,6 +139,7 @@ if (Array.isArray(st.venerableBosses)&&st.venerableBosses.length>0) {
 bossDetail=`<div style="margin-top:5px;padding:7px;background:rgba(20,12,34,0.85);border:1px solid #b75cff;border-radius:6px;">
 <strong style="color:#00e5ff;">👑 Độc Chiến Song Tôn Cửu Chuyển (2 Thực Thể Riêng):</strong>
 ${st.venerableBosses.map(vb=>`<div style="margin-top:3px;color:#7ef7f0;">• <strong>${_esc(vb.name)}:</strong> ${_esc(vb.guLoadout.slice(0,2).join(", "))} | <span style="color:#ffd700">${_esc(vb.killerMoveList[0])}</span></div>`).join("")}
+<div style="margin-top:5px;font-size:11.5px;color:#ff9f43;">⚠️ Uy Áp Cửu Chuyển: <strong>Bát Chuyển</strong> đánh Cửu Chuyển bị giảm <strong>99%</strong> sát thương • <strong>Á Tiên Tôn</strong> bị giảm <strong>95%</strong> sát thương!</div>
 </div>`;
 } else if (Array.isArray(st.stageBosses)&&st.stageBosses.length>0) {
 bossDetail=`<div style="margin-top:5px;padding:7px;background:rgba(26,18,16,0.85);border:1px solid #b89758;border-radius:6px;">

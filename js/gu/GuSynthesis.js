@@ -32,6 +32,10 @@ if (!gu|| !player) return {success:false,message:"Không tìm thấy Cổ Trùng
 if (gu.isVital) {
 return {success:false,message:"Không thể phân giải Cổ Bản Mệnh đang trấn thủ Không Khiếu!"};
 }
+const lk=(typeof this.getGuLockInfo==="function")?this.getGuLockInfo(gu.instanceId) :null;
+if (lk) {
+return {success:false,message:`🔒 Không thể phân giải — ${lk.reason}`};
+}
 const stonesByRank={1:18,2:55,3:160,4:420,5:1100,6:2600,7:5500,8:12000,9:30000};
 const stoneGain=stonesByRank[gu.rank]||18;
 const daoGain=Math.max(2,gu.rank*3);
@@ -67,8 +71,9 @@ if (!prev||g.rank>prev.rank||(g.rank===prev.rank&&(g.isVital||g.equippedSlot!==n
 bestByTemplate.set(g.id,g);
 }
 }
+const _lkMap=(typeof this.getGuLockMap==="function")?this.getGuLockMap() :new Map();
 const toSalvage=this.ownedGuList.filter(g=>{
-if (!g.isRefined||g.isVital||g.equippedSlot!==null||g.rank>=6) return false;
+if (!g.isRefined||g.isVital||g.equippedSlot!==null||g.rank>=6||_lkMap.has(g.instanceId)) return false;
 return bestByTemplate.get(g.id)!==g;
 });
 if (toSalvage.length===0) {

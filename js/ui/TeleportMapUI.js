@@ -162,6 +162,11 @@ if (dr.moved) {
 const S=this._sizeCss;
 this._cx -=(p.x - dr.lx)*(this._range*2/S);
 this._cy -=(p.y - dr.ly)*(this._range*2/S);
+if (this._cfg&&this._cfg.bounds) {
+const maxOff=Math.max(0,this._cfg.bounds - this._range*0.5);
+this._cx=Math.max(-maxOff,Math.min(maxOff,this._cx));
+this._cy=Math.max(-maxOff,Math.min(maxOff,this._cy));
+}
 this._scheduleRefresh();
 }
 dr.lx=p.x;dr.ly=p.y;
@@ -289,7 +294,7 @@ try {cfg.onCancel();} catch (err) {console.error("[TeleportMap] onCancel:",err);
 _getCoordBounds() {
 const cfg=this._cfg;
 if (cfg&&cfg.bounds) {
-const limPx=Math.max(0,cfg.bounds - 40);
+const limPx=Math.max(0,cfg.bounds - 26);
 const maxM=Math.floor(limPx / PX_PER_METER);
 return {bounded:true,minM:-maxM,maxM:maxM,limPx:limPx};
 }
@@ -358,7 +363,7 @@ wasClamped=true;
 }
 const wx=xm*PX_PER_METER;
 const wy=ym*PX_PER_METER;
-if (!b.bounded) {
+if (!b.bounded||this._zoomable()) {
 this._cx=wx;
 this._cy=wy;
 this._syncZoomUI();
@@ -449,7 +454,8 @@ this._dpr=dpr;
 _initView() {
 const cfg=this._cfg;
 if (cfg.bounds) {
-this._range=cfg.bounds;this._cx=0;this._cy=0;
+this._range=cfg.zoomable?this._clampRange(cfg.initialRange||cfg.bounds) :cfg.bounds;
+this._cx=0;this._cy=0;
 } else {
 this._range=this._clampRange(cfg.initialRange||25000);
 this._cx=cfg.player.x;this._cy=cfg.player.y;
@@ -541,7 +547,7 @@ _select(wx,wy,marker,fromCoordInput=false) {
 const cfg=this._cfg;
 let tx=wx;let ty=wy;
 if (cfg.bounds) {
-const lim=cfg.bounds - 40;
+const lim=cfg.bounds - 26;
 tx=Math.max(-lim,Math.min(lim,tx));
 ty=Math.max(-lim,Math.min(lim,ty));
 }

@@ -108,14 +108,14 @@ _spawnRing(x,y,color,maxR=48) {if (this.fx) this.fx.rings.push({x,y,r:6,maxR,col
 _performJump() {
 if (!this.scene|| !this.player||this._isMovementLocked()) return;
 const p=this.player;
-if ((p.jumpCount||0)>=(p.maxJumps||2)) return;
-const isAir=(p.jumpCount>=1||p.z>4);
-p.vz=isAir?310 :350;
+if (p.isSwimming) return;
+if ((p.jumpCount||0)>=1||(p.z||0)>2) return;
+p.vz=350;
 p.z=Math.max(p.z||0,2);
-p.jumpCount=(p.jumpCount||0) + 1;
+p.jumpCount=1;
 p.isJumping=true;
 this._playSfx("dash");
-this._spawnRing(p.x,p.y - (isAir?p.z :0) + 10,isAir?"#7ef7c4" :"#ffd700",isAir?34 :26);
+this._spawnRing(p.x,p.y + 10,"#ffd700",26);
 },
 _performAttack() {
 if (this.progress&&this.progress.skyMode&& !this.dialogueOpen&& !this.transition&& !this.cutscene) {this._triggerSkyAction();return;}

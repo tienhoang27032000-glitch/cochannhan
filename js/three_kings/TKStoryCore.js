@@ -352,7 +352,7 @@ pr.poemLineIdx=0;
 }
 
 this.player={
-x:1300,y:1010,z:0,vz:0,isJumping:false,jumpCount:0,maxJumps:2,
+x:1300,y:1010,z:0,vz:0,isJumping:false,jumpCount:0,maxJumps:1,
 speed:268,radius:17,
 facing:"up",aimAngle:-Math.PI/2,
 moveTarget:null,attackCd:0,attackAnim:0,

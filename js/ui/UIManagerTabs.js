@@ -443,7 +443,8 @@ for (const gu of refinedGu) {
 const opt=document.createElement("option");
 opt.value=gu.id;
 const fullName=G.formatGuNameWithRank?G.formatGuNameWithRank(gu) :`${gu.name} ${gu.rank} Chuyển`;
-opt.textContent=`${gu.icon} ${fullName} (Uy lực ${gu.power} - ${gu.path})`;
+const _inHouse=(typeof this.guSystem.isGuLockedInHouse==="function"&&this.guSystem.isGuLockedInHouse(gu.instanceId));
+opt.textContent=`${gu.icon} ${fullName} (Uy lực ${gu.power} - ${gu.path})${_inHouse?" [🔒 Trong Tiên Cổ Ốc]" :""}`;
 selectEl.appendChild(opt);
 }
 };
@@ -496,15 +497,17 @@ ${cInfo.counters.length>0?`<div style="font-size:11px;color:#00e5ff;margin-top:2
                                 🧩 Cổ thành phần: ${escapeHtml(compNames)}
 </div>
 <p class="sub-text">${escapeHtml(move.description)}</p>
+<div class="sub-text" style="color:#ff9f43;font-size:11px;margin-top:3px;">🔒 Cổ thành phần đang nằm trong Sát Chiêu này (không thể lắp vào Ô 1–8 cho tới khi Giải Tán).</div>
 <div class="action-row mt-5">
                                 ${keys.map((k,kIdx)=>{
 const isBound=this.guSystem.equippedKillerSlots[kIdx]===move.id;
 return `
 <button class="btn-mini btn-bind-killer ${isBound?"highlight-gold" :""}" data-move-id="${escapeHtml(move.id)}" data-kslot="${kIdx}">
-                                            ${isBound?`✓ Đang ở Phím ${k}` :`Gán Phím ${k}`}
+                                            ${isBound?`✓ Đang ở Phím ${k} (Bấm Gỡ)` :`Gán Phím ${k}`}
 </button>
                                     `;
 }).join("")}
+<button class="btn-mini btn-danger btn-delete-killer" data-move-id="${escapeHtml(move.id)}">🗑️ Giải Tán Sát Chiêu</button>
 </div>
 </div>
                     `;
@@ -513,8 +516,24 @@ d.savedKillerList.querySelectorAll(".btn-bind-killer").forEach(btn=>{
 btn.addEventListener("click",()=>{
 const moveId=btn.getAttribute("data-move-id");
 const kSlot=parseInt(btn.getAttribute("data-kslot"),10);
-const res=this.guSystem.equipKillerMoveToSlot(moveId,kSlot);
+const isAlreadyBound=this.guSystem.equippedKillerSlots[kSlot]===moveId;
+const res=isAlreadyBound
+?this.guSystem.unequipKillerMoveSlot(kSlot)
+:this.guSystem.equipKillerMoveToSlot(moveId,kSlot);
 this.addLog(res.message,res.success?"system" :"warning");
+if (typeof this.renderGuStorageTab==="function") this.renderGuStorageTab();
+if (typeof this.updateQuickbars==="function") this.updateQuickbars();
+this.renderKillerMovesTab();
+});
+});
+d.savedKillerList.querySelectorAll(".btn-delete-killer").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const moveId=btn.getAttribute("data-move-id");
+const res=this.guSystem.deleteKillerMove(moveId);
+this.addLog(res.message,res.success?"system" :"warning");
+if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("delete_killer_move");
+if (typeof this.renderGuStorageTab==="function") this.renderGuStorageTab();
+if (typeof this.updateQuickbars==="function") this.updateQuickbars();
 this.renderKillerMovesTab();
 });
 });

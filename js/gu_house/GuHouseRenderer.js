@@ -199,17 +199,28 @@ ctx.translate(sx,sy);
 ctx.fillStyle="rgba(0,0,0,0.42)";
 ctx.beginPath();ctx.ellipse(0,24,56,22,0,0,Math.PI*2);ctx.fill();
 
-// Rotating 4-Arc Dao Formation Ring under Fortress (ZERO setLineDash!)
+const _ghFx=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (_ghFx>=1) {
 ctx.save();
-ctx.translate(0,14);ctx.scale(1,0.44);ctx.rotate(t*0.55);
-ctx.strokeStyle=tpl.color;ctx.globalAlpha=0.62;ctx.lineWidth=2.6;
-for (let k=0;k<4;k++) {
-const a=k*Math.PI*0.5;
-ctx.beginPath();ctx.arc(0,0,66,a,a + 1.05);ctx.stroke();
-}
+ctx.translate(0,14);ctx.scale(1,0.44);
+ctx.save();ctx.rotate(t*0.58);
+ctx.strokeStyle=tpl.color;ctx.globalAlpha=0.72;ctx.lineWidth=3.0;
+for (let k=0;k<4;k++) {const a=k*Math.PI*0.5;ctx.beginPath();ctx.arc(0,0,70,a,a + 1.15);ctx.stroke();}
+ctx.fillStyle="#ffffff";ctx.globalAlpha=0.85;
+for (let k=0;k<8;k++) {const a=k*Math.PI*0.25;ctx.beginPath();ctx.arc(Math.cos(a)*70,Math.sin(a)*70,3.2,0,Math.PI*2);ctx.fill();}
 ctx.restore();
+ctx.save();ctx.rotate(-t*0.85);
+ctx.strokeStyle=tpl.accent||"#ffd700";ctx.globalAlpha=0.58;ctx.lineWidth=1.8;
+ctx.beginPath();
+for (let k=0;k<6;k++) {const a=(k*Math.PI)/3;if (k===0) ctx.moveTo(Math.cos(a)*54,Math.sin(a)*54);else ctx.lineTo(Math.cos(a)*54,Math.sin(a)*54);}
+ctx.closePath();ctx.stroke();
+ctx.restore();
+ctx.restore();
+}
 
-// Draw Pre-Cached Fortress Base Sprite (instant 144 FPS drawImage!)
+if (global.VanCoSkillVfx&&typeof global.VanCoSkillVfx.drawGuHouseAura==="function") {
+global.VanCoSkillVfx.drawGuHouseAura(ctx,tpl.id,tpl,zH - hover,t);
+}
 const spr=getFortressSprite(tpl.id);
 ctx.drawImage(spr,-80,-86 - zH + hover,160,160);
 if (typeof houseSys.getReserveSlotConfigs==="function") {
@@ -255,10 +266,22 @@ ctx.globalAlpha=houseSys.hitFlashTimer>0?0.92 :(0.32 + shPct*0.35);
 ctx.lineWidth=houseSys.hitFlashTimer>0?3.4 :2.2;
 ctx.beginPath();ctx.ellipse(0,-4,62,48,0,0,Math.PI*2);ctx.stroke();
 
-if (houseSys.ultFlashTimer>0) {
-const ur=64 + (1 - houseSys.ultFlashTimer/0.65)*140;
-ctx.strokeStyle=tpl.color;ctx.globalAlpha=houseSys.ultFlashTimer;ctx.lineWidth=4;
+const _ghFxF=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :2;
+if (_ghFxF>=1&&houseSys.ultFlashTimer>0) {
+const frac=Math.max(0,houseSys.ultFlashTimer / 0.65);
+const prog=1 - frac;
+const ur=64 + prog*165;
+ctx.save();
+if (_ghFxF>=3) ctx.globalCompositeOperation="lighter";
+ctx.strokeStyle=tpl.color;ctx.globalAlpha=frac*0.95;ctx.lineWidth=6.5*frac + 1.5;
 ctx.beginPath();ctx.arc(0,-4,ur,0,Math.PI*2);ctx.stroke();
+ctx.strokeStyle="#ffffff";ctx.globalAlpha=frac*0.85;ctx.lineWidth=2.5;
+ctx.beginPath();ctx.arc(0,-4,ur*0.76,0,Math.PI*2);ctx.stroke();
+for (let k=0;k<12;k++) {
+const a=(k*Math.PI)/6 + prog*0.6;
+ctx.beginPath();ctx.moveTo(Math.cos(a)*40,Math.sin(a)*40 - 4);ctx.lineTo(Math.cos(a)*ur,Math.sin(a)*ur - 4);ctx.stroke();
+}
+ctx.restore();
 }
 
 // Crisp Fortress Shield Bar right above the roof

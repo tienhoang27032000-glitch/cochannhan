@@ -77,7 +77,7 @@ const upCost=owned?D.getUpgradeCost(h,lv) :null;
 
 const guChips=(chk.guChecks||[]).map(gc=>{
 const img=global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gc.id,20,"gu-inline-art") :_esc(gc.icon);
-return `<span class="gh-gu-chip ${gc.has?"has" :"miss"}">${img} ${_esc(gc.name)} ${gc.has?"✓" :"✕"}</span>`;
+return `<span class="gh-gu-chip ${gc.has?"has" :"miss"}" title="${gc.lockedInOther?`Đang nằm trong ${_esc(gc.otherHouseName)}` :""}">${img} ${_esc(gc.name)} ${gc.has?(owned?"🔒" :"✓") :(gc.lockedInOther?"🔒" :"✕")}</span>`;
 }).join("");
 
 const c=h.assembleCost;
@@ -90,10 +90,12 @@ const upLabel=lv>=10?"Đã Đỉnh Phong (Lv.10)" :`⬆️ Cường Hóa Lv.${lv
 const targetSlotNum=(sys.selectedUiSlot||0) + 1;
 const equipLabel=eqSlot>=0?`✅ Đang ở Ô ${eqSlot + 1} → Chuyển Ô ${targetSlotNum}` :`🏛️ Lắp Vào Ô ${targetSlotNum}`;
 actionArea=`
-<div class="action-grid-2 mt-10">
+<div class="sub-text mt-5" style="color:#7ef7f0;font-size:11px;">🔒 Các Cổ lõi trên đang nằm bên trong Cổ Ốc (không thể lắp vào Ô 1–8 cho tới khi Tháo Dỡ).</div>
+<div class="action-grid-2 mt-5">
 <button class="btn-mini ${eqSlot===sys.selectedUiSlot?"btn-secondary" :"btn-primary"} gh-btn-equip" data-hid="${h.id}" ${eqSlot===sys.selectedUiSlot?"disabled" :""}>${eqSlot===sys.selectedUiSlot?`✅ Đang ở Ô ${eqSlot + 1}` :equipLabel}</button>
 <button class="btn-mini btn-accent gh-btn-upgrade" data-hid="${h.id}" ${lv>=10?"disabled" :""}>${upLabel}</button>
-</div>`;
+</div>
+<button class="btn-mini btn-danger gh-btn-disassemble mt-5" data-hid="${h.id}" style="width:100%;">🔧 Tháo Dỡ 【${_esc(h.name)}】 (Thu Hồi Cổ Lõi + 50% Thạch)</button>`;
 } else {
 actionArea=`
 <div class="sub-text mt-5">Chi phí lắp ghép: <strong style="color:#ffd700;">${costLine}</strong></div>
@@ -112,6 +114,7 @@ return `
 <div class="info-list mt-5">
 <div class="info-row"><span>Hộ Thuẫn / Tốc Độ:</span> <strong style="color:#7ef7f0;">🛡️ ${stats.maxShield.toLocaleString("vi-VN")} | 💨 +${Math.round((h.speedMult - 1)*100)}% SPD</strong></div>
 <div class="info-row"><span>Pháo Đài Tự Động:</span> <strong class="highlight-gold">⚔️ ${stats.turretDmg.toLocaleString("vi-VN")} × ${h.turretShots} tia / ${h.turretInterval}s</strong></div>
+${(()=>{const _hv=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuHouseVisuals(h.id) :null;return _hv?`<div class="info-row"><span>Nội Tại &amp; Đạo Vực Riêng:</span> <strong style="color:#7ef7c4;">✨ ${_esc(_hv.passiveName)}</strong></div>` :"";})()}
 <div class="info-row"><span>Đại Chiêu Trấn Phái:</span> <strong style="color:#ff9f43;">${h.ultimate.icon} ${_esc(h.ultimate.name)} (${stats.ultDmg.toLocaleString("vi-VN")})</strong></div>
 </div>
 <p class="sub-text" style="margin-top:4px;color:#b8d4e8;">${_esc(h.ultimate.desc)}</p>
@@ -145,6 +148,21 @@ btn.addEventListener("click",()=>{
 const res=sys.assembleHouse(btn.getAttribute("data-hid"));
 this.addLog(res.message,res.success?"loot" :"warning");
 this.updateHubTopbar();
+if (typeof this.renderGuStorageTab==="function") this.renderGuStorageTab();
+if (typeof this.updateQuickbars==="function") this.updateQuickbars();
+this.renderGuHouseTab();
+});
+});
+host.querySelectorAll(".gh-btn-disassemble").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const hid=btn.getAttribute("data-hid");
+const hTpl=D.getGuHouseById(hid);
+if (!confirm(`🔧 Tháo dỡ 【${hTpl?hTpl.name :hid}】?\nToàn bộ Cổ Trùng lõi sẽ được trả về Kho Cổ (lắp lại Ô 1–8 được ngay) và hoàn 50% Nguyên Thạch lắp ghép.`)) return;
+const res=sys.disassembleHouse(hid);
+this.addLog(res.message,res.success?"system" :"warning");
+this.updateHubTopbar();
+if (typeof this.renderGuStorageTab==="function") this.renderGuStorageTab();
+if (typeof this.updateQuickbars==="function") this.updateQuickbars();
 this.renderGuHouseTab();
 });
 });

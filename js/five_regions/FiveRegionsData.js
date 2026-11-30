@@ -24,7 +24,7 @@ biomes:{
 water:{
 id:"water",name:"🌊 Khe Suối Nam Cương",baseCol:"#145c73",altCol:"#0d4457",mapRgb:[24,116,146],
 trees:["weeping_willow"],rocks:["moss_rock","jade_vein_rock"],flowers:["stone_lotus","lotus_pad"],ground:["stone_lotus"],
-species:["kim_ly_ngu","huyen_quy","thuy_giao","lien_hoa_thiem"]
+species:["kim_ly_ngu","huyen_quy","thuy_giao","lien_hoa_thiem","abyss_jellyfish","coral_shark","nine_headed_hydra","primordial_leviathan"]
 },
 bamboo_forest:{
 id:"bamboo_forest",name:"🎋 Rừng Trúc Thanh Mao",baseCol:"#0f2a1d",altCol:"#153827",mapRgb:[22,74,50],
@@ -32,7 +32,7 @@ trees:["bamboo_clump_tall","bamboo_stalk","jade_parasol_tree","ancient_banyan"],
 rocks:["moss_rock","boulder_group","jade_vein_rock"],
 flowers:["jade_orchid_clump","violet_meadow_flowers","moon_flower","fern_cluster"],
 ground:["fern_cluster","fallen_log","wild_bush","pebble_cluster"],
-species:["truc_hung","thanh_truc_xa","luc_khong_tuoc","ngoc_tho","thanh_diep"]
+species:["truc_hung","thanh_truc_xa","luc_khong_tuoc","ngoc_tho","thanh_diep","jade_mantis","shadow_panther","golden_cicada_beast"]
 },
 emerald_valley:{
 id:"emerald_valley",name:"🌿 Thung Lũng Cổ Sơn",baseCol:"#153322",altCol:"#1d452e",mapRgb:[34,96,62],
@@ -40,7 +40,7 @@ trees:["ancient_banyan","spirit_osmanthus","spirit_cypress","golden_ginkgo"],
 rocks:["boulder_group","moss_rock","spirit_stone_arch"],
 flowers:["celestial_peony","sun_hibiscus","wildflowers","jade_orchid_clump"],
 ground:["wild_bush","fallen_log","pebble_cluster"],
-species:["bach_loc","ngoc_tho","hoang_kim_phong","linh_ho","tien_hac"]
+species:["bach_loc","ngoc_tho","hoang_kim_phong","linh_ho","tien_hac","emerald_peacock_spirit","jade_mantis"]
 },
 peach_mist:{
 id:"peach_mist",name:"🌸 Rừng Đào Sương Mù",baseCol:"#1d3023",altCol:"#283b2c",mapRgb:[82,118,80],
@@ -48,7 +48,7 @@ trees:["peach_blossom_tree","wisteria_tree","weeping_willow","spirit_osmanthus"]
 rocks:["moss_rock","jade_vein_rock","spirit_stone_arch"],
 flowers:["celestial_peony","sun_hibiscus","violet_meadow_flowers","moon_flower"],
 ground:["wild_bush","mossy_steps","pebble_cluster"],
-species:["hoa_linh_vien","kim_tri","tien_hac","thanh_diep","bach_loc"]
+species:["hoa_linh_vien","kim_tri","tien_hac","thanh_diep","bach_loc","emerald_peacock_spirit","celestial_phoenix","golden_cicada_beast"]
 },
 mountain_crag:{
 id:"mountain_crag",name:"⛰️ Đỉnh Đá Vô Tận",baseCol:"#232925",altCol:"#2e3631",mapRgb:[74,84,78],
@@ -56,7 +56,7 @@ trees:["pine_tree","spirit_cypress","crimson_maple","dead_gnarled_oak"],
 rocks:["craggy_spire","boulder_group","jade_vein_rock","ruined_wall_seg"],
 flowers:["spider_lily","golden_chrysanthemum","wildflowers"],
 ground:["pebble_cluster","earth_mound","mossy_steps"],
-species:["xich_diem_lang","thach_linh_giap","hoa_linh_vien","thanh_truc_xa"]
+species:["xich_diem_lang","thach_linh_giap","hoa_linh_vien","thanh_truc_xa","iron_centipede","obsidian_rhino","crimson_spider","bone_vulture"]
 }
 }
 },
@@ -91,7 +91,7 @@ trees:["desert_cactus","desert_palm","dead_gnarled_oak"],
 rocks:["sandstone_spire","desert_ruin_arch"],
 flowers:["desert_shrub","golden_chrysanthemum","sun_hibiscus"],
 ground:["pebble_cluster"],
-species:["thach_linh_giap","xich_diem_lang","hoang_kim_phong","kim_tri"]
+species:["thach_linh_giap","xich_diem_lang","hoang_kim_phong","kim_tri","iron_centipede","lava_salamander","obsidian_rhino"]
 },
 oasis_grove:{
 id:"oasis_grove",name:"🌴 Ốc Đảo Xanh Mát",baseCol:"#33592b",altCol:"#3b6632",mapRgb:[76,132,66],
@@ -107,7 +107,7 @@ trees:["blood_coral_tree","desert_cactus","charred_tree"],
 rocks:["sandstone_spire","craggy_spire","desert_ruin_arch"],
 flowers:["spider_lily","desert_shrub","golden_chrysanthemum"],
 ground:["pebble_cluster"],
-species:["hoa_tuoc","xich_diem_lang","thach_linh_giap","linh_ho"]
+species:["hoa_tuoc","xich_diem_lang","thach_linh_giap","linh_ho","lava_salamander","blood_kirin","crimson_spider","celestial_phoenix"]
 },
 crystal_mirage:{
 id:"crystal_mirage",name:"🔮 Ảo Ảnh Lưu Ly Mạc",baseCol:"#523a59",altCol:"#5d4366",mapRgb:[128,94,138],
@@ -115,7 +115,7 @@ trees:["crystal_tree","blood_coral_tree","golden_ginkgo"],
 rocks:["pink_soul_crystal","sandstone_spire","jade_vein_rock"],
 flowers:["starlight_bellflower","moon_flower","spider_lily"],
 ground:["glowing_shroom","pebble_cluster"],
-species:["hoa_tuoc","linh_ho","thanh_diep","thach_linh_giap"]
+species:["hoa_tuoc","linh_ho","thanh_diep","thach_linh_giap","void_manta","star_owl","golden_roc"]
 }
 }
 },
@@ -201,7 +201,7 @@ biomes:{
 water:{
 id:"water",name:"🌊 Băng Hà Bắc Nguyên",baseCol:"#17546e",altCol:"#0e3c52",mapRgb:[28,104,138],
 trees:["frozen_pine","weeping_willow"],rocks:["ice_crystal","moss_rock"],flowers:["frost_lotus_flower","stone_lotus"],ground:["stone_lotus"],
-species:["thuy_giao","kim_ly_ngu","huyen_quy"]
+species:["thuy_giao","kim_ly_ngu","huyen_quy","abyss_jellyfish","coral_shark","nine_headed_hydra","primordial_leviathan"]
 },
 golden_steppe:{
 id:"golden_steppe",name:"🌾 Thảo Nguyên Hoàng Kim",baseCol:"#33331b",altCol:"#424222",mapRgb:[122,120,56],
@@ -217,7 +217,7 @@ trees:["frozen_pine","plum_blossom_tree","spirit_cypress"],
 rocks:["ice_crystal","craggy_spire","boulder_group"],
 flowers:["frost_lotus_flower","starlight_bellflower","moon_flower"],
 ground:["pebble_cluster","mossy_steps","ice_crystal"],
-species:["bang_ky_lan","tuyet_dieu","tien_hac"]
+species:["bang_ky_lan","tuyet_dieu","tien_hac","frost_bear","thunder_ram","golden_roc","star_owl"]
 },
 crimson_steppe:{
 id:"crimson_steppe",name:"🍁 Rừng Phong Bắc Cương",baseCol:"#2b1e16",altCol:"#38261c",mapRgb:[120,62,38],
@@ -284,7 +284,7 @@ trees:["crystal_tree","wisteria_tree","blood_coral_tree","giant_mushroom_tree"],
 rocks:["pink_soul_crystal","ice_crystal","jade_vein_rock"],
 flowers:["starlight_bellflower","frost_lotus_flower","moon_flower"],
 ground:["glowing_shroom","mossy_steps"],
-species:["bang_ky_lan","hoa_tuoc","tien_hac","thanh_diep"]
+species:["bang_ky_lan","hoa_tuoc","tien_hac","thanh_diep","golden_roc","celestial_phoenix","void_manta","blood_kirin"]
 }
 }
 }

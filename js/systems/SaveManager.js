@@ -100,6 +100,9 @@ safeRestore(this.game.bountySystem,data.bountySystem||null,"bountySystem");
 safeRestore(this.game.blessedLand,data.blessedLand||null,"blessedLand");
 safeRestore(this.game.reverseFlow,data.reverseFlow||null,"reverseFlow");
 safeRestore(this.game.fiveRegions,data.fiveRegions||null,"fiveRegions");
+if (this.game.guSystem&&typeof this.game.guSystem.enforceExclusiveGuLocks==="function") {
+this.game.guSystem.enforceExclusiveGuLocks();
+}
 this.game.player.recalculateStats();
 this.game.combat.reset();
 this._updateSessionMarker(true,false);

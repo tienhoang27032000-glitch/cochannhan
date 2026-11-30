@@ -62,25 +62,30 @@ else if (kind==="revive") {tone(392,784,0.22,"sine",0.14,0);tone(784,1568,0.34,"
 _getRiverPattern(ctx) {
 if (this._riverPat) return this._riverPat;
 const c=document.createElement("canvas");
-c.width=128;c.height=128;
+c.width=256;c.height=256;
 const rctx=c.getContext("2d");
-rctx.strokeStyle="rgba(145,240,255,0.22)";
-rctx.lineWidth=2.6;rctx.lineCap="round";
+rctx.scale(2,2);
+rctx.strokeStyle="rgba(145,240,255,0.24)";
+rctx.lineWidth=2.2;rctx.lineCap="round";
 for (let col=0;col<4;col++) {
 const x0=16 + col*32;
 rctx.beginPath();
-for (let y=0;y<=128;y+=8) {
+for (let y=0;y<=128;y+=4) {
 const xx=x0 + Math.sin((y/128)*Math.PI*2 + col*1.5)*5;
 if (y===0) rctx.moveTo(xx,y);else rctx.lineTo(xx,y);
 }
 rctx.stroke();
 }
-rctx.fillStyle="rgba(235,255,255,0.48)";
+rctx.fillStyle="rgba(235,255,255,0.52)";
 for (const [gx,gy] of [[20,24],[82,18],[46,72],[108,96],[28,112]]) {
-rctx.fillRect(gx,gy,2.5,7);
+rctx.fillRect(gx,gy,2.2,6.5);
 }
 this._riverTex=c;
-this._riverPat=ctx.createPattern(c,"repeat");
+const pat=ctx.createPattern(c,"repeat");
+if (pat&&typeof pat.setTransform==="function"&&typeof DOMMatrix==="function") {
+pat.setTransform(new DOMMatrix().scale(0.5,0.5));
+}
+this._riverPat=pat;
 return this._riverPat;
 }
 
@@ -146,6 +151,8 @@ this._ctx=this._canvas.getContext("2d",{alpha:false})||this._canvas.getContext("
 
 if (!this._bound) {
 this._bound=true;
+window.addEventListener("resize",()=>{if (this.active) this._fitCanvas();});
+window.addEventListener("orientationchange",()=>{if (this.active) setTimeout(()=>this._fitCanvas(),200);});
 scr.querySelector("#rf-btn-bag").addEventListener("click",()=>{if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
 scr.querySelector("#rf-btn-ap").addEventListener("click",()=>{if (global.vanCoQuickBag) global.vanCoQuickBag.open("aperture");});
 scr.querySelector("#rf-btn-retreat").addEventListener("click",()=>{
@@ -229,7 +236,7 @@ reflectPct:0,bonusKickOnPunch:0,revives:0,regenPctPerSec:0,auraBrawl:0,stunAllOn
 
 const baseMaxHp=Math.max(190,Math.min(2600,Math.round(190 + (g.aperture?g.aperture.rank :1)*105)));
 this.pl={
-x:this.W*0.5,y:this.H*0.72,z:0,vz:0,jumpCount:0,maxJumps:2,
+x:this.W*0.5,y:this.H*0.72,z:0,vz:0,jumpCount:0,maxJumps:1,
 hp:baseMaxHp,baseMaxHp,maxHp:baseMaxHp,shield:0,
 r:15,spd:275,facing:"up",
 cd1:0,cd2:0,cd3:0,dashCd:0,iframe:0,
@@ -254,10 +261,8 @@ this.keys={};
 this._ptrDown=false;
 
 const scr=this._ensureDOM();
-const _aDpr=Math.min(2.0,global.vanCoSettings?global.vanCoSettings.getRenderDpr() :(window.devicePixelRatio||1));
-this._dpr=_aDpr;
-if (this._canvas) {this._canvas.width=Math.round(900*_aDpr);this._canvas.height=Math.round(560*_aDpr);}
-if (this._ctx) this._ctx.setTransform(_aDpr,0,0,_aDpr,0,0);
+this._scaleX=1;this._scaleY=1;
+this._cachedGrads=null;
 scr.querySelector("#rf-sub").textContent="🚫 CẤM TOÀN BỘ CỔ TRÙNG! Chỉ chiến đấu bằng 👊 Đấm Liên Hoàn, 🦵 Đá Xoay & 💥 Phi Cước cận chiến!";
 scr.querySelector("#rf-act-1").textContent="👊 Đấm Liên Hoàn [1]";
 scr.querySelector("#rf-act-2").textContent="🦵 Đá Xoay 360° [2/Q]";
@@ -265,6 +270,8 @@ scr.querySelector("#rf-act-3").textContent="💥 Phi Cước [3/E]";
 scr.querySelector("#rf-boon-overlay").classList.add("hidden");
 scr.querySelector("#rf-result-overlay").classList.add("hidden");
 scr.classList.remove("hidden");
+this._fitCanvas();
+requestAnimationFrame(()=>this._fitCanvas());
 
 this._startFloor(1);
 this._syncHud();
@@ -275,6 +282,42 @@ global.vanCoSettings.syncBgmForScreen("battle");
 this._lastTs=performance.now();
 if (this._rafId) cancelAnimationFrame(this._rafId);
 this._rafId=requestAnimationFrame((ts)=>this._loop(ts));
+}
+
+// Co giãn canvas (tỷ lệ 900x560) vừa khít khung chứa, phóng to trên màn lớn & thu vào trên màn nhỏ.
+_fitCanvas() {
+const cv=this._canvas;
+const wrap=this._screen&&this._screen.querySelector(".dream-stage-wrap");
+if (!cv||!wrap) return;
+const aw=wrap.clientWidth;const ah=wrap.clientHeight;
+if (aw<40||ah<40) return;
+const sc=Math.min(aw/this.W,ah/this.H);
+const cssW=Math.max(240,Math.floor(this.W*sc));
+const cssH=Math.max(150,Math.floor(this.H*sc));
+cv.style.width=cssW + "px";
+cv.style.height=cssH + "px";
+const prefDpr=(global.vanCoSettings&&typeof global.vanCoSettings.getRenderDpr==="function")
+?global.vanCoSettings.getRenderDpr()
+:(window.devicePixelRatio||1);
+const nativeDpr=Math.max(1,Number(window.devicePixelRatio)||1);
+const sharpRank=(global.vanCoSettings&&typeof global.vanCoSettings.getSharpnessRank==="function")?global.vanCoSettings.getSharpnessRank() :2;
+const minSharp=sharpRank>=3?Math.max(1.5,nativeDpr) :(sharpRank===2?Math.max(1.25,nativeDpr) :prefDpr);
+const effDpr=Math.max(0.75,Math.min(2.5,Math.max(prefDpr,minSharp)));
+const bw=Math.round(cssW*effDpr);
+const bh=Math.round(cssH*effDpr);
+if (cv.width!==bw||cv.height!==bh) {
+cv.width=bw;
+cv.height=bh;
+this._riverPat=null;
+this._cachedGrads=null;
+}
+this._scaleX=bw / this.W;
+this._scaleY=bh / this.H;
+if (this._ctx) {
+this._ctx.setTransform(this._scaleX,0,0,this._scaleY,0,0);
+this._ctx.imageSmoothingEnabled=true;
+try {this._ctx.imageSmoothingQuality=sharpRank>=2?"medium" :"low";} catch (e) {}
+}
 }
 
 _startFloor(fNum) {
@@ -507,13 +550,20 @@ this._playSfx("slam");
 
 _triggerJump() {
 if (this.pausedForBoon||this.finished) return;
-if (this.pl.jumpCount>=this.pl.maxJumps) return;
-const isDouble=(this.pl.jumpCount>=1||this.pl.z>4);
-this.pl.vz=isDouble?320 :360;
+if (this.pl.isSwimming) {
+const nowMs=performance.now();
+if (!this._lastSwimJumpMsg||nowMs - this._lastSwimJumpMsg>1200) {
+this._lastSwimJumpMsg=nowMs;
+this._addFloat(this.pl.x,this.pl.y - 30,"🏊 Đang bơi không thể nhảy (lên Bệ Đá)!","#4ce6ff");
+}
+return;
+}
+if (this.pl.jumpCount>=1||this.pl.z>2) return;
+this.pl.vz=360;
 this.pl.z=Math.max(this.pl.z,2);
-this.pl.jumpCount +=1;
+this.pl.jumpCount=1;
 this._playSfx("jump");
-this.fxRings.push({x:this.pl.x,y:this.pl.y + 8,r:10,maxR:isDouble?44 :34,color:isDouble?"#7ef7c4" :"#a8f0ff",life:0.32,maxLife:0.32});
+this.fxRings.push({x:this.pl.x,y:this.pl.y + 8,r:10,maxR:34,color:"#a8f0ff",life:0.32,maxLife:0.32});
 if (this.boonStats.jumpWave>0) {
 const rad=120 + this.boonStats.jumpWave*24;
 const dmg=Math.round((36 + this.floor*9)*this.boonStats.dmgMult*this.boonStats.jumpWave);
@@ -742,6 +792,7 @@ for (const isl of this.islands) {
 const dx=(pl.x - isl.x)/isl.rx;const dy=(pl.y - isl.y)/isl.ry;
 if (dx*dx + dy*dy<=1.0) {onIsland=true;break;}
 }
+pl.isSwimming=(!onIsland&&pl.z<=2);
 
 let mx=0;let my=0;
 if (this.keys.KeyW||this.keys.ArrowUp) my -=1;
@@ -913,23 +964,27 @@ if (bd) {bd.disabled=pl.dashCd>0;bd.textContent=pl.dashCd>0?`💨 (${pl.dashCd.t
 
 _render(t) {
 const ctx=this._ctx;
-const _rdpr=this._dpr||1;ctx.setTransform(_rdpr,0,0,_rdpr,0,0);
+const sx=this._scaleX||this._dpr||1;
+const sy=this._scaleY||this._dpr||1;
+ctx.setTransform(sx,0,0,sy,0,0);
 const W=this.W;const H=this.H;
 const frozen=(this.globalStunTimer>0);
 
-// 1. Multi-layer Reverse Flow River
-const bg=ctx.createLinearGradient(0,0,0,H);
-bg.addColorStop(0,frozen?"#1f4868" :"#125678");
-bg.addColorStop(0.5,frozen?"#15334d" :"#0c3b57");
-bg.addColorStop(1,"#061d2e");
-ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-
+if (!this._cachedGrads) {
+const bgNorm=ctx.createLinearGradient(0,0,0,H);
+bgNorm.addColorStop(0,"#125678");bgNorm.addColorStop(0.5,"#0c3b57");bgNorm.addColorStop(1,"#061d2e");
+const bgFrz=ctx.createLinearGradient(0,0,0,H);
+bgFrz.addColorStop(0,"#1f4868");bgFrz.addColorStop(0.5,"#15334d");bgFrz.addColorStop(1,"#061d2e");
 const leftBank=ctx.createLinearGradient(0,0,54,0);
 leftBank.addColorStop(0,"#1a242b");leftBank.addColorStop(0.65,"#112b38");leftBank.addColorStop(1,"rgba(12,59,87,0)");
-ctx.fillStyle=leftBank;ctx.fillRect(0,0,54,H);
 const rightBank=ctx.createLinearGradient(W,0,W - 54,0);
 rightBank.addColorStop(0,"#1a242b");rightBank.addColorStop(0.65,"#112b38");rightBank.addColorStop(1,"rgba(12,59,87,0)");
-ctx.fillStyle=rightBank;ctx.fillRect(W - 54,0,54,H);
+this._cachedGrads={bgNorm,bgFrz,leftBank,rightBank};
+}
+// 1. Multi-layer Reverse Flow River (Cached Gradients = Zero Per-Frame Shader Allocation!)
+ctx.fillStyle=frozen?this._cachedGrads.bgFrz :this._cachedGrads.bgNorm;ctx.fillRect(0,0,W,H);
+ctx.fillStyle=this._cachedGrads.leftBank;ctx.fillRect(0,0,54,H);
+ctx.fillStyle=this._cachedGrads.rightBank;ctx.fillRect(W - 54,0,54,H);
 
 const pat=this._getRiverPattern(ctx);
 const flowSpd=frozen?0 :(this.surgeActive>0?210 :(88 + this.floor*4.5));
@@ -1002,7 +1057,16 @@ ctx.save();ctx.translate(en.x,en.y);
 if (en.isHuman&&global.CharacterArtRenderer) {
 const sc=en.isBoss?1.32 :1.02;
 ctx.scale(sc,sc);
-global.CharacterArtRenderer.drawCharacter(ctx,skins[en.skinKey]||skins.phuong_nguyen,{bobY:Math.sin(t*5)*1.5,facing:"down",isMoving:true});
+const _rfDet=(global.vanCoSettings&&typeof global.vanCoSettings.getDetailRank==="function")?global.vanCoSettings.getDetailRank() :3;
+const _rfFace=global.CharacterArtRenderer.facingFromVector(this.pl.x - en.x,this.pl.y - en.y,"down");
+let _enOnIsl=false;
+for (let ii=0;ii<this.islands.length;ii++) {const isl=this.islands[ii];const idx=(en.x - isl.x)/isl.rx;const idy=(en.y - isl.y)/isl.ry;if (idx*idx + idy*idy<=1.0) {_enOnIsl=true;break;}}
+const _enSwim=!_enOnIsl;
+if (!en.isBoss&&(_rfDet<=2||this.enemies.length>4)&&typeof global.CharacterArtRenderer.drawCharacterCached==="function") {
+global.CharacterArtRenderer.drawCharacterCached(ctx,skins[en.skinKey]||skins.phuong_nguyen,{facing:_rfFace,isMoving:true,isSwimming:_enSwim});
+} else {
+global.CharacterArtRenderer.drawCharacter(ctx,skins[en.skinKey]||skins.phuong_nguyen,{bobY:0,walkPhase:t*3.2,facing:_rfFace,isMoving:true,isSwimming:_enSwim});
+}
 } else {
 ctx.fillStyle=en.hitFlash>0?"#ffffff" :en.color;
 ctx.beginPath();ctx.arc(0,0,en.r,0,Math.PI*2);ctx.fill();
@@ -1026,12 +1090,10 @@ ctx.restore();
 const pl=this.pl;
 const pz=Math.max(0,pl.z||0);
 ctx.save();ctx.translate(pl.x,pl.y);
+if (!pl.isSwimming) {
 const shS=Math.max(0.45,1 - pz/120);
 ctx.fillStyle=`rgba(0,0,0,${(0.42*shS).toFixed(2)})`;
 ctx.beginPath();ctx.ellipse(0,14,13*shS,5*shS,0,0,Math.PI*2);ctx.fill();
-if (pz<=2) {
-ctx.strokeStyle="rgba(205,248,255,0.68)";ctx.lineWidth=1.5;
-ctx.beginPath();ctx.ellipse(0,12,14 + Math.sin(t*5)*2,5.5,0,0,Math.PI*2);ctx.stroke();
 }
 if (this.boonStats.auraBrawl>0) {
 ctx.save();ctx.rotate(t*5.5);ctx.strokeStyle="rgba(168,230,255,0.55)";ctx.lineWidth=2.6;
@@ -1044,7 +1106,7 @@ const plObj=this.sys&&this.sys.game&&this.sys.game.player;
 const mcSkin=(plObj&&typeof plObj.getSkinConfig==="function")?plObj.getSkinConfig() :skins.phuong_nguyen;
 if (global.CharacterArtRenderer) {
 ctx.scale(1.15,1.15);
-global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:0,walkPhase:pl.walkPhase||0,facing:pl.facing,isMoving:Boolean(pl.isMoving)});
+global.CharacterArtRenderer.drawCharacter(ctx,mcSkin,{bobY:0,walkPhase:pl.walkPhase||0,facing:pl.facing,isMoving:Boolean(pl.isMoving),isSwimming:Boolean(pl.isSwimming)});
 }
 ctx.restore();
 

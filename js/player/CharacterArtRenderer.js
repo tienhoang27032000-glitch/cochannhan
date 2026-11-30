@@ -389,6 +389,266 @@ ctx.beginPath();ctx.arc(ex + lag*0.18,ey + 0.65,1.42,0,Math.PI*2);ctx.fill();
 ctx.restore();
 }
 
+
+function _drawFlightBackFX(ctx,flyStyle,flyColor,pose,isMoving,shY,by,t,s) {
+if (flyStyle!=="wings") return;
+const col=flyColor||"#7ef7c4";
+const flap=Math.sin(t*(isMoving?5.4 :3.0));
+const isSide=(pose==="side90");
+const wingSpread=isMoving?(1.12 + flap*0.26) :(0.92 + flap*0.18);
+ctx.save();
+ctx.translate(0,shY + 3.2);
+const sides=isSide?[-1] :[-1,1];
+for (const side of sides) {
+ctx.save();
+const ang=side*(0.22 + flap*0.36) + (isSide? -0.25 :0);
+ctx.rotate(ang);
+ctx.scale(side*wingSpread,1);
+// Outer luminous translucent wing membrane
+ctx.fillStyle=_shade(col,-10,0.42);
+ctx.strokeStyle=col;
+ctx.lineWidth=1.15;
+ctx.beginPath();
+ctx.moveTo(1.5,-1.5);
+ctx.bezierCurveTo(10,-12,21,-11,23,-1.5);
+ctx.quadraticCurveTo(17,2.5,14,1.2);
+ctx.quadraticCurveTo(16,6.8,10.5,7.2);
+ctx.quadraticCurveTo(6.5,5.2,2.0,2.5);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+// Inner glowing feather veins
+ctx.strokeStyle="#ffffff";
+ctx.globalAlpha=0.58;
+ctx.lineWidth=0.75;
+ctx.beginPath();
+ctx.moveTo(2.5,-0.8);ctx.quadraticCurveTo(11,-6.5,19.5,-2.0);
+ctx.moveTo(2.5,0.4);ctx.quadraticCurveTo(9,-1.0,14.5,1.0);
+ctx.moveTo(2.5,1.4);ctx.quadraticCurveTo(7,3.2,10.2,5.8);
+ctx.stroke();
+ctx.restore();
+}
+ctx.restore();
+}
+
+function _drawFlightUnderFX(ctx,flyStyle,flyColor,pose,isMoving,by,t) {
+const col=flyColor||"#7ef7f0";
+const footY=14.0 + by;
+ctx.save();
+if (flyStyle==="sword") {
+// Ngự Kiếm Phi Hành: Glowing flying sword hovering beneath boots!
+const dir=(pose==="front"||pose==="back")?0 :1;
+ctx.translate(0,footY);
+if (dir===0) {
+ctx.rotate(0.18 + Math.sin(t*2.4)*0.05);
+} else {
+ctx.rotate(isMoving? -0.06 :0.02);
+}
+// Trailing sword aura
+ctx.strokeStyle=_shade(col,30,0.48);
+ctx.lineWidth=4.2;ctx.lineCap="round";
+ctx.beginPath();ctx.moveTo(-18 - (isMoving?6 :0),0);ctx.lineTo(17,0);ctx.stroke();
+// Blade body
+ctx.fillStyle="#e8f9ff";
+ctx.strokeStyle=col;ctx.lineWidth=1.0;
+ctx.beginPath();
+ctx.moveTo(-13,-1.8);ctx.lineTo(13,-1.5);ctx.lineTo(19,0);ctx.lineTo(13,1.5);ctx.lineTo(-13,1.8);
+ctx.closePath();ctx.fill();ctx.stroke();
+// Hilt & guard
+ctx.fillStyle="#ffd700";
+ctx.fillRect(-14.5,-3.6,2.2,7.2);
+ctx.fillStyle="#24303e";
+ctx.fillRect(-19,-1.2,4.5,2.4);
+ctx.fillStyle="#ffd700";
+ctx.beginPath();ctx.arc(-19.5,0,1.6,0,Math.PI*2);ctx.fill();
+} else if (flyStyle==="wheel") {
+// Thanh Phong Luân / Phong Hỏa Luân: Spinning wind/fire wheels under boots!
+const wheelXs=(pose==="side90")?[-2.5,3.5] :[-4.2,4.2];
+for (const wx of wheelXs) {
+ctx.save();
+ctx.translate(wx,footY + 0.6);
+ctx.scale(1,0.48);
+ctx.rotate(t*(isMoving?9.0 :4.2));
+ctx.strokeStyle=col;ctx.lineWidth=2.0;
+ctx.beginPath();ctx.arc(0,0,7.2,0,Math.PI*2);ctx.stroke();
+ctx.strokeStyle="#ffffff";ctx.globalAlpha=0.72;ctx.lineWidth=1.1;
+for (let k=0;k<3;k++) {
+const a=(k*Math.PI*2)/3;
+ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*6.8,Math.sin(a)*6.8);ctx.stroke();
+}
+ctx.restore();
+}
+} else {
+// Auspicious Dao Cloud / Space-Rift / Wind Cushion beneath boots!
+const pulse=Math.sin(t*3.2)*1.4;
+ctx.fillStyle=_shade(col,10,0.34);
+ctx.beginPath();
+ctx.ellipse(0,footY + 1.0,15 + pulse,5.2,0,0,Math.PI*2);
+ctx.ellipse(-8,footY + 1.8,8.5,3.8,0,0,Math.PI*2);
+ctx.ellipse(8,footY + 1.8,8.5,3.8,0,0,Math.PI*2);
+ctx.fill();
+ctx.strokeStyle=col;ctx.globalAlpha=0.72;ctx.lineWidth=1.2;
+ctx.beginPath();ctx.ellipse(0,footY + 0.6,13.5 + pulse*0.7,4.2,0,0,Math.PI*2);ctx.stroke();
+}
+// Aerodynamic Wind Speedlines when flying fast!
+if (isMoving) {
+const fxRank=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :3;
+if (fxRank>=1) {
+ctx.strokeStyle=col;ctx.globalAlpha=0.45;ctx.lineWidth=1.15;ctx.lineCap="round";
+for (let i=0;i<3;i++) {
+const sy=-10 + i*10 + by;
+const shift=((t*48 + i*19) % 16);
+const sx=-14 - shift*0.5;
+ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx - (7 + i*2),sy + 1.2);ctx.stroke();
+}
+}
+}
+ctx.restore();
+}
+
+
+function _drawSwimWaterBack(ctx,pose,isMoving,swimPhase,t,waterCol,foamCol) {
+const wCol=waterCol||"rgba(24, 128, 168, 0.44)";
+const fCol=foamCol||"rgba(215, 250, 255, 0.86)";
+const pulse=Math.sin(t*3.6)*1.4;
+ctx.save();
+// Soft submerged water pool shadow under swimmer
+ctx.fillStyle=wCol;
+if (pose==="side90") {
+ctx.beginPath();ctx.ellipse(-1,5,19 + pulse*0.6,6.8,0,0,Math.PI*2);ctx.fill();
+} else if (pose==="front45"||pose==="back135") {
+ctx.beginPath();ctx.ellipse(-1,5,16.5 + pulse*0.5,6.8,pose==="front45"?0.28 :-0.28,0,Math.PI*2);ctx.fill();
+} else {
+ctx.beginPath();ctx.ellipse(0,5,15.5 + pulse*0.5,7.2,0,0,Math.PI*2);ctx.fill();
+}
+
+// Expanding concentric ripple ring when treading OR directional V-wake when swimming!
+ctx.strokeStyle=fCol;
+ctx.lineCap="round";
+if (!isMoving) {
+const rWave=((t*9.5) % 9);
+ctx.globalAlpha=Math.max(0.15,0.75 - rWave*0.07);
+ctx.lineWidth=1.35;
+ctx.beginPath();ctx.ellipse(0,5.5,12 + rWave,4.6 + rWave*0.35,0,0,Math.PI*2);ctx.stroke();
+} else {
+// V-Wake trailing behind swim direction (in mirrored space, facing +X for right/45/135)
+ctx.globalAlpha=0.72;ctx.lineWidth=1.5;
+const wLag=Math.sin(swimPhase*2)*1.6;
+if (pose==="side90") {
+// Trailing V-wake to the left (-X) + vigorous flutter-kick splash bubbles!
+ctx.beginPath();
+ctx.moveTo(8,2.5);ctx.quadraticCurveTo(-5,-2.5 + wLag*0.4,-22,-4.5 + wLag);
+ctx.moveTo(8,8.5);ctx.quadraticCurveTo(-5,13.0 - wLag*0.4,-22,14.5 - wLag);
+ctx.stroke();
+// Flutter-kick white foam bursts at feet (-15..-21)
+ctx.fillStyle=fCol;
+for (let k=0;k<4;k++) {
+const ph=swimPhase*2.0 + k*1.6;
+const bx=-14 - k*2.3 + Math.cos(ph)*1.6;
+const by=4.5 + Math.sin(ph)*3.2;
+ctx.globalAlpha=0.55 + Math.abs(Math.sin(ph))*0.4;
+ctx.beginPath();ctx.arc(bx,by,1.7 + (k===0?0.7 :0),0,Math.PI*2);ctx.fill();
+}
+} else if (pose==="front45") {
+// Swimming down-right (+X, +Y) -> wake trails up-left (-X, -Y)
+ctx.beginPath();
+ctx.moveTo(7,6);ctx.quadraticCurveTo(-6,2,-18,-6 + wLag);
+ctx.moveTo(2,10);ctx.quadraticCurveTo(-9,9,-19,2 - wLag);
+ctx.stroke();
+ctx.fillStyle=fCol;
+for (let k=0;k<3;k++) {
+const ph=swimPhase*2.0 + k*2.1;
+ctx.globalAlpha=0.65;
+ctx.beginPath();ctx.arc(-11 - k*2.5,-1 - k*1.8 + Math.sin(ph)*2.2,1.8,0,Math.PI*2);ctx.fill();
+}
+} else if (pose==="back135") {
+// Swimming up-right (+X, -Y) -> wake trails down-left (-X, +Y)
+ctx.beginPath();
+ctx.moveTo(6,1);ctx.quadraticCurveTo(-6,5,-18,12 + wLag);
+ctx.moveTo(1,7);ctx.quadraticCurveTo(-8,12,-16,17 - wLag);
+ctx.stroke();
+ctx.fillStyle=fCol;
+for (let k=0;k<3;k++) {
+const ph=swimPhase*2.0 + k*2.1;
+ctx.globalAlpha=0.68;
+ctx.beginPath();ctx.arc(-11 - k*2.4,9 + k*2.1 + Math.sin(ph)*2.2,1.9,0,Math.PI*2);ctx.fill();
+}
+} else if (pose==="front") {
+// Swimming down (+Y) -> V-wake fans upward (-Y) behind shoulders!
+ctx.beginPath();
+ctx.moveTo(-7,5);ctx.quadraticCurveTo(-13,-1,-17,-8 + wLag);
+ctx.moveTo(7,5);ctx.quadraticCurveTo(13,-1,17,-8 - wLag);
+ctx.stroke();
+ctx.fillStyle=fCol;
+for (let k=0;k<3;k++) {
+const ph=swimPhase*2.0 + k*2.0;
+ctx.globalAlpha=0.58;
+ctx.beginPath();ctx.arc((k - 1)*4.5,-6 - Math.abs(Math.sin(ph))*3.5,1.6,0,Math.PI*2);ctx.fill();
+}
+} else {
+// back (up, -Y): V-wake trails downward (+Y) + dual flutter-kick foam!
+ctx.beginPath();
+ctx.moveTo(-6,4);ctx.quadraticCurveTo(-11,11,-15,18 + wLag);
+ctx.moveTo(6,4);ctx.quadraticCurveTo(11,11,15,18 - wLag);
+ctx.stroke();
+ctx.fillStyle=fCol;
+for (let k=0;k<4;k++) {
+const ph=swimPhase*2.0 + k*1.55;
+const side=(k % 2===0)? -3.5 :3.5;
+ctx.globalAlpha=0.65 + Math.abs(Math.sin(ph))*0.3;
+ctx.beginPath();ctx.arc(side + Math.cos(ph)*1.5,12 + k*1.9 + Math.sin(ph)*1.8,1.9,0,Math.PI*2);ctx.fill();
+}
+}
+}
+ctx.restore();
+}
+
+function _drawSwimWaterFront(ctx,pose,isMoving,swimPhase,t,waterCol,foamCol) {
+const wCol=waterCol||"rgba(20, 114, 152, 0.54)";
+const fCol=foamCol||"rgba(225, 252, 255, 0.90)";
+const wy=5.2 + Math.sin(t*3.2)*0.7;
+const span=pose==="side90"?16.5 :(pose==="front45"||pose==="back135"?15.0 :13.5);
+ctx.save();
+// Translucent water veil covering lower submerged body (gives crisp submerged illusion!)
+ctx.fillStyle=wCol;
+ctx.beginPath();
+ctx.moveTo(-span,wy);
+ctx.quadraticCurveTo(-span*0.45,wy - 2.0 + Math.sin(t*5.5)*0.8,0,wy + 0.4);
+ctx.quadraticCurveTo(span*0.45,wy + 2.4 - Math.sin(t*5.5)*0.8,span,wy);
+ctx.quadraticCurveTo(span*0.65,wy + 7.2,0,wy + 8.0);
+ctx.quadraticCurveTo(-span*0.65,wy + 7.2,-span,wy);
+ctx.closePath();
+ctx.fill();
+
+// Crisp sunlit white foam waterline across chest/shoulders
+ctx.strokeStyle=fCol;ctx.lineWidth=1.75;ctx.lineCap="round";
+ctx.beginPath();
+ctx.moveTo(-span + 1.2,wy + 0.2);
+ctx.quadraticCurveTo(-span*0.45,wy - 1.9 + Math.sin(t*6.0)*0.9,0,wy + 0.5);
+ctx.quadraticCurveTo(span*0.45,wy + 2.3 - Math.sin(t*6.0)*0.9,span - 1.2,wy + 0.2);
+ctx.stroke();
+
+// Secondary broken crest shimmer
+ctx.globalAlpha=0.62;ctx.lineWidth=1.1;
+ctx.beginPath();
+ctx.moveTo(-span*0.72,wy + 3.8);
+ctx.quadraticCurveTo(0,wy + 5.6 + Math.cos(t*5.0)*0.7,span*0.72,wy + 3.8);
+ctx.stroke();
+
+// Active hand-stroke splash droplets when swimming!
+if (isMoving) {
+ctx.fillStyle="#ffffff";
+const spA=Math.abs(Math.sin(swimPhase));
+const spB=Math.abs(Math.cos(swimPhase));
+ctx.globalAlpha=0.55 + spA*0.42;
+ctx.beginPath();
+ctx.arc(pose==="side90"?9 : -8.5,wy - 1.2 - spA*3.2,1.45,0,Math.PI*2);
+ctx.arc(pose==="side90"?5 :8.5,wy - 0.8 - spB*3.2,1.3,0,Math.PI*2);
+ctx.fill();
+}
+ctx.restore();
+}
+
 function drawCharacter(ctx,skinCfg,state={}) {
 const skin=skinCfg||{};
 const facing=state.facing||"down";
@@ -396,25 +656,33 @@ const poseInfo=_resolvePose(facing);
 const {pose,mirror,isBack,isSide}=poseInfo;
 const legOffset=state.legOffset||0;
 const armSwing=state.armSwing||0;
+const isFlying=Boolean(state.isFlying);
+const isSwimming=Boolean(state.isSwimming)&& !isFlying;
+const waterColor=state.waterColor||"rgba(24, 128, 168, 0.48)";
+const waterFoam=state.waterFoam||"rgba(220, 252, 255, 0.88)";
+const flyStyle=state.flyStyle||"cloud";
+const flyColor=state.flyColor||"#7ef7f0";
 const isMoving=Boolean(state.isMoving||Math.abs(legOffset)>0.15);
 const nowMs=performance.now();
 const t=nowMs*0.0036;
 
-// Smooth continuous walk phase so walking looks fluid at 60 FPS across ALL 8 directions!
 const phase=(typeof state.walkPhase==="number"&&isMoving)
 ?state.walkPhase
 :(isMoving?(nowMs*0.0115) :0);
-const s=isMoving?Math.sin(phase) :0;
-const c=isMoving?Math.cos(phase) :0;
-const hemLag=isMoving?Math.sin(phase - 0.55) :0;
-const liftA=isMoving?Math.max(0,c) :0;
-const liftB=isMoving?Math.max(0,-c) :0;
-const walkBob=isMoving?(-Math.abs(s)*2.05) :0;
+const swimPhase=isMoving?(phase*0.85) :(nowMs*0.0042);
+const s=(isMoving&& !isFlying&& !isSwimming)?Math.sin(phase) :0;
+const c=(isMoving&& !isFlying&& !isSwimming)?Math.cos(phase) :0;
+const hemLag=isFlying?Math.sin(t*3.8)*(isMoving?1.6 :0.8) :(isSwimming?Math.sin(swimPhase)*(isMoving?2.4 :1.0) :(isMoving?Math.sin(phase - 0.55) :0));
+const liftA=(isMoving&& !isFlying&& !isSwimming)?Math.max(0,c) :0;
+const liftB=(isMoving&& !isFlying&& !isSwimming)?Math.max(0,-c) :0;
+const walkBob=isFlying
+?(Math.sin(t*2.8)*(isMoving?2.0 :2.6) - 1.4)
+:(isSwimming?(Math.sin(swimPhase)*(isMoving?1.5 :1.2) + 4.4) :(isMoving?(-Math.abs(s)*2.05) :0));
 const rawBob=typeof state.bobY==="number"?state.bobY :0;
-const effectiveBob=(typeof state.walkPhase==="number"||Math.abs(rawBob)<0.05)?walkBob :(rawBob*0.45 + walkBob*0.55);
+const effectiveBob=(isFlying||isSwimming||typeof state.walkPhase==="number"||Math.abs(rawBob)<0.05)?walkBob :(rawBob*0.45 + walkBob*0.55);
 const breath=Math.sin(t*1.5)*0.55;
 const by=effectiveBob + breath;
-const sway=Math.sin(t*1.9)*(isMoving?2.2 :1.05) + hemLag*(isMoving?1.4 :0);
+const sway=Math.sin(t*(isFlying?3.2 :(isSwimming?2.8 :1.9)))*(isFlying?(isMoving?3.8 :2.1) :(isSwimming?3.2 :(isMoving?2.2 :1.05))) + hemLag*(isMoving?1.4 :0);
 const atkSwing=(Math.abs(armSwing)>3.5)?armSwing :0;
 
 const robeMain=skin.robeColor||"#14171f";
@@ -444,8 +712,8 @@ const shW=baseShW*wFactor;
 const waistW=baseWaistW*wFactor;
 const hemW=baseHemW*(pose==="side90"?0.76 :(pose==="front45"||pose==="back135"?0.92 :1.0));
 const shY=-8.6 + by;
-const waistY=-0.8 + by;
-const hemY=12.4 + by;
+const waistY=isSwimming?(1.6 + by*0.55) :(-0.8 + by);
+const hemY=isSwimming?(6.8 + by*0.25) :(12.4 + by);
 const headCY=-15.4 + by;
 const hairBot=(arch.isFemale||hs==="long_flowing"||hs==="demonic_wild"||hs==="immortal_lotus")?(5.8 + by) :(1.2 + by);
 
@@ -454,16 +722,25 @@ ctx.save();
 // ============================================================================
 // 1. SYMMETRIC SPIRIT AURA, GROUND SHADOW & BACK ARTIFACTS (UNMIRRORED)
 // ============================================================================
+const _fxLvl=(global.vanCoSettings&&typeof global.vanCoSettings.getEffectsRank==="function")?global.vanCoSettings.getEffectsRank() :3;
+if (_fxLvl>=2) {
 const auraGrad=ctx.createRadialGradient(0,-4 + by,2,0,-4 + by,23 + Math.sin(t*1.6)*2.0);
 auraGrad.addColorStop(0,auraCol);
 auraGrad.addColorStop(0.58,auraCol);
 auraGrad.addColorStop(1,"rgba(0,0,0,0)");
 ctx.fillStyle=auraGrad;
 ctx.beginPath();ctx.ellipse(0,-3.5 + by,19,24,0,0,Math.PI*2);ctx.fill();
+} else if (_fxLvl===1) {
+ctx.fillStyle=auraCol;ctx.globalAlpha=0.52;
+ctx.beginPath();ctx.ellipse(0,-3.5 + by,15,20,0,0,Math.PI*2);ctx.fill();
+ctx.globalAlpha=1;
+}
 
+if (!isSwimming) {
 const shRx=(isSide?8.6 :9.8) + Math.abs(s)*1.9;
 ctx.fillStyle="rgba(0,0,0,0.45)";
 ctx.beginPath();ctx.ellipse(0,15.2,shRx,3.7,0,0,Math.PI*2);ctx.fill();
+}
 
 if (arch.isVenerable||feat==="light_sun_halo"||feat==="phoenix_halo") {
 ctx.save();
@@ -480,9 +757,28 @@ _drawBackArtifacts(ctx,feat,headCY,by,t,crownCol);
 // ============================================================================
 ctx.save();
 if (mirror!==1) ctx.scale(mirror,1);
-// Subtle dynamic forward lean while walking in side / diagonal poses
-const leanAngle=isMoving?(pose==="side90"?0.065 :(pose==="front45"?0.032 :(pose==="back135"?0.028 :0))) :0;
+if (isSwimming) {
+_drawSwimWaterBack(ctx,pose,isMoving,swimPhase,t,waterColor,waterFoam);
+}
+// Aerodynamic forward flight pitch vs swimming lean vs natural walk lean
+const leanAngle=isFlying
+?(isMoving?(pose==="side90"?0.22 :(pose==="front45"?0.11 :(pose==="back135"?0.10 :0))) :(pose==="side90"?0.07 :0.03))
+:(isSwimming
+?(isMoving?(pose==="side90"?0.28 :(pose==="front45"?0.14 :(pose==="back135"?0.14 :0))) :0)
+:(isMoving?(pose==="side90"?0.065 :(pose==="front45"?0.032 :(pose==="back135"?0.028 :0))) :0));
 if (leanAngle!==0) ctx.rotate(leanAngle);
+
+// Dedicated Xianxia Flight Visuals (28 Bespoke Per-Gu Flight Animations!)
+if (isFlying) {
+const FV=global.VanCoFlightVfx;
+if (FV&&typeof FV.drawFlightUnderFX==="function") {
+FV.drawFlightUnderFX(ctx,flyStyle,flyColor,pose,isMoving,by,t);
+FV.drawFlightBackFX(ctx,flyStyle,flyColor,pose,isMoving,shY,by,t,s);
+} else {
+_drawFlightUnderFX(ctx,flyStyle,flyColor,pose,isMoving,by,t);
+_drawFlightBackFX(ctx,flyStyle,flyColor,pose,isMoving,shY,by,t,s);
+}
+}
 
 // Lightweight celestial silk ribbons
 if (arch.isFemale||arch.isVenerable||feat==="destiny_song_notes") {
@@ -505,17 +801,37 @@ ctx.restore();
 // 3. BACK-LAYER HAIR (ONLY FOR FRONT / 45° / 90°; FOR BACK / 135° HAIR IS DRAWN ON TOP!)
 // ============================================================================
 if (!isBack&&(hs!=="war_helm"||arch.isFemale)) {
-const hShift=pose==="side90"? -2.8 :(pose==="front45"? -1.5 :0);
+const hShift=pose==="side90"?(isSwimming? -4.2 : -2.8) :(pose==="front45"?(isSwimming? -2.6 : -1.5) :0);
 const hHalfW=pose==="side90"?3.6 :(pose==="front45"?4.3 :4.8);
-const hTrail=isMoving?(pose==="side90"? -3.4 :(pose==="front45"? -1.8 :0)) :0;
-_drawFlowingHairSheet(ctx,hShift,headCY - 1.2,hairBot,hHalfW,sway,hairCol,hairHi,hairDark,hs,hTrail);
+const hTrail=isSwimming
+?(pose==="side90"?(isMoving? -9.5 : -4.2) :(pose==="front45"?(isMoving? -5.2 : -2.2) :0))
+:(isMoving?(pose==="side90"? -3.4 :(pose==="front45"? -1.8 :0)) :0);
+const effHairBot=isSwimming?Math.min(hairBot,4.8 + by*0.3) :hairBot;
+_drawFlowingHairSheet(ctx,hShift,headCY - 1.2,effHairBot,hHalfW,sway,hairCol,hairHi,hairDark,hs,hTrail);
 }
 
 // ============================================================================
 // 4. FAR-SIDE ARM & SLEEVE (BEHIND TORSO FOR 45° / 90° / 135°)
 // ============================================================================
 const swingDist=isMoving?(s*5.2) :0;
-if (pose==="front45") {
+if (isSwimming) {
+// Far-side swimming stroke behind torso (freestyle / diagonal reach!)
+const swS=Math.sin(swimPhase + Math.PI);
+const swC=Math.cos(swimPhase + Math.PI);
+if (pose==="side90") {
+const fx=isMoving?(3.5 + swC*9.5) :(2.0 + Math.sin(t*2.8)*2.5);
+const fy=isMoving?(-1.5 + by - swS*5.8) :(2.5 + by + Math.cos(t*2.8)*1.5);
+_drawSleeveArt(ctx,1.2,shY + 1.0,fx,fy,3.6,true,robeMain,robeSub,trimCol,skinCol,-1.5);
+} else if (pose==="front45") {
+const fx=isMoving?(shW + 2.2 + swC*5.8) :(shW + 2.6 + Math.sin(t*2.6)*1.8);
+const fy=isMoving?(0.5 + by - swS*4.6) :(2.4 + by + Math.cos(t*2.6)*1.4);
+_drawSleeveArt(ctx,shW - 0.6,shY + 1.0,fx,fy,3.5,true,robeMain,robeSub,trimCol,skinCol,hemLag*0.8);
+} else if (pose==="back135") {
+const fx=isMoving?(shW + 1.8 + swC*6.0) :(shW + 2.4 + Math.sin(t*2.6)*1.8);
+const fy=isMoving?(-1.5 + by - swS*5.2) :(2.0 + by);
+_drawSleeveArt(ctx,shW - 0.6,shY + 1.0,fx,fy,3.5,true,robeMain,robeSub,trimCol,skinCol,hemLag*0.8);
+}
+} else if (pose==="front45") {
 // Far arm is on +X (right/leading) or -X? Facing +X 45° means +X shoulder is far/leading-edge, -X is near!
 // Wait: viewer sees front-right (+X) -> character's LEFT shoulder is on +X (slightly further), RIGHT shoulder is on -X (closer)!
 const farSwing=-swingDist*0.75 + atkSwing*0.5;
@@ -533,9 +849,52 @@ _drawSleeveArt(ctx,shW - 0.6,shY + 0.8,farArmX,farArmY,3.5,true,robeMain,robeSub
 }
 
 // ============================================================================
-// 5. ANIMATED LEGS & BOOTS (ANGLE-SPECIFIC STRIDE KINEMATICS!)
+// 5. ANIMATED LEGS & BOOTS (SWIMMING SUBMERGED KICK VS FLIGHT GLIDE VS WALK!)
 // ============================================================================
-if (pose==="front") {
+if (isSwimming) {
+// Translucent submerged kicking legs behind/under water (NO walking boots on water!)
+if (isMoving) {
+const kickA=Math.sin(swimPhase*2.0);
+const kickB=-kickA;
+ctx.save();
+ctx.globalAlpha=0.42;
+ctx.strokeStyle=robeDark;ctx.lineWidth=3.0;ctx.lineCap="round";
+if (pose==="side90") {
+ctx.beginPath();
+ctx.moveTo(-4,3.5 + by*0.4);ctx.lineTo(-14.5,3.2 + kickA*3.2);
+ctx.moveTo(-4,5.5 + by*0.4);ctx.lineTo(-15.5,6.2 + kickB*3.2);
+ctx.stroke();
+} else if (pose==="front45") {
+ctx.beginPath();
+ctx.moveTo(-2,2.5 + by*0.4);ctx.lineTo(-10.5,-1.2 + kickA*2.6);
+ctx.moveTo(-4,4.5 + by*0.4);ctx.lineTo(-12.5,2.0 + kickB*2.6);
+ctx.stroke();
+} else if (pose==="back135") {
+ctx.beginPath();
+ctx.moveTo(-2,4.0 + by*0.4);ctx.lineTo(-10.5,9.5 + kickA*2.6);
+ctx.moveTo(-4,5.5 + by*0.4);ctx.lineTo(-12.5,11.8 + kickB*2.6);
+ctx.stroke();
+} else if (pose==="back") {
+ctx.beginPath();
+ctx.moveTo(-2.8,4.0 + by*0.4);ctx.lineTo(-4.2,13.5 + kickA*2.8);
+ctx.moveTo(2.8,4.0 + by*0.4);ctx.lineTo(4.2,13.5 + kickB*2.8);
+ctx.stroke();
+}
+ctx.restore();
+}
+} else if (isFlying) {
+const floatKick=Math.sin(t*3.0)*0.9;
+if (pose==="side90") {
+_drawBootLeg(ctx,-2.8 - (isMoving?2.2 :0),12.5 + by + floatKick*0.5,-0.5,waistY + 5,1,-0.42,true,robeDark,beltCol);
+_drawBootLeg(ctx,1.4 - (isMoving?1.2 :0),12.8 + by - floatKick*0.4,0.4,waistY + 5,1,-0.22,false,robeDark,beltCol);
+} else if (pose==="front45"||pose==="back135") {
+_drawBootLeg(ctx,1.4 - (isMoving?1.2 :0),12.5 + by + floatKick*0.4,0.8,waistY + 5,1,-0.25,true,robeDark,beltCol);
+_drawBootLeg(ctx,-1.6 - (isMoving?1.4 :0),13.1 + by - floatKick*0.4,-0.8,waistY + 5,1,-0.18,false,robeDark,beltCol);
+} else {
+_drawBootLeg(ctx,-2.4,12.6 + by + floatKick*0.5,-2.0,waistY + 5,0,0.06,false,robeDark,beltCol);
+_drawBootLeg(ctx,2.4,13.0 + by - floatKick*0.5,2.0,waistY + 5,0,-0.06,false,robeDark,beltCol);
+}
+} else if (pose==="front") {
 // Front 0°: alternating forward/back stepping boots with vertical lift
 const lY=13.5 + by + s*1.85 - liftA*2.2;
 const rY=13.5 + by - s*1.85 - liftB*2.2;
@@ -749,9 +1108,71 @@ ctx.moveTo(cordX - 1.8,waistY + 1.3);ctx.quadraticCurveTo(cordX - 2.6 + sway*0.1
 ctx.stroke();
 
 // ============================================================================
-// 7. NEAR-SIDE / BOTH ARMS & GRACEFUL XIANXIA SLEEVES
+// 7. NEAR-SIDE / BOTH ARMS & GRACEFUL XIANXIA SLEEVES (SWIM / FLY / WALK!)
 // ============================================================================
+if (isSwimming) {
+// Draw front translucent waterline & foam across submerged torso BEFORE raised swimming arms!
+_drawSwimWaterFront(ctx,pose,isMoving,swimPhase,t,waterColor,waterFoam);
+const swS=Math.sin(swimPhase);
+const swC=Math.cos(swimPhase);
+if (pose==="front") {
+// Front 0°: Breaststroke / alternating wide-sweep swim strokes pushing water back!
+if (isMoving) {
+const reach=Math.max(0,swC);
+const sweep=Math.sin(swimPhase);
+const lX=-(shW + 1.8 + Math.abs(sweep)*5.2);
+const lY=2.4 + by - reach*4.2 + sweep*2.2;
+const rX=(shW + 1.8 + Math.abs(sweep)*5.2);
+const rY=2.4 + by - reach*4.2 - sweep*2.2;
+_drawSleeveArt(ctx,-(shW - 0.3),shY + 0.8,lX,lY,3.7,false,robeMain,robeSub,trimCol,skinCol,-1.4);
+_drawSleeveArt(ctx,shW - 0.3,shY + 0.8,rX,rY,3.7,false,robeMain,robeSub,trimCol,skinCol,1.4);
+} else {
+// Treading water calmly: gentle sculling hands at chest level
+const scull=Math.sin(t*3.2)*2.4;
+_drawSleeveArt(ctx,-(shW - 0.3),shY + 0.8,-(shW + 3.4 + scull*0.5),2.8 + by + scull*0.4,3.6,false,robeMain,robeSub,trimCol,skinCol,-0.6);
+_drawSleeveArt(ctx,shW - 0.3,shY + 0.8,shW + 3.4 - scull*0.5,2.8 + by - scull*0.4,3.6,false,robeMain,robeSub,trimCol,skinCol,0.6);
+}
+} else if (pose==="back") {
+// Back 180°: Alternating overhead freestyle reach forward (-Y) & pull back!
+if (isMoving) {
+const lReach=Math.sin(swimPhase);
+const rReach=Math.sin(swimPhase + Math.PI);
+_drawSleeveArt(ctx,-(shW - 0.3),shY + 0.8,-(shW + 2.8 + Math.abs(lReach)*2.4),shY + 2.5 - lReach*8.2,3.7,false,robeMain,robeSub,trimCol,skinCol,-1.2);
+_drawSleeveArt(ctx,shW - 0.3,shY + 0.8,shW + 2.8 + Math.abs(rReach)*2.4,shY + 2.5 - rReach*8.2,3.7,false,robeMain,robeSub,trimCol,skinCol,1.2);
+} else {
+const scull=Math.sin(t*3.2)*2.2;
+_drawSleeveArt(ctx,-(shW - 0.3),shY + 0.8,-(shW + 3.4 + scull*0.5),2.6 + by,3.6,false,robeMain,robeSub,trimCol,skinCol,-0.5);
+_drawSleeveArt(ctx,shW - 0.3,shY + 0.8,shW + 3.4 - scull*0.5,2.6 + by,3.6,false,robeMain,robeSub,trimCol,skinCol,0.5);
+}
+} else if (pose==="side90") {
+// Side 90°: Full circular freestyle crawl arm breaking water surface!
+const nx=isMoving?(1.8 + swC*10.2) :(0.5 + Math.sin(t*3.0)*3.2);
+const ny=isMoving?(-1.8 + by - swS*6.8) :(2.4 + by + Math.cos(t*3.0)*1.6);
+_drawSleeveArt(ctx,-0.8,shY + 0.9,nx,ny,4.0,false,robeMain,robeSub,trimCol,skinCol,-2.2);
+} else if (pose==="front45") {
+// Diagonal Front 45°: Near arm sweeps high over water then pulls diagonally back!
+const nx=isMoving?(-(shW*0.3) + swC*7.8) :(-(shW + 1.8) + Math.sin(t*3.0)*2.0);
+const ny=isMoving?(-0.6 + by - swS*5.8) :(2.6 + by + Math.cos(t*3.0)*1.4);
+_drawSleeveArt(ctx,-(shW - 0.4),shY + 0.8,nx,ny,3.8,false,robeMain,robeSub,trimCol,skinCol,-1.6);
+} else {
+// Diagonal Back 135°: Near arm reaches up-forward over shoulder & pulls down-back!
+const nx=isMoving?(-(shW*0.4) + swC*7.4) :(-(shW + 1.8) + Math.sin(t*3.0)*2.0);
+const ny=isMoving?(-2.0 + by - swS*6.2) :(2.2 + by + Math.cos(t*3.0)*1.4);
+_drawSleeveArt(ctx,-(shW - 0.5),shY + 0.8,nx,ny,3.8,false,robeMain,robeSub,trimCol,skinCol,-1.5);
+}
+} else if (isFlying) {
+const glideWave=Math.sin(t*3.4)*1.1;
 if (pose==="front"||pose==="back") {
+// Outstretched immortal gliding sleeves riding the wind!
+_drawSleeveArt(ctx,-(shW - 0.3),shY + 0.6,-(shW + 4.4),1.4 + by + glideWave,3.9,false,robeMain,robeSub,trimCol,skinCol,-1.2 + hemLag);
+_drawSleeveArt(ctx,shW - 0.3,shY + 0.6,shW + 4.4,1.4 + by - glideWave,3.9,false,robeMain,robeSub,trimCol,skinCol,1.2 - hemLag);
+} else if (pose==="side90") {
+// Swept-back aerodynamic sleeve + forward sword-seal hand!
+_drawSleeveArt(ctx,-0.8,shY + 0.7,-4.6 - (isMoving?2.4 :0),2.2 + by + glideWave*0.7,4.2,false,robeMain,robeSub,trimCol,skinCol,-3.2 + hemLag);
+} else {
+_drawSleeveArt(ctx,-(shW - 0.4),shY + 0.7,-(shW + 2.8) - (isMoving?1.4 :0),1.8 + by + glideWave*0.8,4.0,false,robeMain,robeSub,trimCol,skinCol,-2.2 + hemLag);
+}
+} else if (pose==="front"||pose==="back") {
 // Left & Right sleeves swing in counter-phase to Left & Right legs!
 const lSw=(pose==="front"? -swingDist :swingDist)*0.72 + atkSwing*0.65;
 const rSw=(pose==="front"?swingDist :-swingDist)*0.72 - atkSwing*0.65;
@@ -971,7 +1392,7 @@ if (pose==="back") {
 // FULL BACK VIEW (180°): Rich hair dome + flowing hair cape draped OVER the back shoulders!
 ctx.beginPath();ctx.arc(0,headCY - 0.6,5.75,0,Math.PI*2);ctx.fill();
 if (hs!=="war_helm"||arch.isFemale) {
-_drawFlowingHairSheet(ctx,0,headCY - 0.8,hairBot + 0.8,5.55,sway*1.15,hairCol,hairHi,hairDark,hs,0);
+_drawFlowingHairSheet(ctx,0,headCY - 0.8,isSwimming?Math.min(hairBot,4.8 + by*0.3) :(hairBot + 0.8),5.55,sway*1.15,hairCol,hairHi,hairDark,hs,0);
 }
 } else if (pose==="back135") {
 // BACK-3/4 VIEW (135°): Hair covers ~75% of cranium & drapes down the back shoulder (-X)!
@@ -981,7 +1402,7 @@ ctx.quadraticCurveTo(3.2,headCY - 1.2,2.1,headCY + 2.4);
 ctx.quadraticCurveTo(0.8,headCY + 4.4,-2.4,headCY + 4.2);
 ctx.closePath();ctx.fill();
 if (hs!=="war_helm"||arch.isFemale) {
-_drawFlowingHairSheet(ctx,-1.1,headCY - 0.4,hairBot + 0.4,4.9,sway,hairCol,hairHi,hairDark,hs,isMoving? -1.6 : -0.6);
+_drawFlowingHairSheet(ctx,-1.1,headCY - 0.4,isSwimming?Math.min(hairBot,4.6 + by*0.3) :(hairBot + 0.4),4.9,sway,hairCol,hairHi,hairDark,hs,isSwimming?(isMoving? -6.5 : -2.6) :(isMoving? -1.6 : -0.6));
 }
 } else if (pose==="side90") {
 // SIDE PROFILE HAIR (90°): Flowing cap + forward forehead bangs + wind-swept side lock
@@ -1048,6 +1469,9 @@ ctx.beginPath();ctx.arc(pose==="side90"? -0.4 :0,headCY - 2.0,4.1,Math.PI*1.58,M
 // 10. BESPOKE CROWNS, HAIRPINS & WAR HELMS
 // ============================================================================
 _drawCrownOrHelm(ctx,hs,headCY - 6.0,crownCol,trimCol,sway,pose);
+if (isFlying&&global.VanCoFlightVfx&&typeof global.VanCoFlightVfx.drawFlightFrontFX==="function") {
+global.VanCoFlightVfx.drawFlightFrontFX(ctx,flyStyle,flyColor,pose,isMoving,shY,by,t);
+}
 
 ctx.restore(); // End mirrored character body space
 
@@ -1066,6 +1490,10 @@ const h=ctx.canvas.height;
 const skin=skinCfg||{};
 const facing=opts.facing||"down";
 const isMoving=Boolean(opts.isMoving);
+const isFlying=Boolean(opts.isFlying);
+const isSwimming=Boolean(opts.isSwimming)&& !isFlying;
+const flyStyle=opts.flyStyle||"wings";
+const flyColor=opts.flyColor||"#7ef7c4";
 const walkPhase=typeof opts.walkPhase==="number"?opts.walkPhase :0;
 ctx.clearRect(0,0,w,h);
 
@@ -1093,7 +1521,7 @@ const scale=w<=56?1.04 :1.72;
 ctx.save();
 ctx.translate(w/2,h/2 + (w<=56?5.5 :10));
 ctx.scale(scale,scale);
-drawCharacter(ctx,skin,{bobY:0,legOffset:0,armSwing:0,facing,isMoving,walkPhase});
+drawCharacter(ctx,skin,{bobY:0,legOffset:0,armSwing:0,facing,isMoving,isFlying,isSwimming,flyStyle,flyColor,walkPhase});
 ctx.restore();
 }
 
@@ -1101,9 +1529,13 @@ const _CHAR_SPRITE_CACHE=new Map();
 function drawCharacterCached(ctx,skinCfg,state={}) {
 const skin=skinCfg||{};
 const facing=state.facing||"down";
+const isFlying=Boolean(state.isFlying);
+const isSwimming=Boolean(state.isSwimming)&& !isFlying;
+const flyStyle=state.flyStyle||"cloud";
 const isMoving=Boolean(state.isMoving||Math.abs(state.legOffset||0)>0.15);
-const frame=isMoving?(Math.floor(performance.now()*0.010) % 4) :0;
-const key=`${skin.id||skin.robeColor||"c"}_${skin.hairStyle||"h"}_${facing}_${frame}`;
+const frame=(isMoving||isFlying||isSwimming)?(Math.floor(performance.now()*0.010) % 4) :0;
+const modeKey=isFlying?flyStyle :(isSwimming?(isMoving?"swm" :"swi") :"g");
+const key=`${skin.id||skin.robeColor||"c"}_${skin.hairStyle||"h"}_${facing}_${modeKey}_${frame}`;
 let spr=_CHAR_SPRITE_CACHE.get(key);
 if (!spr) {
 spr=document.createElement("canvas");
@@ -1115,6 +1547,12 @@ sctx.translate(36,48);
 drawCharacter(sctx,skin,{
 facing,
 isMoving,
+isFlying,
+isSwimming,
+waterColor:state.waterColor,
+waterFoam:state.waterFoam,
+flyStyle,
+flyColor:state.flyColor||"#7ef7f0",
 walkPhase:frame*(Math.PI*0.5)
 });
 if (_CHAR_SPRITE_CACHE.size>160) {
