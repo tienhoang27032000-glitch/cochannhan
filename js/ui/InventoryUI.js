@@ -8,10 +8,10 @@ if (this.currentInventoryFilter!=="all") {
 items=items.filter(slot=>{
 const meta=global.PlayerManager.ITEM_DATABASE[slot.id]||{};
 if (this.currentInventoryFilter==="special") {
-return meta.category==="relic_gu"||meta.category==="physique_gu"||meta.category==="recipe_scroll"||meta.category==="immortal_material"||meta.category==="enslave_gu";
+return meta.category==="relic_gu"||meta.category==="physique_gu"||meta.category==="recipe_scroll"||meta.category==="immortal_material"||meta.category==="enslave_gu"||meta.category==="stat_elixir"||meta.category==="aperture_expand";
 }
 if (this.currentInventoryFilter==="consumable") {
-return Boolean(meta.hpRestore||meta.mentalRestore||meta.staminaRestore);
+return Boolean(meta.hpRestore||meta.mentalRestore||meta.staminaRestore||meta.category==="stat_elixir"||meta.category==="aperture_expand");
 }
 if (this.currentInventoryFilter==="material") {
 return meta.category==="ore"||meta.category==="material"||meta.category==="herb"||meta.category==="food";

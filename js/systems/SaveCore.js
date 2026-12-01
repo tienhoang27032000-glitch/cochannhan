@@ -460,13 +460,13 @@ origin:_sanitizeSaveString(pl.origin,"righteous_clan",32),
 alignment:Math.round(_safeFiniteNumber(pl.alignment,20,-1000,1000)),
 fame:Math.floor(_safeFiniteNumber(pl.fame,0,0,99999999)),
 kills:Math.floor(_safeFiniteNumber(pl.kills,0,0,99999999)),
-baseMaxHp:Math.round(_safeFiniteNumber(pl.baseMaxHp,125,50,5000)),
+baseMaxHp:Math.round(_safeFiniteNumber(pl.baseMaxHp,125,50,50000)),
 hp:_safeFiniteNumber(pl.hp,125,1,999999999),
-baseAtk:Math.round(_safeFiniteNumber(pl.baseAtk,16,5,1000)),
-baseDef:Math.round(_safeFiniteNumber(pl.baseDef,8,1,1000)),
-baseSpd:Math.round(_safeFiniteNumber(pl.baseSpd,140,60,500)),
-baseVision:Math.round(_safeFiniteNumber(pl.baseVision,260,120,1000)),
-baseMaxMental:Math.round(_safeFiniteNumber(pl.baseMaxMental,110,40,5000)),
+baseAtk:Math.round(_safeFiniteNumber(pl.baseAtk,16,5,10000)),
+baseDef:Math.round(_safeFiniteNumber(pl.baseDef,8,1,10000)),
+baseSpd:Math.round(_safeFiniteNumber(pl.baseSpd,140,60,800)),
+baseVision:Math.round(_safeFiniteNumber(pl.baseVision,260,120,1500)),
+baseMaxMental:Math.round(_safeFiniteNumber(pl.baseMaxMental,110,40,20000)),
 mental:_safeFiniteNumber(pl.mental,110,0,99999999),
 stamina:_safeFiniteNumber(pl.stamina,100,0,100),
 primevalStones:Math.floor(_safeFiniteNumber(pl.primevalStones,60,0,999999999)),
@@ -479,10 +479,74 @@ daoMarks:cleanDaoMarks,
 pathAttainment:cleanAttain,
 pathAttainmentExp:cleanAttainExp,
 dreamClears:cleanDreams,
-inventory:cleanInventory
+inventory:cleanInventory,
+bodyTrainLevels:(()=>{
+const out={hp:0,atk:0,def:0,spd:0,mental:0,balanced:0,immortal:0};
+if (_isPlainObject(pl.bodyTrainLevels)) {
+for (const k of Object.keys(out)) out[k]=Math.floor(_safeFiniteNumber(pl.bodyTrainLevels[k],0,0,9999));
+}
+return out;
+})()
 };
-data.playerName=cleanName;
-data.realmName=_sanitizeSaveString(data.realmName,`${rank} Chuyển`,80);
+let effectiveRank=rank;
+let effectiveSub=subStage;
+let effectiveRealmName=_sanitizeSaveString(data.realmName,`${rank} Chuyển`,80);
+if (data.aperture&&data.aperture.isImmortal&&data.aperture.rank>=9) {
+const reqMarks=(global.VanCoApertureData&&global.VanCoApertureData.VENERABLE_REQ_DAO_MARKS)||300000;
+const reqMyriad=(global.VanCoApertureData&&global.VanCoApertureData.VENERABLE_REQ_MYRIAD_TRIBULATIONS)||3;
+const mainP=data.player.mainPath||"Quang Đạo";
+const mainM=Math.floor((data.player.daoMarks&&data.player.daoMarks[mainP])||0);
+const myriadPassed=Math.max(0,Math.floor((data.aperture.immortalAperture&&data.aperture.immortalAperture.myriadTribulationsPassed)||0));
+if (mainM<reqMarks||myriadPassed<reqMyriad) {
+effectiveRank=8;
+effectiveSub=4;
+data.aperture.rank=8;
+data.aperture.subStage=4;
+data.aperture.daoBlockadeBroken=Boolean(ap.daoBlockadeBroken);
+data.aperture.daoLordPath=null;
+data.aperture.naturalDaoMarksRefined=0;
+data.aperture.maxWallProgress=reqMyriad;
+data.aperture.wallProgress=Math.min(reqMyriad,myriadPassed);
+if (data.aperture.immortalAperture) {
+data.aperture.immortalAperture.subStageTribulationsRequired=reqMyriad;
+data.aperture.immortalAperture.gradeName="Thái Cổ Động Thiên (Á Tiên Tôn)";
+}
+if (data.aperture.immortalEssence) {
+const e8=Number(data.aperture.immortalEssence["8"]||0);
+const e9=Number(data.aperture.immortalEssence["9"]||0);
+if (e8<20&&e9>0) data.aperture.immortalEssence["8"]=20;
+}
+effectiveRealmName="Á Tiên Tôn (Bát Chuyển Cực Hạn)";
+const reasons=[];
+if (mainM<reqMarks) reasons.push(`Đạo Ngân ${mainP}: ${mainM.toLocaleString("vi-VN")}/${reqMarks.toLocaleString("vi-VN")}`);
+if (myriadPassed<reqMyriad) reasons.push(`Vạn Kiếp: ${myriadPassed}/${reqMyriad} lần`);
+data._venerableDemotionNotice={
+demoted:true,
+checkPath:mainP,
+bestMarks:mainM,
+reqMarks,
+myriadPassed,
+reqMyriad,
+reasons,
+message:`⚖️ [THIÊN ĐẠO CHỈNH CẢNH] File lưu Cửu Chuyển Tôn Giả chưa đủ điều kiện chứng đạo Thành Tôn (${reasons.join(" • ")}) — đã tự động điều chỉnh xuống 【Á Tiên Tôn (Bát Chuyển Cực Hạn)】! Hãy tích đủ 30 vạn Đạo Ngân & 3 lần Vạn Kiếp để chứng đạo Cửu Chuyển.`
+};
+}
+}
+if (data.aperture&&data.aperture.isImmortal&&effectiveRank===8&&effectiveSub===4) {
+effectiveRealmName="Á Tiên Tôn (Bát Chuyển Cực Hạn)";
+if (data.aperture.immortalAperture) data.aperture.immortalAperture.gradeName="Thái Cổ Động Thiên (Á Tiên Tôn)";
+} else if (effectiveRank<9&& /cửu chuyển|tôn giả|đạo chủ/i.test(effectiveRealmName)) {
+const subTbl=["Sơ Giai","Trung Giai","Cao Giai","Đỉnh Phong"];
+const rankTbl={1:"Nhất Chuyển",2:"Nhị Chuyển",3:"Tam Chuyển",4:"Tứ Chuyển",5:"Ngũ Chuyển",6:"Lục Chuyển",7:"Thất Chuyển",8:"Bát Chuyển"};
+effectiveRealmName=`${rankTbl[effectiveRank]||`${effectiveRank} Chuyển`} ${subTbl[effectiveSub]||"Sơ Giai"}${effectiveRank>=6?" (Cổ Tiên)" :""}`;
+}
+let finalCleanName=cleanName;
+if (effectiveRank<9&& /cửu chuyển/i.test(finalCleanName)) {
+finalCleanName=finalCleanName.replace(/Cửu Chuyển/gi,"Á Tiên Tôn");
+if (data.player) data.player.name=finalCleanName;
+}
+data.playerName=finalCleanName;
+data.realmName=effectiveRealmName||`${effectiveRank} Chuyển`;
 if (_isPlainObject(data.guSystem)) {
 const gs=data.guSystem;
 const guDb=(global.GuSystem&&global.GuSystem.GU_DATABASE)||{};
@@ -533,7 +597,7 @@ moveRank:Math.floor(_safeFiniteNumber(m.moveRank,1,1,9)),
 power:_safeFiniteNumber(m.power,40,10,99999999),
 essenceCost:_safeFiniteNumber(m.essenceCost,15,0.1,100),
 cooldown:_safeFiniteNumber(m.cooldown,5.0,1.0,60),
-requiredGuIds:m.requiredGuIds.map(id=>_sanitizeSaveString(id,"",64)).filter(Boolean)
+requiredGuIds:m.requiredGuIds.map(id=>_sanitizeSaveString(id,"",64)).filter(Boolean).slice(0,6)
 });
 }
 }
@@ -558,7 +622,17 @@ unlockedRecipeIds:Array.isArray(gs.unlockedRecipeIds)
 :[],
 refinementExp:Math.floor(_safeFiniteNumber(gs.refinementExp,0,0,9999999)),
 refinementPityStreak:Math.floor(_safeFiniteNumber(gs.refinementPityStreak,0,0,5)),
-preferredFlightGuInstanceId:typeof gs.preferredFlightGuInstanceId==="string"&&ownedIdSet.has(gs.preferredFlightGuInstanceId)?gs.preferredFlightGuInstanceId :null
+preferredFlightGuInstanceId:typeof gs.preferredFlightGuInstanceId==="string"&&ownedIdSet.has(gs.preferredFlightGuInstanceId)?gs.preferredFlightGuInstanceId :null,
+roleSlots:(()=>{
+const out={flight:null,speed:null,power:null,defense:null,vitality:null,cultivation:null,recon:null,efficiency:null};
+if (_isPlainObject(gs.roleSlots)) {
+for (const k of Object.keys(out)) {
+const v=gs.roleSlots[k];
+if (typeof v==="string"&&ownedIdSet.has(v)) out[k]=v;
+}
+}
+return out;
+})()
 };
 }
 if (_isPlainObject(data.map)) {

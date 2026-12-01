@@ -173,7 +173,7 @@ const rewardsHtml=isSpecial?`
 <strong style="color:#ffd700;">🎁 Chiến Lợi Phẩm ${rewardNote}:</strong>
 <div class="mt-5">💎 <strong>+${expectedStones.toLocaleString("vi-VN")}</strong> Nguyên Thạch | 🏅 <strong>+${expectedMerit.toLocaleString("vi-VN")}</strong> Cống Hiến | ☯ ${expectedHumanQiText}</div>
 <div class="sub-text mt-5">🪲 Thưởng qua ải: <strong>0–2 Cổ Trùng ngẫu nhiên (${st.reqRank} Chuyển)</strong></div>
-<div class="sub-text">📦 Rơi: ${_esc(st.dropPreview)}${!isFirstClear?" <em>(Cày lại: 35% tỷ lệ rơi; Xá Lợi Cổ cố định 1%)</em>" :""}</div>
+<div class="sub-text">📦 Rơi: ${_esc(st.dropPreview)}${!isFirstClear?" <em>(Cày lại: 35% tỷ lệ rơi; Xá Lợi Cổ cố định 5%)</em>" :""}</div>
 </div>`;
 
 const bodyHtml=`

@@ -11,7 +11,8 @@ if (!canvas|| !sys) return;
 const ctx=canvas.getContext("2d");
 const D=global.VanCoBlessedLandData;
 const W=canvas.width;const H=canvas.height;
-const cols=D.GRID_COLS;const rows=D.GRID_ROWS;
+const dims=(typeof sys.getGridDims==="function")?sys.getGridDims() :{cols:D.GRID_COLS,rows:D.GRID_ROWS};
+const cols=dims.cols;const rows=dims.rows;
 const padX=16;const padY=16;
 const cellW=(W - padX*2)/cols;
 const cellH=(H - padY*2)/rows;
@@ -57,7 +58,7 @@ ctx.strokeStyle=isSel?"#ffd700" :(tpl?tpl.color :"#5cc995");
 ctx.lineWidth=isSel?3.0 :1.6;
 ctx.strokeRect(x,y,w,h);
 
-ctx.font="24px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+ctx.font=(cols>=7?"18px sans-serif" :"22px sans-serif");ctx.textAlign="center";ctx.textBaseline="middle";
 ctx.fillText(tpl?tpl.icon :"🏡",x + w*0.5,y + h*0.38);
 
 ctx.font="bold 10.5px Georgia";ctx.fillStyle="#f2e9d8";
@@ -98,6 +99,62 @@ if (!host|| !sys|| !pl|| !D) return;
 // Phúc Địa nằm trong Tiên Khiếu: Phàm cảnh chỉ có Không Khiếu nên bị khóa hoàn toàn.
 if (typeof sys.isUnlocked==="function"&&!sys.isUnlocked()) {
 const curRank=(ap&&ap.rank)?ap.rank :1;
+
+const curAcresNow=Math.floor((ap&&ap.immortalAperture&&ap.immortalAperture.spaceAcres)||0);
+const tiersList=D.PLOT_EXPANSION_TIERS||[];
+const curTierIdx=Math.max(0,Math.min(tiersList.length - 1,sys.expansionTier||0));
+const curTierObj=tiersList[curTierIdx]||tiersList[0];
+const nextTierObj=tiersList[curTierIdx + 1]||null;
+const shardCnt=pl.getItemCount("aperture_shard");
+const nineCnt=pl.getItemCount("nine_heavens_fragment");
+const essAvail=Number((ap&&ap.immortalEssence&&ap.immortalEssence[rank])||0);
+const essName=ap&&ap.getEssenceQualityName?ap.getEssenceQualityName() :"Tiên Nguyên";
+const spaceMarksNow=typeof pl.getEffectiveDaoMarks==="function"?Math.floor(pl.getEffectiveDaoMarks("Không Gian Đạo")) :0;
+const mainAttProg=typeof pl.getPathAttainmentProgress==="function"?pl.getPathAttainmentProgress(pl.mainPath||"Lực Đạo") :{index:0,name:"Phàm Cấp"};
+
+const gridUpgradeHtml=nextTierObj
+?`<div class="sim-box" style="border-color:#ffd700;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 11px;">
+<div style="flex:1;min-width:220px;">
+<strong style="color:#ffd700;font-size:13px;">🏗️ Khai Hoang Lưới Ô Xây Dựng: ${_esc(curTierObj.name)} → ${_esc(nextTierObj.name)}</strong>
+<div class="sub-text" style="margin-top:2px;">${_esc(nextTierObj.desc)}</div>
+<div class="sub-text" style="margin-top:3px;color:${curAcresNow>=nextTierObj.reqAcres?"#7ef7c4" :"#ff9f43"};">Yêu cầu diện tích: <strong>${curAcresNow.toLocaleString("vi-VN")} / ${nextTierObj.reqAcres.toLocaleString("vi-VN")} mẫu</strong> • Chi phí: <strong>💎 ${nextTierObj.costStones.toLocaleString("vi-VN")} + 🌟 ${nextTierObj.costImmortal}</strong></div>
+</div>
+<button id="bl-btn-expand-grid" class="btn-primary" ${curAcresNow<nextTierObj.reqAcres?"disabled" :""} style="padding:8px 13px;white-space:nowrap;">${curAcresNow<nextTierObj.reqAcres?`🔒 Cần ${nextTierObj.reqAcres.toLocaleString("vi-VN")} mẫu` :`🏗️ Khai Hoang (+5 Ô • +4 Thú)`}</button>
+</div>`
+:`<div class="sim-box" style="border-color:#7ef7c4;padding:8px 10px;"><strong style="color:#7ef7c4;">👑 Lưới Ô Xây Dựng Đã Đạt Cực Hạn (8×5 = 40 Ô • Tối Đa 28 Linh Thú)!</strong></div>`;
+
+const methodCardsHtml=(D.EXPANSION_METHODS||[]).map(m=>{
+const okRank=rank>=m.reqRank;
+const okAtt=mainAttProg.index>=(m.reqAttainIndex||0);
+const hasAlt=Boolean(m.altItemId&&pl.getItemCount(m.altItemId)>=(m.altItemCount||1)&&(!m.altItem2Id||pl.getItemCount(m.altItem2Id)>=(m.altItem2Count||1)));
+const estAcres=m.acresGain + (m.spaceMarkScale>0?Math.min(6500,Math.round(spaceMarksNow*m.spaceMarkScale)) :0);
+const costParts=[];
+if (hasAlt) {
+const alt1Lbl=m.altItemId==="nine_heavens_fragment"?"✨ Mảnh Cửu Thiên" :"🌌 Mảnh Tiên Khiếu";
+costParts.push(`<span style="color:#7ef7f0;">${m.altItemCount}x ${alt1Lbl}${m.altItem2Id?` + ${m.altItem2Count}x ✨ Mảnh Cửu Thiên` :""} (Miễn Đá!)</span>`);
+} else {
+if (m.costStones>0) costParts.push(`💎 ${m.costStones.toLocaleString("vi-VN")}`);
+if (m.costImmortal>0) costParts.push(`🌟 ${m.costImmortal}`);
+}
+if (m.anyMaterialCount>0) costParts.push(`📦 ${m.anyMaterialCount}x Cổ Tài`);
+if (m.costEssenceBeads>0) costParts.push(`⚡ ${m.costEssenceBeads} ${essName}`);
+if (m.costHumanQi>0) costParts.push(`☯ ${m.costHumanQi} Nhân Khí`);
+if (m.costMental>0) costParts.push(`🧠 ${m.costMental}`);
+const reqNote=[];
+if (!okRank) reqNote.push(`Cần ${m.reqRank}C`);
+if (!okAtt) reqNote.push(`Cần ${pl.mainPath} ${m.reqAttainLabel}`);
+return `
+<div class="bl-expand-card ${(!okRank|| !okAtt)?"locked" :""}" style="border-color:${m.color};">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+<strong style="color:${m.color};font-size:12.5px;">${m.icon} ${_esc(m.name)}</strong>
+<span class="badge" style="border-color:${m.color};color:${m.color};font-size:10px;">+${estAcres.toLocaleString("vi-VN")} mẫu</span>
+</div>
+<div class="sub-text" style="font-size:10.8px;margin-top:3px;line-height:1.4;">${_esc(m.desc)}</div>
+<div class="sub-text" style="font-size:10.5px;margin-top:4px;color:#ffeaa7;">Tiêu hao: ${costParts.join(" • ")}</div>
+<button class="btn-mini btn-primary bl-btn-expand-method mt-5" data-emethod="${_esc(m.id)}" style="width:100%;" ${(!okRank|| !okAtt)?"disabled" :""}>${reqNote.length>0?`🔒 ${reqNote.join(" • ")}` :`${m.icon} Thực Hiện (+${estAcres.toLocaleString("vi-VN")} mẫu)`}</button>
+</div>`;
+}).join("");
+
 host.innerHTML=`
 <div class="card-box" style="border-color:#8a7a5a;text-align:center;padding:26px 16px;">
 <div style="font-size:46px;line-height:1;">🔒</div>
@@ -152,7 +209,10 @@ threatBannerHtml=`
 }
 
 // Inspector Panel for selected plot
-const idx=Math.max(0,Math.min(D.GRID_COLS*D.GRID_ROWS - 1,sys.selectedPlotIdx||0));
+const gridDims=(typeof sys.getGridDims==="function")?sys.getGridDims() :{cols:D.GRID_COLS,rows:D.GRID_ROWS,maxPlots:D.GRID_COLS*D.GRID_ROWS,maxWildlife:12};
+const totalPlots=gridDims.cols*gridDims.rows;
+const maxWildCap=gridDims.maxWildlife||12;
+const idx=Math.max(0,Math.min(totalPlots - 1,sys.selectedPlotIdx||0));
 const selPlot=sys.plots[idx];
 let inspectorHtml="";
 if (selPlot) {
@@ -216,7 +276,7 @@ ${threatBannerHtml}
 <div class="card-box mb-10" style="border-color:#5cc995;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
 <div>
-<strong style="color:#ffd700;font-size:15px;">${landIcon} ${_esc(landTitle)} — ${bCount}/20 Ô Đã Xây • ${prod.totalSynergyCount} Chuỗi Sinh Thái</strong> <span class="badge" style="border-color:${isGrotto?"#7ef7f0" :"#5cc995"};color:${isGrotto?"#7ef7f0" :"#7ef7c4"};">${isGrotto?"🌌 Động Thiên (8–9C • Thiên Linh)" :"🏡 Phúc Địa (6–7C • Địa Linh)"}</span>
+<strong style="color:#ffd700;font-size:15px;">${landIcon} ${_esc(landTitle)} — ${bCount}/${totalPlots} Ô Đã Xây • ${prod.totalSynergyCount} Chuỗi Sinh Thái</strong> <span class="badge" style="border-color:${isGrotto?"#7ef7f0" :"#5cc995"};color:${isGrotto?"#7ef7f0" :"#7ef7c4"};">${isGrotto?"🌌 Động Thiên (8–9C • Thiên Linh)" :"🏡 Phúc Địa (6–7C • Địa Linh)"}</span>
 <div class="sub-text" style="margin-top:3px;">Sản lượng tự động: <strong style="color:#7ef7c4;">💎 +${prod.stonesPerMin}/phút</strong>${prod.immPerMin>0?` • <strong style="color:#ffd700;">🌟 +${prod.immPerMin}/phút</strong>` :""} • Trận Pháp Hộ Địa: <strong style="color:#4ce6ff;">Lv.${sys.formationLevel}/5</strong> • Thắng Phòng Thủ: <strong>${sys.defensesWon}</strong></div>
 <div class="sub-text" style="margin-top:3px;color:#ffeaa7;">Kho đang tích tụ: <strong>${storedText}</strong></div>
 </div>
@@ -241,9 +301,25 @@ ${threatBannerHtml}
 ${inspectorHtml}
 </div>
 </div>
+<div class="card-box mt-10" style="border-color:#c278ff;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+<div>
+<h3 style="margin:0;color:#e0aaff;">🌌 Mở Rộng ${landTypeName} &amp; Khai Hoang Địa Mạch (${curAcresNow.toLocaleString("vi-VN")} mẫu • Tốc Thời Gian x${ap&&ap.immortalAperture?(ap.immortalAperture.timeRatio||12) :12})</h3>
+<span class="sub-text">Càng nhiều mẫu diện tích: Thế giới khám phá 2.5D càng rộng, Tiên Nguyên sinh ra nhanh hơn &amp; mở khóa tới 40 ô xây dựng + 28 Linh Thú!</span>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;">
+<span class="badge" style="border-color:#7ef7f0;color:#7ef7f0;">🌌 Mảnh Tiên Khiếu: ${shardCnt}</span>
+<span class="badge" style="border-color:#c278ff;color:#e0aaff;">✨ Mảnh Cửu Thiên: ${nineCnt}</span>
+<span class="badge" style="border-color:#ffd700;color:#ffd700;">⚡ ${essAvail.toFixed(1)} ${essName}</span>
+</div>
+</div>
+${gridUpgradeHtml}
+<div class="bl-expand-grid mt-10">${methodCardsHtml}</div>
+<p class="sub-text mt-5" style="color:#9eb5ad;">💡 Mẹo kiếm Mảnh Vỡ miễn phí: Thắng <strong>🦹 Đánh Đạo Tặc / 🌩️ Đón Tai Kiếp</strong>, đập <strong>☄️ Thiên Ngoại Thiên Thạch</strong>, hạ <strong>Cổ Tiên ngoài Ngũ Vực</strong>, chọn <strong>🌌 Thôn Tính</strong> tại Tàn Ảnh Truyền Thừa Ngũ Vực hoặc mua tại <strong>Bảo Hoàng Thiên</strong>!</p>
+</div>
 <div class="card-box mt-10" style="border-color:#7ef7c4;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-<h3 style="margin:0;color:#7ef7c4;">🐾 Sinh Thái Thuần Dưỡng (${sys.getTamedWildlifeCount()}/12 Linh Thú Định Cư)</h3>
+<h3 style="margin:0;color:#7ef7c4;">🐾 Sinh Thái Thuần Dưỡng (${sys.getTamedWildlifeCount()}/${maxWildCap} Linh Thú Định Cư)</h3>
 <span class="sub-text">Tiến vào ${landTypeName} lại gần 40 loài sinh vật & dị thú và nhấn <strong>[E]</strong> để thuần dưỡng! Phân công vào ô công trình để tăng +25% đặc sản &amp; buff ô đó.</span>
 </div>
 <div id="bl-tamed-wildlife-grid" class="maps-grid mt-10"></div>
@@ -259,12 +335,12 @@ const rect=cv.getBoundingClientRect();
 const lx=((e.clientX - rect.left)/Math.max(1,rect.width))*cv.width;
 const ly=((e.clientY - rect.top)/Math.max(1,rect.height))*cv.height;
 const padX=16;const padY=16;
-const cellW=(cv.width - padX*2)/D.GRID_COLS;
-const cellH=(cv.height - padY*2)/D.GRID_ROWS;
+const cellW=(cv.width - padX*2)/gridDims.cols;
+const cellH=(cv.height - padY*2)/gridDims.rows;
 const col=Math.floor((lx - padX)/cellW);
 const row=Math.floor((ly - padY)/cellH);
-if (col>=0&&col<D.GRID_COLS&&row>=0&&row<D.GRID_ROWS) {
-sys.selectedPlotIdx=row*D.GRID_COLS + col;
+if (col>=0&&col<gridDims.cols&&row>=0&&row<gridDims.rows) {
+sys.selectedPlotIdx=row*gridDims.cols + col;
 this.renderBlessedLandTab();
 }
 });
@@ -325,6 +401,21 @@ this.addLog(res.message,"warning");
 this.updateHubTopbar();
 this.renderBlessedLandTab();
 }
+});
+const bExpGrid=host.querySelector("#bl-btn-expand-grid");
+if (bExpGrid) bExpGrid.addEventListener("click",()=>{
+const res=sys.expandPlotGrid();
+this.addLog(res.message,res.success?"cultivation" :"warning");
+this.updateHubTopbar();
+this.renderBlessedLandTab();
+});
+host.querySelectorAll(".bl-btn-expand-method").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const res=sys.executeLandExpansion(btn.getAttribute("data-emethod"));
+this.addLog(res.message,res.success?"cultivation" :"warning");
+this.updateHubTopbar();
+this.renderBlessedLandTab();
+});
 });
 const selPasture=host.querySelector("#bl-pasture-select");
 if (selPasture) selPasture.addEventListener("change",()=>{

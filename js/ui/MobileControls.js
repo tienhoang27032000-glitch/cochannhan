@@ -20,7 +20,8 @@ tabs:[
 {id:"tab-maps",label:"🗺️ Bản Đồ"},
 {id:"tab-five-regions",label:"🌍 Ngũ Vực"},
 {id:"tab-reverse-flow",label:"🌊 Nghịch Lưu"},
-{id:"__three_kings__",label:"🦋 Tam Vương"}
+{id:"__three_kings__",label:"🦋 Tam Vương"},
+{id:"__training_map__",label:"🥋 Luyện Tập"}
 ]
 },
 {
@@ -35,6 +36,7 @@ tabs:[
 id:"cat_arsenal",icon:"🪲",label:"Cổ & Thú",
 tabs:[
 {id:"tab-gu-storage",label:"🪲 Kho Cổ"},
+{id:"tab-gu-roles",label:"🎯 Gán Cổ"},
 {id:"tab-killer-moves",label:"⚡ Sát Chiêu"},
 {id:"tab-gu-house",label:"🏛️ Cổ Ốc"},
 {id:"tab-beast-army",label:"🐺 Thú Triều"}
@@ -301,8 +303,9 @@ this._joystickMetrics=null;
 this.requestSync(true);
 }
 });
-const triggerEntryFs=()=>{
+const triggerEntryFs=(e)=>{
 if (this._triedAutoFs||this._userExitedFs) return;
+if (e&&e.target&&e.target.closest&&e.target.closest(".modal-backdrop, .m-modal-backdrop, input, select, textarea, button")) return;
 if (document.fullscreenElement||document.webkitFullscreenElement) {this._triedAutoFs=true;return;}
 this._triedAutoFs=true;
 this.requestAutoFullscreenOnEntry();
@@ -315,6 +318,7 @@ setTimeout(()=>{if (!this._userExitedFs&& !document.fullscreenElement) this.requ
 
 onScreenChange(screenName) {
 if (this._destroyed) return;
+this._syncOrientationClasses();
 if (this.el.battleMenuModal) this.el.battleMenuModal.classList.add("hidden");
 if (screenName!=="battle") {
 this.resetAllControls();
@@ -344,13 +348,11 @@ document.body.appendChild(overlay);
 }
 this._on(overlay.querySelector("#btn-mobile-enter-landscape"),"click",async ()=>{
 this._userExitedFs=false;
-await this.enterFullscreenAndLandscape();
-// If fullscreen succeeded (or browser is iOS Safari lacking Fullscreen API while already landscape), hide overlay!
-const isFs=Boolean(document.fullscreenElement||document.webkitFullscreenElement);
-const isLand=window.innerWidth>=window.innerHeight;
-if (isFs||isLand) {
 this._dismissedFsOverlay=true;
-}
+document.body.classList.add("ignore-portrait-lock");
+overlay.classList.remove("is-visible");
+await this.enterFullscreenAndLandscape();
+this._syncOrientationClasses();
 this._syncRotateAndFullscreenPrompt();
 });
 this._on(overlay.querySelector("#btn-mobile-bypass-portrait"),"click",()=>{
@@ -481,15 +483,18 @@ this._renderHubNavUI();
 }
 
 syncHubState() {
+this._syncOrientationClasses();
 const g=this.game;
 if (!g|| !g.player|| !g.aperture) return;
 const pl=g.player;
 const ap=g.aperture;
 if (this.el.mHubName) this.el.mHubName.textContent=pl.name||"Phương Nguyên";
 if (this.el.mHubRealm) {
+const isPseudoM=typeof ap.isPseudoVenerable==="function"&&ap.isPseudoVenerable();
 const subNames=["Sơ","Trung","Cao","Đỉnh"];
-const shortR=ap.isImmortal?`${ap.rank}C Tiên` :`${ap.rank}C ${subNames[ap.subStage]||""}`;
+const shortR=isPseudoM?"Á Tiên Tôn" :(ap.isImmortal?(ap.rank>=9?"9C Tôn Giả" :`${ap.rank}C Tiên`) :`${ap.rank}C ${subNames[ap.subStage]||""}`);
 this.el.mHubRealm.textContent=shortR.trim();
+this.el.mHubRealm.style.color=isPseudoM?"#00e5ff" :(ap.rank>=9?"#ffd700" :"");
 }
 if (this.el.mHubHp) {
 const hpCur=Math.ceil(pl.hp||0);
@@ -544,6 +549,10 @@ if (tid==="__three_kings__") {
 const btnSb=document.getElementById("btn-sidebar-three-kings");
 if (btnSb) btnSb.click();
 else if (g&&g.threeKingsStory) g.threeKingsStory.open();
+return;
+}
+if (tid==="__training_map__") {
+if (g&&g.trainingSandbox) g.trainingSandbox.enterTrainingArena();
 return;
 }
 if (g&&g.ui) g.ui.switchHubTab(tid);
@@ -688,6 +697,7 @@ bMenuModal.innerHTML=`
 <button id="m-bmenu-enslave" class="btn-primary">⛓️ Thu Thú [H]</button>
 <button id="m-bmenu-form" class="btn-secondary">🐺 Trận Hình [Y]</button>
 <button id="m-bmenu-overdrive" class="btn-accent">🔥 Bộc Phát [B]</button>
+<button id="m-bmenu-training" class="btn-primary hidden">🛠️ Studio Luyện Tập</button>
 <button id="m-bmenu-settings" class="btn-secondary">⚙️ Cài Đặt</button>
 <button id="m-bmenu-fs" class="btn-secondary">⛶ Toàn Màn</button>
 <button id="m-bmenu-retreat" class="btn-danger" style="grid-column:1/-1;">🏃 Rút Lui Về Đại Bản Doanh</button>
@@ -778,6 +788,8 @@ if (!this.el.battleMenuModal) return;
 if (this.el.battleMenuZoomLbl&&this.game&&this.game.map) {
 this.el.battleMenuZoomLbl.textContent=`${Math.round((this.game.map.camera.zoom||1)*100)}%`;
 }
+const trBtn=this.el.battleMenuModal.querySelector("#m-bmenu-training");
+if (trBtn) trBtn.classList.toggle("hidden",!(this.game&&this.game.activeStage&&this.game.activeStage.isTrainingMap));
 this.el.battleMenuModal.classList.remove("hidden");
 });
 this._on(bMenuModal.querySelector("#m-bmenu-close"),"click",closeBatMenu);
@@ -797,6 +809,7 @@ this._on(bMenuModal.querySelector("#m-bmenu-gh"),"click",()=>{closeBatMenu();if 
 this._on(bMenuModal.querySelector("#m-bmenu-enslave"),"click",()=>{closeBatMenu();if (this.game&&this.game.beastArmy) this.game.beastArmy.attemptEnslaveNearestBeast();});
 this._on(bMenuModal.querySelector("#m-bmenu-form"),"click",()=>{closeBatMenu();if (this.game&&this.game.beastArmy) this.game.beastArmy.cycleFormation();});
 this._on(bMenuModal.querySelector("#m-bmenu-overdrive"),"click",()=>{closeBatMenu();if (this.game&&this.game.combat) this.game.combat.activateBattleOverdrive();});
+this._on(bMenuModal.querySelector("#m-bmenu-training"),"click",()=>{closeBatMenu();if (this.game&&this.game.trainingUI) this.game.trainingUI.openStudio();});
 this._on(bMenuModal.querySelector("#m-bmenu-settings"),"click",()=>{closeBatMenu();if (global.vanCoSettings) global.vanCoSettings.open();});
 this._on(bMenuModal.querySelector("#m-bmenu-fs"),"click",()=>{closeBatMenu();this.toggleFullscreen();});
 this._on(bMenuModal.querySelector("#m-bmenu-retreat"),"click",()=>{closeBatMenu();if (this.game&&typeof this.game.retreatToHub==="function") this.game.retreatToHub();});
@@ -952,6 +965,7 @@ if (this.el.battleMenuZoomLbl) this.el.battleMenuZoomLbl.textContent=txt;
 };
 this._on(canvas,"touchstart",(e)=>{
 if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
+if (document.querySelector(".modal-backdrop:not(.hidden), .m-modal-backdrop:not(.hidden)")) return;
 if (e.touches&&e.touches.length>=2&&this.game.map) {
 e.preventDefault();
 const t0=e.touches[0];const t1=e.touches[1];
@@ -962,6 +976,7 @@ this._pinchGraceUntil=performance.now() + 260;
 },{passive:false});
 this._on(canvas,"touchmove",(e)=>{
 if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
+if (document.querySelector(".modal-backdrop:not(.hidden), .m-modal-backdrop:not(.hidden)")) return;
 if (e.touches&&e.touches.length>=2&&this._pinchStartDist>10&&this.game.map) {
 e.preventDefault();
 const t0=e.touches[0];const t1=e.touches[1];
@@ -978,6 +993,7 @@ if (!e.touches||e.touches.length<2) this._pinchStartDist=0;
 
 this._on(canvas,"pointerdown",(e)=>{
 if (!this.isMobileActive|| !this.game||this.game.currentScreen!=="battle") return;
+if (this.game.trainingSandbox&&this.game.trainingSandbox.active&&(this.game.trainingSandbox.brushActive||this.game.trainingSandbox.spawnTapMode)) return;
 if (this._pinchGraceUntil&&performance.now()<this._pinchGraceUntil) return;
 this._canvasPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
 if (this._canvasPointers.size===1&&this.game.map) {
@@ -1207,10 +1223,11 @@ objText=`${shortName} • ${st.kills||0}/${st.targetKills||10}`;
 progPct=Math.min(100,Math.round(((st.kills||0)/Math.max(1,st.targetKills||10))*100));
 }
 }
-const topSig=`${ap.rank}|${Math.ceil(pl.hp)}/${pl.maxHp}|${essPct}|${objText}|${progPct}`;
+const isPseudoBat=typeof ap.isPseudoVenerable==="function"&&ap.isPseudoVenerable();
+const topSig=`${ap.rank}|${ap.subStage}|${Math.ceil(pl.hp)}/${pl.maxHp}|${essPct}|${objText}|${progPct}`;
 if (this._hudCache.topSig!==topSig) {
 this._hudCache.topSig=topSig;
-if (this.el.mBatRealm) this.el.mBatRealm.textContent=`${ap.rank}C`;
+if (this.el.mBatRealm) this.el.mBatRealm.textContent=isPseudoBat?"Á Tôn" :(ap.rank>=9?"9C Tôn" :`${ap.rank}C`);
 if (this.el.mBatHpTxt) this.el.mBatHpTxt.textContent=`${fmtCompact(Math.ceil(pl.hp))}/${fmtCompact(pl.maxHp)}`;
 if (this.el.mBatHpFill) this.el.mBatHpFill.style.width=`${hpPct}%`;
 if (this.el.mBatEssFill) this.el.mBatEssFill.style.width=`${essPct}%`;

@@ -112,6 +112,11 @@ scr.innerHTML=`
 </div>
 </div>
 <div class="dream-stage-wrap">
+<div class="exp-hp-hud" id="rf-hp-hud">
+<div class="exp-hp-row"><span id="rf-hp-floor-tag" class="exp-hp-realm">Tầng 1</span><span id="rf-hp-txt" class="exp-hp-txt">❤️ 100/100</span></div>
+<div class="exp-bar-track"><div id="rf-hp-fill" class="exp-bar-fill hp" style="width:100%;"></div><div id="rf-sh-fill" class="exp-bar-fill sh" style="width:0%;"></div></div>
+<div id="rf-rev-sub" class="exp-ess-sub">🌊 Nghịch Lưu Hà • Đấm Đá Tay Không</div>
+</div>
 <canvas id="reverseFlowCanvas" width="900" height="560"></canvas>
 <div id="rf-boon-overlay" class="rf-boon-overlay hidden">
 <div class="rf-boon-header">
@@ -166,11 +171,17 @@ this._finishRun(true);
 });
 scr.querySelector("#rf-btn-close").addEventListener("click",()=>this.close());
 scr.querySelector("#rf-btn-reroll").addEventListener("click",()=>this._rerollBoons());
-scr.querySelector("#rf-act-1").addEventListener("click",()=>this._castPunch());
-scr.querySelector("#rf-act-2").addEventListener("click",()=>this._castSpinKick());
-scr.querySelector("#rf-act-3").addEventListener("click",()=>this._castFlyingKick());
-scr.querySelector("#rf-act-jump").addEventListener("click",()=>this._triggerJump());
-scr.querySelector("#rf-act-dash").addEventListener("click",()=>this._triggerDash());
+const tap=(sel,fn)=>{
+const el=scr.querySelector(sel);
+if (!el) return;
+if (global.vanCoBindInstantTap) global.vanCoBindInstantTap(el,fn);
+else el.addEventListener("click",fn);
+};
+tap("#rf-act-1",()=>this._castPunch());
+tap("#rf-act-2",()=>this._castSpinKick());
+tap("#rf-act-3",()=>this._castFlyingKick());
+tap("#rf-act-jump",()=>this._triggerJump());
+tap("#rf-act-dash",()=>this._triggerDash());
 
 const toLogical=(e)=>{
 const rect=this._canvas.getBoundingClientRect();
@@ -234,7 +245,8 @@ thirdHitWave:0,jumpWave:0,dashRam:0,currentResist:0,dmgReduce:0,
 reflectPct:0,bonusKickOnPunch:0,revives:0,regenPctPerSec:0,auraBrawl:0,stunAllOnUlt:false
 };
 
-const baseMaxHp=Math.max(190,Math.min(2600,Math.round(190 + (g.aperture?g.aperture.rank :1)*105)));
+const _extraBodyHp=Math.max(0,Math.round(((g.player&&g.player.baseMaxHp)||110) - 110));
+const baseMaxHp=Math.max(190,Math.min(5000,Math.round(190 + (g.aperture?g.aperture.rank :1)*105 + _extraBodyHp*0.65)));
 this.pl={
 x:this.W*0.5,y:this.H*0.72,z:0,vz:0,jumpCount:0,maxJumps:1,
 hp:baseMaxHp,baseMaxHp,maxHp:baseMaxHp,shield:0,
@@ -753,7 +765,18 @@ _gRf.ui.addLog(`💀 Tử vong tại Tầng ${this.floor} Nghịch Lưu Hà! [${
 if (typeof _gRf.autoSaveNow==="function") _gRf.autoSaveNow("combat_death");
 }
 ov.querySelector("#rf-res-summary").textContent=`Vượt thành công ${this.floorsCleared} tầng (Đấm đá tay không) • Hạ gục ${this.totalKills} đối thủ • ${this.activeBoons.length} cường hóa Võ Đạo.${_deathNote}`;
-ov.querySelector("#rf-res-reward").textContent=res.rewardLine;
+let _rfBodyNote="";
+if (this.floorsCleared>=2&&this.sys&&this.sys.game&&this.sys.game.player&&typeof this.sys.game.player.grantPermanentPureStats==="function") {
+const _bHp=Math.min(80,this.floorsCleared*4);
+const _bAtk=Math.min(16,Math.max(1,Math.floor(this.floorsCleared / 2)));
+const _bDef=Math.min(12,Math.floor(this.floorsCleared / 3));
+const _bRes=this.sys.game.player.grantPermanentPureStats({hp:_bHp,atk:_bAtk,def:_bDef});
+if (_bRes.changed) {
+_rfBodyNote=` • 💪 Tôi Thân Nghịch Lưu: ${_bRes.parts.join(", ")}`;
+if (this.sys.game.ui) this.sys.game.ui.addLog(`🌊 [Nghịch Lưu Tôi Thân] Vượt ${this.floorsCleared} tầng nhận vĩnh viễn: ${_bRes.parts.join(", ")}!`,"cultivation");
+}
+}
+ov.querySelector("#rf-res-reward").textContent=res.rewardLine + _rfBodyNote;
 ov.classList.remove("hidden");
 }
 
@@ -970,6 +993,17 @@ if (!this._screen) return;
 const pl=this.pl;
 const shStr=pl.shield>0?` (+${Math.round(pl.shield)}🛡️)` :"";
 this._screen.querySelector("#rf-hud-hp").textContent=`❤️ ${Math.ceil(pl.hp)}/${pl.maxHp}${shStr}`;
+const rfHpFill=this._screen.querySelector("#rf-hp-fill");
+const rfShFill=this._screen.querySelector("#rf-sh-fill");
+const rfHpTxt=this._screen.querySelector("#rf-hp-txt");
+const rfFlTag=this._screen.querySelector("#rf-hp-floor-tag");
+const rfRevSub=this._screen.querySelector("#rf-rev-sub");
+const rfMax=Math.max(1,pl.maxHp||100);
+if (rfHpFill) rfHpFill.style.width=`${Math.max(0,Math.min(100,(pl.hp / rfMax)*100)).toFixed(1)}%`;
+if (rfShFill) rfShFill.style.width=`${Math.max(0,Math.min(100,((pl.shield||0) / rfMax)*100)).toFixed(1)}%`;
+if (rfHpTxt) rfHpTxt.textContent=`❤️ ${Math.ceil(pl.hp)}/${pl.maxHp}${shStr}`;
+if (rfFlTag) rfFlTag.textContent=`Tầng ${this.floor}`;
+if (rfRevSub) rfRevSub.textContent=this.boonStats&&this.boonStats.revives>0?`🔥 Hồi sinh: ${this.boonStats.revives} • Địch: ${this.enemies.length + this.spawnLeft}` :`🌊 Địch còn: ${this.enemies.length + this.spawnLeft}`;
 this._screen.querySelector("#rf-hud-floor").textContent=`🌊 Tầng ${this.floor}${this.isBossFloor?" (BOSS)" :""} | Địch: ${this.enemies.length + this.spawnLeft}`;
 this._screen.querySelector("#rf-hud-bank").textContent=`💎 ${this.bankedStones.toLocaleString("vi-VN")} | 🥊 ${this.activeBoons.length} Võ Đạo`;
 const b2=this._screen.querySelector("#rf-act-2");

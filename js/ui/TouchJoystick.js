@@ -30,6 +30,7 @@ _mount(opts) {
 if (!this.parentEl) return;
 const root=document.createElement("div");
 root.className="vjoy-zone";
+root.style.touchAction="none";
 if (opts.id) root.id=opts.id;
 root.innerHTML=`
 <div class="vjoy-base">
@@ -114,5 +115,36 @@ if (!visible&&this.reset) this.reset();
 }
 }
 
+TouchJoystick.bindInstantTap=function(el,handler,opts={}) {
+if (!el||typeof handler!=="function") return;
+if (el.dataset&&el.dataset.vancoTapBound==="1") return;
+if (el.dataset) el.dataset.vancoTapBound="1";
+el.style.touchAction="none";
+let lastTapAt=0;
+el.addEventListener("pointerdown",(e)=>{
+if (e.pointerType==="mouse"&&e.button!==0) return;
+if (el.disabled) return;
+e.preventDefault();
+e.stopPropagation();
+lastTapAt=performance.now();
+el.classList.add("is-pressed");
+setTimeout(()=>el.classList.remove("is-pressed"),110);
+try {handler(e);} finally {
+if (typeof el.blur==="function") el.blur();
+}
+},{passive:false});
+el.addEventListener("click",(e)=>{
+if (el.disabled) return;
+if (performance.now() - lastTapAt<420) {
+e.preventDefault();
+e.stopPropagation();
+return;
+}
+e.stopPropagation();
+handler(e);
+if (typeof el.blur==="function") el.blur();
+});
+};
+global.vanCoBindInstantTap=TouchJoystick.bindInstantTap;
 global.TouchJoystick=TouchJoystick;
 })(window);

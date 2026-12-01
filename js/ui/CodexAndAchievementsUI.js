@@ -28,7 +28,7 @@ function _openGuDetailCodexModal(guTpl,ui) {
 const db=(global.GuSystem&&global.GuSystem.GU_DATABASE)||{};
 const G=global.GuSystem;
 const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
-const foodMeta=itemDb[guTpl.foodItemId]||{icon:"📦",name:guTpl.foodItemId||"Nguyên Thạch"};
+const foodMeta=(guTpl.noFoodNeeded||guTpl.id==="xuan_thu_thien_gu")?{icon:"⏳",name:"Không cần ăn (Tự uống nước Quang Âm)"} :(itemDb[guTpl.foodItemId]||{icon:"📦",name:guTpl.foodItemId||"Cổ Tài"});
 const recs=(global.VanCoGuData&&global.VanCoGuData.REFINEMENT_RECIPES)||[];
 const craftedBy=recs.filter(r=>r.resultGuId===guTpl.id);
 const usedIn=recs.filter(r=>Array.isArray(r.ingredients)&&r.ingredients.some(ing=>ing.type==="gu"&&ing.id===guTpl.id));

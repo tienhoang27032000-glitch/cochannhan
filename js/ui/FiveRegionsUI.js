@@ -63,10 +63,16 @@ host.innerHTML=`
 `;
 
 const bLast=host.querySelector("#fr-btn-quick-last");
-if (bLast) bLast.addEventListener("click",()=>sys.openRegion(sys.lastRegionId));
+if (bLast) bLast.addEventListener("click",()=>{
+if (typeof bLast.blur==="function") bLast.blur();
+if (sys.explorer&&sys.explorer.active) return;
+sys.openRegion(sys.lastRegionId);
+});
 
 host.querySelectorAll(".fr-btn-enter").forEach(btn=>{
 btn.addEventListener("click",()=>{
+if (typeof btn.blur==="function") btn.blur();
+if (sys.explorer&&sys.explorer.active) return;
 sys.openRegion(btn.getAttribute("data-rid"));
 });
 });

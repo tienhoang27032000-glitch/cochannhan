@@ -16,6 +16,21 @@ return `
 </div>
                     `;
 }).join("");
+const GP=global.VanCoGuProfileSystem;
+let netBar=document.getElementById("hub-equipped-gu-net-stats");
+if (!netBar&&d.hubEquippedGuBar.parentNode) {
+netBar=document.createElement("div");
+netBar.id="hub-equipped-gu-net-stats";
+netBar.className="gu-net-loadout-strip";
+d.hubEquippedGuBar.parentNode.appendChild(netBar);
+}
+if (netBar&&GP) {
+const tot=GP.computeEquippedLoadoutSummary(this.guSystem);
+const chips=GP.formatEquipNetChips(tot);
+netBar.innerHTML=chips.length>0
+?`<span class="sub-text" style="font-size:11px;">⚖️ Tổng chỉ số &amp; hạn chế từ ${tot.activeCount} Cổ Ô 1–8:</span> ` + chips.map(c=>`<span class="badge" style="border-color:${c.color};color:${c.color};font-size:10px;padding:1px 6px;">${global.UIManager.escapeHtml(c.text)}</span>`).join(" ")
+:`<span class="sub-text" style="font-size:11px;">⚖️ Lắp Cổ Trùng vào 8 Ô Xuất Chiến để nhận chỉ số riêng (mỗi Cổ có điểm mạnh &amp; hạn chế riêng!).</span>`;
+}
 }
 let list=[...this.guSystem.getFilteredGuList(this.currentGuFilter)];
 if (this.guSearchQuery) {
@@ -45,14 +60,15 @@ const rankName=G.getRankName?G.getRankName(gu.rank) :`${gu.rank} Chuyển`;
 const _flySpec=(G&&typeof G.getGuFlightSpec==="function")?G.getGuFlightSpec(gu) :null;
 const _lk=_guLockMap.get(gu.instanceId);
 const statusTag= !gu.isRefined?"[Hoang Dã]" :(_lk?`[${_lk.shortBadge}]` :((gu.equippedSlot!==null?`[Ô ${gu.equippedSlot + 1}]` :"") + (_flySpec?" 🪽" :"")));
-const hungerPct=Math.max(0,Math.min(100,Math.round(gu.hunger||0)));
+const noFood=Boolean(G&&typeof G.isNoFoodGu==="function"?G.isNoFoodGu(gu) :(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu"));
+const hungerPct=noFood?100 :Math.max(0,Math.min(100,Math.floor(gu.hunger||0)));
 return `
 <div class="item-card rank-border-${Number(gu.rank)||1} ${isSel?"selected" :""}" data-gu-inst="${global.UIManager.escapeHtml(gu.instanceId)}">
 <div class="icon gu-card-icon-wrap">${global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gu,48,"gu-card-art") :global.UIManager.escapeHtml(gu.icon)}</div>
 <div class="name">${vitalStar}${global.UIManager.escapeHtml(gu.name)}</div>
 <div class="rank-tag">${global.UIManager.escapeHtml(rankName)} ${global.UIManager.escapeHtml(statusTag)}</div>
-<div class="gu-hunger-mini" title="Độ no: ${hungerPct}%">
-<div class="gu-hunger-mini-fill ${hungerPct<30?"low" :""}" style="width:${hungerPct}%;"></div>
+<div class="gu-hunger-mini" title="${noFood?"⏳ Tự uống nước Quang Âm Trường Hà (Không cần ăn)" :`Độ no: ${hungerPct}%`}">
+<div class="gu-hunger-mini-fill ${!noFood&&hungerPct<30?"low" :""}" style="width:${hungerPct}%;${noFood?"background:linear-gradient(90deg,#4ce6ff,#ffd700);" :""}"></div>
 </div>
 </div>
                     `;
@@ -71,8 +87,9 @@ return;
 }
 const fullGuName=G.formatGuNameWithRank?G.formatGuNameWithRank(gu) :`${gu.name} ${gu.rank} Chuyển`;
 const realmCatLabel=G.getRealmCategoryLabel?G.getRealmCategoryLabel(gu.realmCategory) :"Phàm Cổ (1–5 Chuyển)";
-const foodMeta=global.PlayerManager.ITEM_DATABASE[gu.foodItemId]||{name:"Nguyên Thạch"};
-const foodCount=this.player.getItemCount(gu.foodItemId);
+const isNoFoodSel=Boolean(G&&typeof G.isNoFoodGu==="function"?G.isNoFoodGu(gu) :(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu"));
+const foodMeta=isNoFoodSel?{icon:"⏳",name:"Không cần ăn (Uống nước Quang Âm Trường Hà)"} :(global.PlayerManager.ITEM_DATABASE[gu.foodItemId]||{icon:"📦",name:gu.foodItemId||"Thức Ăn Cổ"});
+const foodCount=isNoFoodSel?0 :this.player.getItemCount(gu.foodItemId);
 const daoAmp=this.player.calculateDaoAmplification(gu.path,[]);
 const effectivePower=Math.round(gu.power*daoAmp.multiplier);
 const traitDesc=(gu.killerTrait&&gu.killerTrait.modifierDesc)
@@ -198,7 +215,7 @@ ${!gu.isRefined?`<span class="badge" style="border-color:#e05252;color:#ff9c9c;"
 <div class="info-list">
 <div class="info-row"><span>Phẩm cấp & Giới hạn:</span> <strong class="highlight-gold">${realmCatLabel} (${gu.minRank} → ${gu.maxRank} Chuyển)</strong></div>
 <div class="info-row"><span>Trạng thái Luyện Hóa:</span> <strong>${gu.isRefined?"Đã Luyện Hóa (100%)" :`<span style="color:#e05252">Hoang Dã (${gu.refinementProgress}%)</span>`}</strong></div>
-<div class="info-row"><span>Độ No / Thức Ăn:</span> <strong>${Math.round(gu.hunger)}% | ${foodMeta.name} (Có: ${foodCount})</strong></div>
+<div class="info-row"><span>Độ No / Thức Ăn:</span> <strong>${isNoFoodSel?`<span style="color:#7ef7f0;">⏳ Vĩnh viễn 100% — Tự uống nước Quang Âm Trường Hà (Không cần ăn)</span>` :`${Math.floor(gu.hunger||0)}% | ${foodMeta.icon||"📦"} ${foodMeta.name} (Có: <span style="color:${foodCount>0?"#5cc995" :"#ff6b6b"};">${foodCount}</span>)`}</strong></div>
 <div class="info-row"><span>Tiêu hao / Hồi chiêu:</span> <strong>${gu.rank>=6?gu.essenceCost + " viên Tiên Nguyên" :gu.essenceCost + "% Chân Nguyên"} | ${gu.cooldown}s</strong></div>
 <div class="info-row"><span>Uy lực (${G.getRankName(gu.rank)}):</span> <strong>${gu.power} (Thực chiến Đạo Ngân: <span class="highlight-gold">${effectivePower}</span>)</strong></div>
 ${(()=>{
@@ -207,6 +224,25 @@ if (!_fs) return "";
 const _sLbl=(global.VanCoFlightVfx&&global.VanCoFlightVfx.getFlightStyleLabel)?global.VanCoFlightVfx.getFlightStyleLabel(_fs.style) :_fs.style;
 const _isPref=(this.guSystem&&this.guSystem.preferredFlightGuInstanceId===gu.instanceId);
 return `<div class="info-row"><span>🪽 Animation Bay Riêng:</span> <strong style="color:#7ef7f0;">${global.UIManager.escapeHtml(_sLbl)} (x${G.computeGuFlightMult(gu)})${_isPref?" ★ Đang Chọn Bay Chính" :""}</strong></div>`;
+})()}
+${(()=>{
+const GP=global.VanCoGuProfileSystem;
+const prof=GP?GP.getProfile(gu,gu.rank) :null;
+if (!prof) return "";
+const strLis=prof.strengths.map(s=>`<li>✨ ${global.UIManager.escapeHtml(s)}</li>`).join("");
+const drwLis=prof.drawbacks.map(s=>`<li>⚠️ ${global.UIManager.escapeHtml(s)}</li>`).join("");
+return `
+<div class="info-row"><span>🎭 Bản Chất &amp; Vai Trò Sát Chiêu:</span> <strong style="color:${prof.roleColor};">${global.UIManager.escapeHtml(prof.archetypeName)} • ${global.UIManager.escapeHtml(prof.roleLabel)}</strong></div>
+<div class="gu-pros-cons-grid">
+<div class="gu-pros-box">
+<strong>🌟 Điểm Mạnh Riêng:</strong>
+<ul>${strLis||"<li>Ổn định toàn diện</li>"}</ul>
+</div>
+<div class="gu-cons-box">
+<strong>⚠️ Hạn Chế / Đánh Đổi:</strong>
+<ul>${drwLis||"<li>Không có nhược điểm lớn</li>"}</ul>
+</div>
+</div>`;
 })()}
 <div class="info-row"><span>Đặc tính ghép Sát Chiêu:</span> <strong style="color:#5cc995">${traitDesc}</strong></div>
 ${(()=>{
@@ -234,7 +270,7 @@ ${(gu.isRefined&&G&&typeof G.getGuFlightSpec==="function"&&G.getGuFlightSpec(gu)
 ?`<button id="btn-set-flight-gu" class="btn-secondary" style="border-color:#4ce6ff;color:#7ef7f0;">${this.guSystem.preferredFlightGuInstanceId===gu.instanceId?"🪽 Đang Là Cổ Bay Chính (Bấm Bỏ)" :"🪽 Đặt Làm Cổ Bay Chính"}</button>`
 :""
 }
-<button id="btn-feed-gu" class="btn-accent">🍖 Cho Cổ Ăn (${foodMeta.name})</button>
+${isNoFoodSel?`<button id="btn-feed-gu" class="btn-secondary" disabled title="Xuân Thu Thiền tự uống nước Quang Âm Trường Hà, không cần cho ăn!">⏳ Không Cần Cho Ăn</button>` :`<button id="btn-feed-gu" class="btn-accent">🍖 Cho Cổ Ăn (${foodMeta.icon||""} ${foodMeta.name})</button>`}
 <button id="btn-send-gu-to-refine" class="btn-secondary">⚗️ Đưa Sang Lò Hợp Luyện</button>
                     ${(!gu.isVital&& !_selLock)?`<button id="btn-salvage-this-gu" class="btn-danger">♻️ Phân Giải Cổ</button>` :""}
 </div>

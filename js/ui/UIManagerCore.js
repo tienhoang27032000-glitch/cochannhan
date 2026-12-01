@@ -63,6 +63,7 @@ this.activeInteractingNpc=null;
 this.dom={};
 this.inventoryUI=global.InventoryUI?new global.InventoryUI(this) :null;
 this.guUI=global.GuUI?new global.GuUI(this) :null;
+this.guRoleUI=global.GuRoleUI?new global.GuRoleUI(this) :null;
 this.battleUI=global.BattleUI?new global.BattleUI(this) :null;
 this.saveUI=global.SaveUI?new global.SaveUI(this) :null;
 }
@@ -176,6 +177,13 @@ knownRecipesList:$("known-recipes-list"),
 killerCoreSelect:$("killer-core-select"),
 killerSub1Select:$("killer-sub1-select"),
 killerSub2Select:$("killer-sub2-select"),
+killerSub3Select:$("killer-sub3-select"),
+killerSub4Select:$("killer-sub4-select"),
+killerSub5Select:$("killer-sub5-select"),
+killerCustomName:$("killer-custom-name"),
+btnSuggestKiller:$("btn-suggest-killer-move"),
+btnClearKillerSlots:$("btn-clear-killer-slots"),
+killerBlueprintDetails:$("killer-blueprint-details"),
 deduceName:$("deduce-name"),
 deduceType:$("deduce-type"),
 deduceCost:$("deduce-cost"),
@@ -537,6 +545,9 @@ break;
 case "tab-gu-storage":
 this.renderGuStorageTab();
 break;
+case "tab-gu-roles":
+this.renderGuRolesTab();
+break;
 case "tab-beast-army":
 this.renderBeastArmyTab();
 break;
@@ -629,7 +640,9 @@ d.hubName.textContent=pl.name;
 d.hubRegionBadge.textContent=pl.getRegionName?pl.getRegionName() :"Nam Cương";
 d.hubFactionBadge.textContent=pl.getFactionOriginName?pl.getFactionOriginName() :"Chính Đạo Gia Tộc";
 d.hubAptitudeBadge.textContent=`${ap.aptitude.gradeName} (${ap.aptitude.maxSeaPercent}%)`;
+const _isPseudoTop=typeof ap.isPseudoVenerable==="function"&&ap.isPseudoVenerable();
 d.hubRealmName.textContent=ap.getRealmDisplayName();
+d.hubRealmName.style.color=_isPseudoTop?"#00e5ff" :(ap.rank>=9?"#ffd700" :"#5cc995");
 d.hubWallType.textContent=ap.isImmortal
 ?`${ap.immortalAperture.gradeName}`
 :`Khiếu bích: ${ap.getApertureWallName()}`;
@@ -718,11 +731,11 @@ const blSbTxt=document.getElementById("bl-sidebar-title-text");
 const blSbSub=document.getElementById("bl-sidebar-sub");
 if (blSbIcon) blSbIcon.textContent=isGrottoNow?"🌌" :"🏡";
 if (blSbTxt) blSbTxt.textContent=isGrottoNow?"Động Thiên & Sinh Thái" :"Phúc Địa & Sinh Thái";
-if (blSbSub) blSbSub.textContent=ap&&ap.isImmortal?(isGrottoNow?"Tiên Khiếu Bát–Cửu Chuyển (Động Thiên)" :"Tiên Khiếu Lục–Thất Chuyển (Phúc Địa)") :"Tiên Khiếu • Chỉ Cổ Tiên";
+if (blSbSub) blSbSub.textContent=ap&&ap.isImmortal?(isGrottoNow?(ap.rank>=9?"Tiên Khiếu Cửu Chuyển (Chí Tôn Động Thiên)" :(_isPseudoTop?"Tiên Khiếu Á Tiên Tôn (Động Thiên)" :"Tiên Khiếu Bát Chuyển (Động Thiên)")) :"Tiên Khiếu Lục–Thất Chuyển (Phúc Địa)") :"Tiên Khiếu • Chỉ Cổ Tiên";
 const apLandHead=document.getElementById("ap-immortal-land-heading");
 if (apLandHead) {
 apLandHead.textContent=ap&&ap.isImmortal
-?(isGrottoNow?`🌌 Động Thiên (${ap.rank>=9?"Cửu Chuyển Chí Tôn Động Thiên" :"Bát Chuyển Động Thiên"})` :`🏡 Phúc Địa (${ap.rank===7?"Thất Chuyển" :"Lục Chuyển"} Phúc Địa)`)
+?(isGrottoNow?`🌌 Động Thiên (${ap.rank>=9?"Cửu Chuyển Chí Tôn Động Thiên" :(_isPseudoTop?"Á Tiên Tôn Động Thiên" :"Bát Chuyển Động Thiên")})` :`🏡 Phúc Địa (${ap.rank===7?"Thất Chuyển" :"Lục Chuyển"} Phúc Địa)`)
 :"Phúc Địa / Động Thiên (6–7 Chuyển: Phúc Địa • 8–9 Chuyển: Động Thiên)";
 }
 const blTabHead=document.getElementById("bl-tab-main-heading");
@@ -819,7 +832,11 @@ if (d.btnReplayStage) {
 d.btnReplayStage.addEventListener("click",()=>{
 d.stageVictoryModal.classList.add("hidden");
 if (this.game&&this.game.activeStage) {
+if (this.game.activeStage.isTrainingMap&&this.game.trainingSandbox) {
+this.game.trainingSandbox.enterTrainingArena(this.game.trainingSandbox.baseMapId);
+} else {
 this.game.enterStageBattle(this.game.activeStage.id);
+}
 }
 });
 }

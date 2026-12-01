@@ -71,8 +71,22 @@ d.battleActiveBuffs.appendChild(badge);
 }
 if (this.game&&this.game.activeStage) {
 const st=this.game.activeStage;
-d.battleStageTitle.textContent=`${st.icon} ${st.name}`;
-if (st.isSpecialResourceStage||st.noBoss) {
+d.battleStageTitle.textContent=`${st.icon||"⚔️"} ${st.name}`;
+if (st.isTrainingMap) {
+global.UIManager._clearEl(d.battleStageObjective);
+const tag=document.createElement("span");
+tag.style.color="#7ef7f0";
+tag.textContent="🥋 Map Luyện Tập Tự Do";
+const kEl=document.createElement("strong");
+kEl.textContent=String(st.kills||0);
+d.battleStageObjective.append(
+tag,
+document.createTextNode(" | Đã hạ: "),
+kEl,
+document.createTextNode(" quái — Mở 🛠️ Studio để vẽ map & spawn quái!")
+);
+d.battleStageProgressFill.style.width="100%";
+} else if (st.isSpecialResourceStage||st.noBoss) {
 global.UIManager._clearEl(d.battleStageObjective);
 const tag=document.createElement("span");
 tag.style.color="#7ef7c4";
@@ -251,7 +265,7 @@ addRow("💎 Nguyên Thạch thu được:",`+${Number(rewardData.actualStones||
 addRow("🏅 Điểm Cống Hiến Thế Lực:",`+${Number(rewardData.actualMerit||0).toLocaleString("vi-VN")}`);
 addRow("☯ Nhân Khí tích lũy:",`+${rewardData.actualHumanQi||0}`);
 addRow(`🪲 Cổ Trùng ngẫu nhiên (${rewardData.stageRank||1} Chuyển, 0–2 con):`,rewardData.guRewardText||"0 con","","#ffd700");
-addRow("🎁 Vật phẩm rơi ra (Xá Lợi Cổ 1%):",rewardData.itemsText||"Không rơi thêm bảo vật hiếm","","#5cc995");
+addRow("🎁 Vật phẩm rơi ra (Xá Lợi Cổ 5%):",rewardData.itemsText||"Không rơi thêm bảo vật hiếm","","#5cc995");
 d.stageRewardSummary.appendChild(list);
 } else {
 const p=document.createElement("p");

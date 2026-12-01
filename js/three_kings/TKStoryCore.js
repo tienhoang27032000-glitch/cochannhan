@@ -495,10 +495,16 @@ this.camera.zoom=next;
 e.currentTarget.textContent=`🔍 ${Math.round(next*100)}%`;
 });
 
-scr.querySelector("#tk-act-attack").addEventListener("click",()=>this._performAttack());
-scr.querySelector("#tk-act-special").addEventListener("click",()=>this._performSpecial());
-scr.querySelector("#tk-act-interact").addEventListener("click",()=>this._performInteract());
-scr.querySelector("#tk-act-jump").addEventListener("click",()=>this._performJump());
+const tapTk=(sel,fn)=>{
+const el=scr.querySelector(sel);
+if (!el) return;
+if (global.vanCoBindInstantTap) global.vanCoBindInstantTap(el,fn);
+else el.addEventListener("click",fn);
+};
+tapTk("#tk-act-attack",()=>this._performAttack());
+tapTk("#tk-act-special",()=>this._performSpecial());
+tapTk("#tk-act-interact",()=>this._performInteract());
+tapTk("#tk-act-jump",()=>this._performJump());
 
 const joyZone=scr.querySelector("#tk-joystick-zone");
 const joyKnob=scr.querySelector("#tk-joystick-knob");
@@ -528,8 +534,14 @@ if (joyKnob) joyKnob.style.transform=`translate(calc(-50% + ${nx*maxR}px), calc(
 if (this.player) this.player.moveTarget=null;
 }
 },{passive:false});
-joyZone.addEventListener("touchend",resetJoy);
-joyZone.addEventListener("touchcancel",resetJoy);
+const endTkJoy=(e)=>{
+if (!this._joy.active) return;
+for (const t of (e.changedTouches||[])) {
+if (t.identifier===this._joy.id) {resetJoy();return;}
+}
+};
+joyZone.addEventListener("touchend",endTkJoy);
+joyZone.addEventListener("touchcancel",endTkJoy);
 
 const cv=scr.querySelector("#tk-world-canvas");
 cv.addEventListener("wheel",(e)=>{

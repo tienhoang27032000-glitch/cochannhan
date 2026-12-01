@@ -114,6 +114,7 @@ m.innerHTML=`
 <div class="qba-tabs">
 <button class="btn-mini qba-tab-btn" data-qtab="bag">🎒 Kho Đồ [I]</button>
 <button class="btn-mini qba-tab-btn" data-qtab="gu">🪲 Kho Cổ Trùng [O]</button>
+<button class="btn-mini qba-tab-btn" data-qtab="roles">🎯 Gán Cổ</button>
 <button class="btn-mini qba-tab-btn" data-qtab="aperture">☯️ Không Khiếu</button>
 <button class="btn-mini qba-tab-btn" data-qtab="gu_house">🏛️ Cổ Ốc (3 Ô)</button>
 </div>
@@ -223,14 +224,9 @@ this.render();
 return;
 }
 if (ctxTag==="battle"&&g.combat&&g.guSystem) {
-// Equip temporarily or cast directly if already in a slot!
-let slotIdx=g.guSystem.equippedGuSlots.indexOf(gu.instanceId);
-if (slotIdx<0) {
-const empty=g.guSystem.equippedGuSlots.indexOf(null);
-slotIdx=empty>=0?empty :7;
-g.guSystem.equipGuToSlot(gu.instanceId,slotIdx);
-}
-const ok=g.combat.activateGuSlot(slotIdx);
+const ok=(typeof g.combat.activateGuInstanceDirect==="function")
+?g.combat.activateGuInstanceDirect(gu)
+:false;
 if (ok) {
 this.close();
 } else {
@@ -246,7 +242,29 @@ if (ctxTag==="reverse_flow") {
 this._notify("🌊 Trong Nghịch Lưu Hà cấm toàn bộ Cổ Trùng — chỉ có thể đấm đá tay không!","warning");
 return;
 }
-this._notify("Hãy vào Chiến Trường hoặc Phúc Địa để thúc giục Cổ Trùng trực tiếp!","system");
+this._notify("Hãy vào Chiến Trường, Ngũ Vực hoặc Phúc Địa/Động Thiên để thúc giục Cổ Trùng trực tiếp!","system");
+}
+
+_castKillerMoveInCurrentWorld(move) {
+const g=this._getGame();
+if (!g|| !move) return;
+const ctxTag=this._getActiveContextTag();
+if (ctxTag==="five_regions"&&g.fiveRegions&&g.fiveRegions.explorer) {
+const ok=g.fiveRegions.explorer.castKillerMoveDirect(move);
+if (ok) this.close(); else this.render();
+return;
+}
+if (ctxTag==="blessed_land"&&g.blessedLand&&g.blessedLand.explorer) {
+const ok=g.blessedLand.explorer.castKillerMoveDirect(move);
+if (ok) this.close(); else this.render();
+return;
+}
+if (ctxTag==="battle"&&g.combat&&typeof g.combat.activateKillerMoveDirect==="function") {
+const ok=g.combat.activateKillerMoveDirect(move);
+if (ok) this.close(); else this.render();
+return;
+}
+this._notify("Hãy vào Chiến Trường, Ngũ Vực hoặc Phúc Địa/Động Thiên để thi triển Sát Chiêu trực tiếp!","system");
 }
 
 render() {
@@ -289,8 +307,20 @@ strip.innerHTML=`
 const body=this._modal.querySelector("#qba-body");
 if (this.activeTab==="bag") this._renderBagTab(body);
 else if (this.activeTab==="gu") this._renderGuTab(body);
+else if (this.activeTab==="roles") this._renderGuRolesQuickTab(body);
 else if (this.activeTab==="gu_house") this._renderGuHouseQuickTab(body);
 else this._renderApertureTab(body);
+}
+
+_renderGuRolesQuickTab(body) {
+const g=this._getGame();
+if (!g|| !g.ui|| !g.ui.guRoleUI) {
+body.innerHTML=`<p class="empty-hint">Hệ thống phân công Cổ chưa sẵn sàng.</p>`;
+return;
+}
+g.ui.guRoleUI.renderIntoContainer(body,{
+onChanged:()=>{this._syncAllLiveHUDs();this.render();}
+});
 }
 
 _renderBagTab(body) {
@@ -425,23 +455,28 @@ const listHtml=list.length===0
 const fullName=global.GuSystem&&global.GuSystem.formatGuNameWithRank?global.GuSystem.formatGuNameWithRank(gu) :`${gu.name} ${gu.rank}C`;
 const art=global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gu,32,"gu-inline-art") :_esc(gu.icon);
 const eqSlot=gs.equippedGuSlots.indexOf(gu.instanceId);
-const hungerPct=Math.round(gu.hunger||0);
+const noFood=Boolean(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu");
+const hungerPct=noFood?100 :Math.floor(gu.hunger||0);
+const fDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+const fMeta=noFood?null :(fDb[gu.foodItemId]||{icon:"📦",name:gu.foodItemId||"Thức Ăn"});
+const fHave=noFood?0 :pl.getItemCount(gu.foodItemId);
 const costLbl=gu.rank>=6?`${gu.essenceCost} Tiên Nguyên` :`${gu.essenceCost}% Chân Nguyên`;
 const _qlk=_qLockMap.get(gu.instanceId)||null;
+const feedBtnHtml=(!noFood&&hungerPct<100)?`<button class="btn-mini btn-secondary qba-gu-feed" data-gid="${_esc(gu.instanceId)}" title="Thức ăn: ${_esc(fMeta.name)} (Có: ${fHave})">🍖 Cho Ăn (${fMeta.icon||"📦"} ${fHave})</button>` :"";
 
 let btns="";
 if (!gu.isRefined) {
-btns=`<button class="btn-mini btn-accent qba-gu-wildref" data-gid="${_esc(gu.instanceId)}">⚗️ Luyện Hóa (${Math.round(gu.refinementProgress||0)}%)</button>`;
+btns=`<button class="btn-mini btn-accent qba-gu-wildref" data-gid="${_esc(gu.instanceId)}">⚗️ Luyện Hóa (${Math.round(gu.refinementProgress||0)}%)</button>${feedBtnHtml}`;
 } else if (_qlk) {
 btns=`
 <span class="badge" style="border-color:#ff9f43;color:#ff9f43;font-size:10.5px;" title="${_esc(_qlk.reason)}">🔒 ${_esc(_qlk.label)}</span>
-${hungerPct<90?`<button class="btn-mini btn-secondary qba-gu-feed" data-gid="${_esc(gu.instanceId)}">🍖 Cho Ăn</button>` :""}
+${feedBtnHtml}
 `;
 } else {
 btns=`
 <button class="btn-mini btn-primary qba-gu-equip" data-gid="${_esc(gu.instanceId)}">${eqSlot>=0?`✅ Ô ${eqSlot + 1} → Đổi Ô ${this.selectedEquipSlot + 1}` :`📥 Lắp Ô ${this.selectedEquipSlot + 1}`}</button>
 ${canCastDirect?`<button class="btn-mini btn-accent qba-gu-cast" data-gid="${_esc(gu.instanceId)}">⚡ Dùng Ngay</button>` :""}
-${hungerPct<90?`<button class="btn-mini btn-secondary qba-gu-feed" data-gid="${_esc(gu.instanceId)}">🍖 Cho Ăn</button>` :""}
+${feedBtnHtml}
 `;
 }
 
@@ -451,7 +486,7 @@ return `
 ${art}
 <div style="flex:1;min-width:0;">
 <div style="font-weight:bold;color:${gu.rank>=6?"#ffd700" :"#f0ebe1"};font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${_esc(fullName)} ${gu.isVital?"⭐" :""}</div>
-<div class="sub-text" style="font-size:10.5px;">${_esc(gu.path)} • Uy lực: ${gu.power} • ${costLbl} • No: <strong style="color:${hungerPct<30?"#ff6b6b" :"#5cc995"};">${hungerPct}%</strong></div>
+<div class="sub-text" style="font-size:10.5px;">${_esc(gu.path)} • Uy lực: ${gu.power} • ${costLbl} • ${noFood?`<strong style="color:#7ef7f0;">⏳ Không cần ăn</strong>` :`No: <strong style="color:${hungerPct<30?"#ff6b6b" :(hungerPct<85?"#ffd700" :"#5cc995")};">${hungerPct}%</strong> (${fMeta.icon||""} ${_esc(fMeta.name)}: ${fHave})`}</div>
 </div>
 </div>
 <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">${btns}</div>
@@ -473,6 +508,26 @@ body.innerHTML=`
 <div style="display:flex;gap:5px;flex-wrap:wrap;">${gfHtml}</div>
 <span class="sub-text">Kho Cổ: ${list.length} con</span>
 </div>
+${(()=>{
+const kms=typeof gs.getSavedKillerMoves==="function"?gs.getSavedKillerMoves() :(gs.savedKillerMoves||[]);
+if (!canCastDirect||kms.length===0) return "";
+const kmCards=kms.map(mv=>{
+const val=gs.validateKillerMoveComponents(mv);
+const mRank=mv.moveRank||(mv.isImmortal?6 :1);
+return `<div class="qba-gu-card" style="border-color:${val.valid?"#ff9f43" :"#4b3d33"};">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+<strong style="color:#ffd700;font-size:12px;">${_esc(mv.icon||"⚡")} ${_esc(mv.name)} (${mRank}C)</strong>
+<span class="sub-text" style="font-size:10px;">${_esc(mv.path||"")}</span>
+</div>
+<div style="margin-top:5px;">
+${val.valid
+?`<button class="btn-mini btn-accent qba-km-cast" data-kmid="${_esc(mv.id)}" style="width:100%;">⚡ Thi Triển Sát Chiêu Ngay</button>`
+:`<span class="sub-text" style="color:#ff8a8a;font-size:10.5px;">${_esc(val.reason||"Thiếu Cổ thành phần")}</span>`}
+</div>
+</div>`;
+}).join("");
+return `<div style="margin:8px 0 6px 0;"><strong style="color:#ff9f43;font-size:12.5px;">⚡ Toàn Bộ Sát Chiêu Đã Lĩnh Ngộ (${kms.length} chiêu — Thi triển trực tiếp với uy lực &amp; hiệu ứng đầy đủ!)</strong></div><div class="qba-gu-grid" style="margin-bottom:10px;">${kmCards}</div>`;
+})()}
 <div class="qba-gu-grid">${listHtml}</div>
 `;
 
@@ -487,7 +542,7 @@ btn.addEventListener("click",()=>{this.guFilter=btn.getAttribute("data-gf")||"al
 });
 const bFA=body.querySelector("#qba-gu-feedall");
 if (bFA) bFA.addEventListener("click",()=>{
-const r=gs.feedAllHungryGu(pl,85);
+const r=gs.feedAllHungryGu(pl,99.5);
 this._notify(r.message,r.success?"cultivation" :"warning");
 this._syncAllLiveHUDs();this.render();
 });
@@ -526,6 +581,13 @@ btn.addEventListener("click",()=>{
 const gid=btn.getAttribute("data-gid");
 const gu=gs.getGuByInstanceId(gid);
 if (gu) this._castGuInCurrentWorld(gu);
+});
+});
+body.querySelectorAll(".qba-km-cast").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const kmid=btn.getAttribute("data-kmid");
+const mv=(gs.savedKillerMoves||[]).find(m=>m.id===kmid);
+if (mv) this._castKillerMoveInCurrentWorld(mv);
 });
 });
 }

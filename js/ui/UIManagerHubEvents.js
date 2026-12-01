@@ -22,6 +22,15 @@ this.mapsUnlockedOnly=Boolean(d.chkMapsUnlockedOnly.checked);
 this.renderMapsTab();
 });
 }
+const bindTrainBtn=(el)=>{
+if (!el||el.dataset.trainBound==="1") return;
+el.dataset.trainBound="1";
+el.addEventListener("click",()=>{
+if (this.game&&this.game.trainingSandbox) this.game.trainingSandbox.enterTrainingArena();
+});
+};
+bindTrainBtn(document.getElementById("btn-sidebar-training-map"));
+bindTrainBtn(document.getElementById("btn-open-training-map-hub"));
 if (d.btnQuickEnterHighest) {
 d.btnQuickEnterHighest.addEventListener("click",()=>{
 if (!this.game) return;
@@ -320,7 +329,7 @@ this.renderGuStorageTab();
 if (d.btnGuFeedAll) {
 d.btnGuFeedAll.addEventListener("click",()=>{
 if (!this.guSystem||typeof this.guSystem.feedAllHungryGu!=="function") return;
-const res=this.guSystem.feedAllHungryGu(this.player,85);
+const res=this.guSystem.feedAllHungryGu(this.player,99.5);
 this.addLog(res.message,res.success?"cultivation" :"warning");
 this.renderGuStorageTab();
 this.updateHubTopbar();
@@ -435,18 +444,47 @@ this.renderInventoryTab();
 });
 }
 const updateDeducePreview=()=>this._updateKillerMoveDeductionPreview();
-if (d.killerCoreSelect) d.killerCoreSelect.addEventListener("change",updateDeducePreview);
-if (d.killerSub1Select) d.killerSub1Select.addEventListener("change",updateDeducePreview);
-if (d.killerSub2Select) d.killerSub2Select.addEventListener("change",updateDeducePreview);
+[d.killerCoreSelect,d.killerSub1Select,d.killerSub2Select,d.killerSub3Select,d.killerSub4Select,d.killerSub5Select].forEach(sel=>{
+if (sel) sel.addEventListener("change",updateDeducePreview);
+});
+if (d.killerCustomName) d.killerCustomName.addEventListener("input",updateDeducePreview);
+if (d.btnClearKillerSlots) {
+d.btnClearKillerSlots.addEventListener("click",()=>{
+[d.killerCoreSelect,d.killerSub1Select,d.killerSub2Select,d.killerSub3Select,d.killerSub4Select,d.killerSub5Select].forEach(sel=>{if (sel) sel.value="";});
+if (d.killerCustomName) d.killerCustomName.value="";
+updateDeducePreview();
+});
+}
+if (d.btnSuggestKiller) {
+d.btnSuggestKiller.addEventListener("click",()=>{
+const A=global.VanCoKillerMoveArchitect;
+if (!A||typeof A.suggestBestComposition!=="function") return;
+const sug=A.suggestBestComposition(this.guSystem,d.killerCoreSelect?d.killerCoreSelect.value :"",this.player);
+if (!sug) {
+this.addLog("💡 Chưa đủ Cổ Trùng tự do tương thích để gợi ý Sát Chiêu (cần ít nhất 2 Cổ đã luyện hóa chưa bị khóa trong Cổ Ốc).","warning");
+return;
+}
+if (d.killerCoreSelect) d.killerCoreSelect.value=sug.coreId;
+const subSels=[d.killerSub1Select,d.killerSub2Select,d.killerSub3Select,d.killerSub4Select,d.killerSub5Select];
+subSels.forEach((sel,idx)=>{if (sel) sel.value=sug.subIds[idx]||"";});
+updateDeducePreview();
+if (global.vanCoSfx) global.vanCoSfx.play("click");
+this.addLog(`💡 Đã tự động gợi ý bố cục ${sug.subIds.length + 1} Cổ tương thích tối ưu (${sug.evalRes?`${sug.evalRes.tier.name} ${sug.evalRes.compatibilityScore}%` :""})!`,"system");
+});
+}
 if (d.btnDeduceKiller) {
 d.btnDeduceKiller.addEventListener("click",()=>{
+const subIds=[d.killerSub1Select,d.killerSub2Select,d.killerSub3Select,d.killerSub4Select,d.killerSub5Select].map(s=>s?s.value :"").filter(Boolean);
+const customNm=d.killerCustomName?d.killerCustomName.value :"";
 const res=this.guSystem.deduceAndSaveKillerMove(
-d.killerCoreSelect.value,
-d.killerSub1Select.value,
-d.killerSub2Select.value,
-this.player
+d.killerCoreSelect?d.killerCoreSelect.value :"",
+subIds,
+this.player,
+customNm
 );
 this.addLog(res.message,res.success?"cultivation" :"warning");
+if (res.success&&d.killerCustomName) d.killerCustomName.value="";
+if (res.success&&this.game&&this.game.autoSaveNow) this.game.autoSaveNow("deduce_killer_move");
 if (typeof this.renderGuStorageTab==="function") this.renderGuStorageTab();
 if (typeof this.updateQuickbars==="function") this.updateQuickbars();
 this.renderKillerMovesTab();
@@ -1089,12 +1127,50 @@ d.btnHubAscend.textContent=`🌌 Phá Khiếu Thăng Tiên — Tam Khí Hợp Nh
 d.btnHubAscend.classList.add("hidden");
 if (extraAscensionBox) extraAscensionBox.classList.add("hidden");
 }
-d.statHp.textContent=`${Math.ceil(pl.hp)} / ${pl.maxHp}`;
-d.statAtk.textContent=pl.atk;
-d.statDef.textContent=pl.def;
+d.statHp.textContent=`${Math.ceil(pl.hp).toLocaleString("vi-VN")} / ${pl.maxHp.toLocaleString("vi-VN")}`;
+d.statAtk.textContent=pl.atk.toLocaleString("vi-VN");
+d.statDef.textContent=pl.def.toLocaleString("vi-VN");
 d.statSpd.textContent=pl.spd;
-d.statMental.textContent=`${Math.floor(pl.mental)} / ${pl.maxMental}`;
+d.statMental.textContent=`${Math.floor(pl.mental).toLocaleString("vi-VN")} / ${pl.maxMental.toLocaleString("vi-VN")}`;
 d.statAlignment.textContent=pl.getAlignmentTitle();
+const btSum=document.getElementById("hub-pure-base-summary");
+if (btSum) btSum.textContent=`Chỉ số gốc: ❤️${pl.baseMaxHp} • ⚔️${pl.baseAtk} • 🛡️${pl.baseDef} • 💨${pl.baseSpd} • 🧠${pl.baseMaxMental}`;
+const btGrid=document.getElementById("hub-body-training-grid");
+if (btGrid&&typeof pl.getBodyTrainingOptions==="function") {
+const opts=pl.getBodyTrainingOptions();
+btGrid.innerHTML=opts.map(o=>{
+const locked=Boolean(o.reqImmortal&&(!ap|| !ap.isImmortal));
+const maxed=Boolean((o.maxLevel&&o.level>=o.maxLevel)||(o.id==="spd"&&pl.baseSpd>=480));
+let costTxt="";
+if (o.costImmortal>0) costTxt=`🌟 ${o.costImmortal} Tiên Thạch`;
+else if (o.costMerit>0||o.costHumanQi>0) costTxt=`🏅 ${o.costMerit} Cống Hiến + ☯ ${o.costHumanQi} Nhân Khí`;
+else costTxt=o.hasMat?`💎 ${o.costStones.toLocaleString("vi-VN")} + 1x ${o.matLabel}` :`💎 ${(o.costStones + (o.fallbackExtraStones||0)).toLocaleString("vi-VN")} (Không tốn Cổ Tài)`;
+return `
+<div class="body-train-card ${locked?"locked" :""}" style="border-color:${o.color};">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+<strong style="color:${o.color};font-size:12px;">${o.icon} ${escapeHtml(o.name)}</strong>
+<span class="badge" style="border-color:${o.color};color:${o.color};font-size:9.5px;">Lv.${o.level}</span>
+</div>
+<div class="sub-text" style="font-size:10.5px;margin-top:2px;color:#7ef7c4;">${escapeHtml(o.previewText)}</div>
+<div class="sub-text" style="font-size:10.5px;margin-top:2px;color:#ffeaa7;">Chi phí: ${escapeHtml(costTxt)}</div>
+<div style="display:flex;gap:5px;margin-top:5px;">
+<button class="btn-mini btn-primary btn-body-train" data-bkind="${escapeHtml(o.id)}" data-btimes="1" style="flex:1;" ${(locked||maxed)?"disabled" :""}>${locked?"🔒 Cần 6C+" :(maxed?"Đã Tối Đa" :"⚡ Rèn x1")}</button>
+<button class="btn-mini btn-accent btn-body-train" data-bkind="${escapeHtml(o.id)}" data-btimes="5" ${(locked||maxed)?"disabled" :""}>x5</button>
+</div>
+</div>`;
+}).join("");
+btGrid.querySelectorAll(".btn-body-train").forEach(btn=>{
+btn.addEventListener("click",()=>{
+const kind=btn.getAttribute("data-bkind");
+const times=parseInt(btn.getAttribute("data-btimes"),10)||1;
+const res=pl.trainBodyStat(kind,times);
+this.addLog(res.message,res.success?"cultivation" :"warning");
+this.updateHubTopbar();
+this.renderApertureTab();
+if (res.success&&this.game) this.game.autoSaveNow("body_train");
+});
+});
+}
 }
 });
 })(window);

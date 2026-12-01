@@ -79,8 +79,13 @@ this.game.stageClears=data.stageClears||{};
 this.game.claimedInheritances=data.claimedInheritances||[];
 this.game.marketRotation=data.marketRotation||null;
 this.game.ensureMarketRotation(false);
+const _rawDaoBlk=Boolean(rawData&&rawData.aperture&&rawData.aperture.daoBlockadeBroken);
 this.game.aperture.fromSaveData(data.aperture);
 this.game.player.fromSaveData(data.player);
+const _rtDemote=(typeof this.game.aperture.enforceVenerableQualification==="function")
+?this.game.aperture.enforceVenerableQualification(this.game.player,{rawDaoBlockadeBroken:_rawDaoBlk})
+:null;
+this.game._lastVenerableDemotionNotice=data._venerableDemotionNotice||(_rtDemote&&_rtDemote.demoted?_rtDemote :null);
 if (data.map) this.game.map.fromSaveData(data.map);
 if (data.guSystem) this.game.guSystem.fromSaveData(data.guSystem);
 if (data.enemies) this.game.enemies.fromSaveData(data.enemies);
@@ -105,6 +110,14 @@ this.game.guSystem.enforceExclusiveGuLocks();
 }
 this.game.player.recalculateStats();
 this.game.combat.reset();
+if (this.game.ui) {
+this.game.ui._hudPrev={};
+if (typeof this.game.ui.updateHubTopbar==="function") this.game.ui.updateHubTopbar();
+if (typeof this.game.ui.refreshStartScreenContinueButton==="function") this.game.ui.refreshStartScreenContinueButton();
+}
+if (global.vanCoMobileControls&&typeof global.vanCoMobileControls.syncHubState==="function") {
+global.vanCoMobileControls.syncHubState();
+}
 this._updateSessionMarker(true,false);
 return data;
 },
@@ -299,12 +312,16 @@ this._applySavePayload(data);
 const normalizedBuilt=this._buildAndSerializeValidatedPayload();
 if (normalizedBuilt.ok) {
 this._safeStorageSet(AUTO_SAVE_KEY,normalizedBuilt.serialized,{silent:true});
-if (readRes.wasMigrated||readRes.usedBackup) {
+if (readRes.wasMigrated||readRes.usedBackup||this.game._lastVenerableDemotionNotice) {
 this._safeStorageSet(`${SAVE_KEY_PREFIX}${slot}`,normalizedBuilt.serialized,{silent:true});
 }
 }
 this.game.currentScreen="hub";
 this.game.ui.showScreen("hub");
+if (this.game._lastVenerableDemotionNotice) {
+this.game.ui.addLog(this.game._lastVenerableDemotionNotice.message,"danger");
+this.game._lastVenerableDemotionNotice=null;
+}
 if (readRes.usedBackup) {
 this.game.ui.addLog(`🛡️ Phát hiện Ô Lưu ${slot} bị hỏng — đã TỰ ĐỘNG KHÔI PHỤC an toàn từ bản dự phòng!`,"warning");
 }
@@ -346,11 +363,15 @@ try {
 this.game.activeSaveSlot=readRes.data.activeSaveSlotHint||null;
 this._applySavePayload(readRes.data);
 const normalizedBuilt=this._buildAndSerializeValidatedPayload();
-if (normalizedBuilt.ok&&(readRes.wasMigrated||readRes.usedBackup)) {
+if (normalizedBuilt.ok&&(readRes.wasMigrated||readRes.usedBackup||this.game._lastVenerableDemotionNotice)) {
 this._safeStorageSet(AUTO_SAVE_KEY,normalizedBuilt.serialized,{silent:true});
 }
 this.game.currentScreen="hub";
 this.game.ui.showScreen("hub");
+if (this.game._lastVenerableDemotionNotice) {
+this.game.ui.addLog(this.game._lastVenerableDemotionNotice.message,"danger");
+this.game._lastVenerableDemotionNotice=null;
+}
 if (this.game.crashRecoveryNotice) {
 this.game.ui.addLog(this.game.crashRecoveryNotice,"warning");
 this.game.crashRecoveryNotice=null;
@@ -603,6 +624,12 @@ this.game.ui.addLog(
 `⬆️ Đã nhập file lưu [${safeFileName}]${migrateNote} thành công! Chào mừng trở lại: ${this.game.player.name} (${this.game.aperture.getRealmDisplayName()}).${pushNote}`,
 "cultivation"
 );
+if (this.game._lastVenerableDemotionNotice) {
+const _dnMsg=this.game._lastVenerableDemotionNotice.message;
+this.game.ui.addLog(_dnMsg,"danger");
+this.game._lastVenerableDemotionNotice=null;
+alert(_dnMsg);
+}
 } catch (err) {
 if (err&&err.message==="PERMADEAD") {
 alert("💀 File lưu này thuộc về nhân vật đã bạo tạc chết hẳn, không thể sử dụng nữa!");
