@@ -76,8 +76,11 @@ body.mobile-ui .ext-fps-badge {
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 12px;
-  padding: 20px;
+  gap: 10px;
+  padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
 }
 #mobile-rotate-overlay.is-visible { display: flex !important; }
 #mobile-rotate-overlay .rotate-icon { font-size: 46px; line-height: 1; }
@@ -153,7 +156,15 @@ body.mobile-ui.mobile-portrait .m-modal-grid {
    2. CHARACTER CREATION SCREEN ON MOBILE — 2-COL LANDSCAPE, ZERO STRETCH!
    ============================================================================== */
 body.mobile-ui #character-creation-screen {
-  padding: max(8px, var(--safe-top)) max(10px, var(--safe-right)) max(8px, var(--safe-bottom)) max(10px, var(--safe-left)) !important;
+  padding: max(8px, var(--safe-top)) max(10px, var(--safe-right)) max(14px, var(--safe-bottom)) max(10px, var(--safe-left)) !important;
+  height: 100dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
+body.mobile-ui #character-creation-screen * {
+  touch-action: pan-y;
 }
 body.mobile-ui .creation-wrapper {
   width: min(96vw, 860px) !important;
@@ -206,6 +217,10 @@ body.mobile-ui #hub-screen {
   width: 100vw;
   overflow: hidden;
   background: #080b10;
+}
+body.mobile-ui #hub-screen.active {
+  display: flex !important;
+  flex-direction: column;
 }
 
 /* Hide bulky desktop header & 15-item sidebar */
@@ -452,9 +467,12 @@ body.mobile-ui .hub-content-area {
   flex: 1 !important;
   width: 100% !important;
   height: 100% !important;
-  padding: 7px max(10px, var(--safe-right)) 12px 10px !important;
+  padding: 7px max(10px, var(--safe-right)) 14px 10px !important;
   overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
 }
 body.mobile-ui.mobile-portrait .hub-content-area {
   padding-left: max(8px, var(--safe-left)) !important;
@@ -1281,14 +1299,113 @@ body.mobile-ui .tk-cauldron-panel { bottom: 6px; padding: 7px 9px; max-height: 4
 /* ==============================================================================
    7. WIDESCREEN MULTI-COLUMN MOBILE MODALS (QuickBag, Settings, Bestiary, Boons)
    ============================================================================== */
+/* UNIVERSAL MOBILE MODAL SCROLL ENGINE (v130):
+   Fixes flexbox min-height:0 clipping, touch-action:none inheritance from #battle-screen,
+   and non-scrollable .modal-body across EVERY popup window in the game! */
+body.mobile-ui .modal-backdrop,
+body.mobile-ui .m-modal-backdrop,
+body.mobile-ui .ext-settings-backdrop,
+body.mobile-ui .qba-backdrop,
+body.mobile-ui .sg-carve-backdrop,
+body.mobile-ui .stage-intro-backdrop {
+  padding: max(6px, var(--safe-top)) max(6px, var(--safe-right)) max(6px, var(--safe-bottom)) max(6px, var(--safe-left)) !important;
+  touch-action: pan-y !important;
+  overscroll-behavior: contain !important;
+  overflow: hidden !important;
+}
 body.mobile-ui .modal-window,
 body.mobile-ui .ext-settings-window,
 body.mobile-ui .qba-window,
-body.mobile-ui .sg-carve-window,
-body.mobile-ui .stage-intro-window {
+body.mobile-ui .stage-intro-window,
+body.mobile-ui .tk-story-window {
   max-width: 96vw !important;
-  max-height: 92dvh !important;
+  max-height: 94dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  touch-action: pan-y !important;
 }
+body.mobile-ui .modal-window > .modal-header,
+body.mobile-ui .ext-settings-header,
+body.mobile-ui .ext-settings-tabs,
+body.mobile-ui .ext-settings-footer,
+body.mobile-ui .qba-header,
+body.mobile-ui .qba-stats-strip,
+body.mobile-ui .stage-intro-header,
+body.mobile-ui .stage-intro-footer,
+body.mobile-ui .sg-carve-header,
+body.mobile-ui .sg-carve-actions {
+  flex-shrink: 0 !important;
+}
+body.mobile-ui .modal-window > .modal-header {
+  padding: 8px 12px !important;
+}
+body.mobile-ui .modal-window > .modal-body,
+body.mobile-ui .ext-settings-body,
+body.mobile-ui .qba-body,
+body.mobile-ui .stage-intro-body,
+body.mobile-ui #ble-bestiary-grid,
+body.mobile-ui #gu-enc-grid,
+body.mobile-ui #guide-modal-body,
+body.mobile-ui #cgd-body,
+body.mobile-ui #npc-modal-body,
+body.mobile-ui #tk-prev-body,
+body.mobile-ui #tk-tp-list,
+body.mobile-ui #fr-sm-body,
+body.mobile-ui #fr-em-body,
+body.mobile-ui #fr-auc-body,
+body.mobile-ui #fr-ar-body,
+body.mobile-ui #ble-tm-body,
+body.mobile-ui .afx-modal-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+  padding: 10px 12px !important;
+}
+/* Allow finger-drag vertical scrolling even when swipe starts on a button/card inside any modal! */
+body.mobile-ui .modal-window *,
+body.mobile-ui .m-modal-card * {
+  touch-action: pan-y !important;
+}
+/* Preserve pan/drag interaction on interactive canvases & horizontal sliders inside modals */
+body.mobile-ui .modal-window canvas,
+body.mobile-ui #tpm-canvas,
+body.mobile-ui #stoneCarvingCanvas {
+  touch-action: none !important;
+}
+body.mobile-ui .modal-window input[type="range"] {
+  touch-action: pan-x !important;
+}
+/* Stone Carving Modal (no .modal-body wrapper — scroll whole window & fit canvas on short landscape screens!) */
+body.mobile-ui .sg-carve-window {
+  max-width: 96vw !important;
+  max-height: 94dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
+body.mobile-ui #stoneCarvingCanvas {
+  max-width: 100% !important;
+  max-height: 44dvh !important;
+  width: auto !important;
+  height: auto !important;
+}
+body.mobile-ui .m-modal-card {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+  touch-action: pan-y !important;
+}
+/* Do NOT force touch-action:none on #battle-screen wrapper itself — only on the canvas!
+   (Keeps #npc-interaction-modal & #stage-victory-modal inside #battle-screen 100% scrollable!) */
 body.mobile-ui.mobile-landscape .modal-window,
 body.mobile-ui.mobile-landscape .ext-settings-window,
 body.mobile-ui.mobile-landscape .qba-window {
@@ -1378,8 +1495,7 @@ body.mobile-ui.mobile-portrait .qba-eq-grid {
 body.mobile-ui #gameCanvas,
 body.mobile-ui #fiveRegionsCanvas,
 body.mobile-ui #blExplorerCanvas,
-body.mobile-ui #battle-screen,
-body.mobile-ui .dream-stage-wrap {
+body.mobile-ui .dream-stage-wrap > canvas {
   touch-action: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
@@ -1455,4 +1571,66 @@ body.low-end-mobile .momentum-btn-ready {
 body.low-end-mobile canvas {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+/* === V131: COMPACT MOBILE HP BAR IN FIVE REGIONS / GROTTO-HEAVEN / REVERSE FLOW === */
+body.mobile-ui .exp-hp-hud {
+  position: fixed !important;
+  left: max(8px, var(--safe-left)) !important;
+  top: calc(max(5px, var(--safe-top)) + 34px) !important;
+  width: 152px !important;
+  padding: 4px 7px !important;
+  gap: 3px !important;
+  z-index: 28 !important;
+}
+body.mobile-ui .exp-hp-row { font-size: 9.5px !important; }
+body.mobile-ui .exp-hp-txt { font-size: 9.5px !important; }
+body.mobile-ui .exp-bar-track { height: 7px !important; }
+body.mobile-ui .exp-bar-track.ess-track { height: 4px !important; }
+body.mobile-ui .exp-ess-sub { font-size: 8.5px !important; }
+body.mobile-ui #fr-quick-zoom-pill,
+body.mobile-ui #ble-quick-zoom-pill {
+  top: calc(max(5px, var(--safe-top)) + 90px) !important;
+}
+
+/* === V134: COMPACT MOBILE TRAINING FLOATING BAR === */
+body.mobile-ui .training-floating-bar {
+  top: calc(max(5px, var(--safe-top)) + 38px) !important;
+  max-width: min(92vw, 560px) !important;
+}
+body.mobile-ui .tsb-row {
+  padding: 3px 6px !important;
+  gap: 3px !important;
+}
+body.mobile-ui .tsb-btn {
+  padding: 3px 6px !important;
+  font-size: 9.5px !important;
+}
+body.mobile-ui .tsb-dps-pill {
+  font-size: 9px !important;
+  padding: 2px 6px !important;
+}
+body.mobile-ui.mobile-landscape .training-studio-window {
+  width: min(96vw, 900px) !important;
+}
+body.mobile-ui.mobile-portrait .tsb-form-grid {
+  grid-template-columns: 1fr 1fr !important;
+}
+
+/* === V136: MOBILE GU ROLES RESPONSIVE === */
+body.mobile-ui.mobile-portrait .gu-role-slots-grid {
+  grid-template-columns: 1fr !important;
+}
+body.mobile-ui.mobile-landscape .gu-role-slots-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+body.mobile-ui .gu-role-cand-list {
+  max-height: 46dvh !important;
+}
+
+/* === V144: MOBILE RESPONSIVE GU PROFILES & 6-GU KILLER MOVES === */
+body.mobile-ui.mobile-portrait .gu-pros-cons-grid,
+body.mobile-ui.mobile-portrait .km-grid-6,
+body.mobile-ui.mobile-portrait .km-gauges-row {
+  grid-template-columns: 1fr !important;
 }

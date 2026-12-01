@@ -218,6 +218,13 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <small>🔒 Mở khóa tại Tứ Chuyển (4C)</small>
 </div>
 </button>
+<button class="nav-btn" id="btn-sidebar-training-map" title="Map Luyện Tập Tự Do: Vẽ địa hình, tạo quái mọi thông số/ảnh, gán Cổ Trùng, Sát Chiêu &amp; Tiên Cổ Ốc!">
+<span class="nav-icon">🥋</span>
+<div>
+<strong style="color:#7ef7f0;">Map Luyện Tập (Tự Do)</strong>
+<small>Vẽ Map • Tạo Quái • Ảnh • Cổ Ốc</small>
+</div>
+</button>
 <button class="nav-btn" data-tab="tab-aperture">
 <span class="nav-icon">☯️</span>
 <div>
@@ -237,6 +244,13 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div>
 <strong>Kho Cổ & Thăng Chuyển</strong>
 <small>Thăng Chuyển 1–9 & Lắp 8 ô</small>
+</div>
+</button>
+<button class="nav-btn" data-tab="tab-gu-roles">
+<span class="nav-icon">🎯</span>
+<div>
+<strong style="color:#7ef7f0;">Phân Công Cổ Trùng</strong>
+<small>Gán Cổ Bay • Tốc • Mạnh • Thủ</small>
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-beast-army">
@@ -336,6 +350,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 <div class="qol-toolbar">
 <button id="btn-quick-enter-highest-stage" class="btn-primary">⚔️ Vào Nhanh Ải Cao Nhất Đã Mở</button>
+<button id="btn-open-training-map-hub" class="btn-accent" style="border-color:#7ef7f0;color:#7ef7f0;">🥋 Vào Map Luyện Tập (Sandbox)</button>
 <label class="qol-checkbox-label">
 <input type="checkbox" id="chk-maps-unlocked-only">
 <span>Chỉ hiện Bản Đồ đã mở khóa</span>
@@ -446,6 +461,14 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div class="stat-item"><span>Tinh Thần Lực:</span> <strong id="stat-mental">100 / 100</strong></div>
 <div class="stat-item"><span>Danh vọng Chính/Ma:</span> <strong id="stat-alignment">Chính Đạo (+20)</strong></div>
 </div>
+<div id="hub-body-training-box" class="recipe-preview-box mt-15" style="border-color:#ff9f43;">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+<strong style="color:#ffd700;font-size:13.5px;">💪 Luyện Thể &amp; Rèn Chỉ Số Thuần (Vĩnh Viễn — Nhân Theo Hệ Số Cảnh Giới!)</strong>
+<span id="hub-pure-base-summary" class="sub-text" style="font-size:11px;color:#7ef7f0;"></span>
+</div>
+<p class="sub-text mt-5" style="font-size:11px;">Tăng trực tiếp HP Thuần, ST Thuần (cộng thẳng vào uy lực Cổ Trùng &amp; Sát Chiêu!), DEF Thuần, SPD Thuần &amp; Tinh Thần Thuần bằng Nguyên Thạch + Cổ Tài, Cống Hiến + Nhân Khí hoặc Tiên Thạch!</p>
+<div id="hub-body-training-grid" class="body-train-grid mt-10"></div>
+</div>
 <h3 class="mt-15">🏅 Danh Hiệu Giang Hồ &amp; Tiên Đạo (Cộng Chỉ Số Vĩnh Viễn)</h3>
 <div id="hub-titles-grid" class="maps-grid mt-5"></div>
 <h3 id="ap-immortal-land-heading" class="mt-15">Phúc Địa / Động Thiên (6–7 Chuyển: Phúc Địa • 8–9 Chuyển: Động Thiên)</h3>
@@ -524,6 +547,15 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 </div>
 </div>
+</section>
+<section id="tab-gu-roles" class="hub-tab-panel hidden">
+<div class="panel-header">
+<div>
+<h2>🎯 Phân Công Cổ Trùng Chuyên Dụng (Bay • Tốc • Mạnh • Hộ Thể • Tu Luyện)</h2>
+<p class="sub-text">Gán Cổ Trùng vào 8 vị trí chức năng thụ động để tăng tốc bay, chạy nhanh hơn, đánh mạnh hơn, trâu hơn, tự hồi máu, giảm tiêu hao &amp; tăng tốc tu luyện trên mọi bản đồ!</p>
+</div>
+</div>
+<div id="gu-roles-tab-root"></div>
 </section>
 <section id="tab-beast-army" class="hub-tab-panel hidden">
 <div class="panel-header">
@@ -642,36 +674,59 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </section>
 <section id="tab-killer-moves" class="hub-tab-panel hidden">
 <div class="panel-header">
-<h2>⚡ Thiên Cơ Đường — Thôi Diễn Phàm Đạo & Tiên Đạo Sát Chiêu</h2>
-<p class="sub-text">"Cổ trùng là điểm, Sát chiêu là diện." Khi bạn Thăng Chuyển cho Cổ Trùng trong Kho Cổ, Sát Chiêu tương ứng cũng tự động tăng Chuyển và Uy Lực!</p>
+<h2>⚡ Thiên Cơ Đường — Thôi Diễn Sát Chiêu (Tối Đa 6 Cổ Trùng)</h2>
+<p class="sub-text">"Cổ trùng là điểm, Sát chiêu là diện." Phối hợp tối đa <strong>1 Cổ Cốt Lõi + 5 Cổ Phụ Trợ</strong> — uy lực phụ thuộc mạnh vào <strong>Độ Tương Thích Lưu Phái, Cân Bằng Vai Trò &amp; Đồng Bộ Chuyển Cấp</strong> (nhét bừa Cổ xung khắc hoặc quá tải Công Kích sẽ <strong>Đứt Mạch Thất Bại</strong>)!</p>
 </div>
 <div class="split-2">
 <div class="card-box">
-<h3>Thôi Diễn Sát Chiêu Mới</h3>
-<div class="composer-slots">
-<div class="k-slot-box">
-<label>1. Cổ Cốt Lõi (Core Gu):</label>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+<h3 style="margin:0;border:none;padding:0;">☯️ Bố Trận Thôi Diễn (2 → 6 Cổ Trùng)</h3>
+<div style="display:flex;gap:5px;flex-wrap:wrap;">
+<button id="btn-suggest-killer-move" class="btn-mini btn-accent" title="Tự tìm tổ hợp 3–6 Cổ tương thích cao nhất cho Cổ Cốt Lõi đang chọn">💡 Gợi Ý Phối Cổ</button>
+<button id="btn-clear-killer-slots" class="btn-mini btn-secondary">✖ Xóa Ô</button>
+</div>
+</div>
+<div class="composer-slots km-grid-6">
+<div class="k-slot-box km-core-slot">
+<label>1. Cổ Cốt Lõi (Core Gu — Trận Nhãn):</label>
 <select id="killer-core-select"></select>
 </div>
 <div class="k-slot-box">
-<label>2. Cổ Phụ Trợ I:</label>
+<label>2. Cổ Phụ Trợ I (Bắt buộc):</label>
 <select id="killer-sub1-select"></select>
 </div>
 <div class="k-slot-box">
 <label>3. Cổ Phụ Trợ II (Tùy chọn):</label>
 <select id="killer-sub2-select"></select>
 </div>
+<div class="k-slot-box">
+<label>4. Cổ Phụ Trợ III (Tùy chọn):</label>
+<select id="killer-sub3-select"></select>
+</div>
+<div class="k-slot-box">
+<label>5. Cổ Phụ Trợ IV (Tùy chọn):</label>
+<select id="killer-sub4-select"></select>
+</div>
+<div class="k-slot-box">
+<label>6. Cổ Phụ Trợ V (Tùy chọn):</label>
+<select id="killer-sub5-select"></select>
+</div>
+</div>
+<div class="form-group mt-5" style="margin-bottom:8px;">
+<label for="killer-custom-name" style="font-size:11.5px;color:#e2bf75;">✍️ Tự đặt tên Sát Chiêu (để trống để tự đặt tên):</label>
+<input type="text" id="killer-custom-name" maxlength="42" placeholder="VD: Cửu Chuyển Vạn Kiếm Quy Tông Sát...">
 </div>
 <div id="killer-deduction-preview" class="deduction-box">
 <p>Tên Sát Chiêu: <strong id="deduce-name" class="highlight-gold">---</strong></p>
 <p>Phân loại: <strong id="deduce-type">---</strong></p>
 <p>Tiêu hao: <strong id="deduce-cost">0</strong></p>
-<p>Mô tả vận hành: <span id="deduce-desc">Hãy chọn các cổ trùng đã luyện hóa để kiểm tra xung đột đạo ngân.</span></p>
+<p>Mô tả vận hành: <span id="deduce-desc">Hãy chọn 1 Cổ Cốt Lõi và 1–5 Cổ Phụ Trợ đã luyện hóa để kiểm tra Độ Tương Thích &amp; Độ Ổn Định.</span></p>
+<div id="killer-blueprint-details" class="mt-5"></div>
 </div>
-<button id="btn-deduce-killer-move" class="btn-primary">☯️ Thôi Diễn & Lưu Sát Chiêu</button>
+<button id="btn-deduce-killer-move" class="btn-primary" style="width:100%;">☯️ Thôi Diễn &amp; Lưu Sát Chiêu</button>
 </div>
 <div class="card-box">
-<h3>Sát Chiêu Đã Nắm Giữ & Gán Phím (Z, X, C, V)</h3>
+<h3>Sát Chiêu Đã Nắm Giữ &amp; Gán Phím (Z, X, C, V)</h3>
 <div id="saved-killer-moves-list" class="scroll-list"></div>
 </div>
 </div>
@@ -1033,6 +1088,9 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/gu/GuSynthesis.js"></script>
 <script src="js/gu/GuEvolution.js"></script>
 <script src="js/gu/GuTraitFusion.js"></script>
+<script src="js/gu/GuProfileSystem.js"></script>
+<script src="js/gu/KillerMoveArchitect.js"></script>
+<script src="js/gu/GuRoleSystem.js"></script>
 <script src="js/gu/GuSystem.js"></script>
 <script src="js/map/MapThemes.js"></script>
 <script src="js/map/MapTerrainRenderer.js"></script>
@@ -1104,6 +1162,7 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/three_kings/TKStoryGameplay.js"></script>
 <script src="js/ui/MarketCatalogs.js"></script>
 <script src="js/ui/GuUI.js"></script>
+<script src="js/ui/GuRoleUI.js"></script>
 <script src="js/ui/InventoryUI.js"></script>
 <script src="js/ui/BattleUI.js"></script>
 <script src="js/ui/BeastArmyUI.js"></script>
@@ -1122,6 +1181,8 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 <script src="js/ui/UIManagerHubEvents.js"></script>
 <script src="js/ui/UIManagerTabs.js"></script>
 <script src="js/core/StageCatalog.js"></script>
+<script src="js/training/TrainingSandboxSystem.js"></script>
+<script src="js/training/TrainingSandboxUI.js"></script>
 <script src="js/core/GameEngine.js"></script>
 <script src="js/ui/MobileControls.js"></script>
 </body>
