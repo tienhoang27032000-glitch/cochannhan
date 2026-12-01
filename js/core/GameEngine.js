@@ -39,6 +39,8 @@ this.blessedLand=safeNew(global.BlessedLandSystem,"BlessedLandSystem");
 this.reverseFlow=safeNew(global.ReverseFlowSystem,"ReverseFlowSystem");
 this.fiveRegions=safeNew(global.FiveRegionsSystem,"FiveRegionsSystem");
 this.autoBattle=safeNew(global.TacticalAutoBattle,"TacticalAutoBattle");
+this.trainingSandbox=safeNew(global.TrainingSandboxSystem,"TrainingSandboxSystem");
+this.trainingUI=safeNew(global.TrainingSandboxUI,"TrainingSandboxUI");
 this.canvas=null;
 this.ctx=null;
 this.ritualCanvas=null;
@@ -245,7 +247,7 @@ this.ui.addLog(
 );
 }
 this.ui.addLog(
-"💡 Lưu ý tu luyện: Hoàn thành mỗi Bản Đồ chính thưởng 0–2 Cổ Trùng ngẫu nhiên đúng bậc Chuyển (Xá Lợi Cổ rơi 1%). Để lên Cửu Chuyển Tôn Giả, cần lên Á Tiên Tôn rồi đạt đủ 30 Vạn Đạo Ngân + Đột Phá Phong Tỏa Thiên Đạo + Độ 3 Vạn Kiếp!",
+"💡 Lưu ý tu luyện: Hoàn thành mỗi Bản Đồ chính thưởng 0–2 Cổ Trùng ngẫu nhiên đúng bậc Chuyển (Xá Lợi Cổ rơi 5%). Để lên Cửu Chuyển Tôn Giả, cần lên Á Tiên Tôn rồi đạt đủ 30 Vạn Đạo Ngân + Đột Phá Phong Tỏa Thiên Đạo + Độ 3 Vạn Kiếp!",
 "system"
 );
 this.autoSaveNow("new_character");
@@ -302,6 +304,10 @@ if (cfgs.length>0) return cfgs.map(c=>c.name).join(", ");
 return stage&&stage.bossName?stage.bossName :"Thủ Lĩnh";
 }
 enterStageBattle(stageId) {
+if (stageId==="training_sandbox") {
+if (this.trainingSandbox) this.trainingSandbox.enterTrainingArena(this.trainingSandbox.baseMapId);
+return;
+}
 const st=STAGE_CATALOG.find(s=>s.id===stageId);
 if (!st) return;
 const check=this.isStageUnlocked(stageId);
@@ -418,37 +424,37 @@ const stageOrder=stage.order||1;
 const isVenerableBoss=Boolean(isStageBoss&&stageRank>=9);
 const entityRank=isVenerableBoss?9 :Math.min(8,stageRank);
 const hpByRank={
-1:125,
-2:245,
-3:460,
-4:860,
-5:1620,
-6:7400,
-7:21000,
-8:56000,
-9:950000
+1:280,
+2:660,
+3:1450,
+4:3200,
+5:7200,
+6:38000,
+7:125000,
+8:380000,
+9:5400000
 };
 const atkByRank={
-1:16,
-2:29,
-3:51,
-4:92,
-5:165,
-6:1050,
-7:2850,
-8:7200,
-9:68000
+1:28,
+2:58,
+3:115,
+4:235,
+5:480,
+6:3400,
+7:10200,
+8:29500,
+9:290000
 };
 const defByRank={
-1:10,
-2:20,
-3:40,
-4:76,
-5:145,
-6:780,
-7:2350,
-8:6800,
-9:48000
+1:17,
+2:38,
+3:85,
+4:185,
+5:410,
+6:2500,
+7:8200,
+8:26000,
+9:215000
 };
 const pool=Array.isArray(stage.mobPool)&&stage.mobPool.length>0?stage.mobPool :null;
 const chosenMob=(!isStageBoss&&mobVariantConfig)
@@ -456,25 +462,26 @@ const chosenMob=(!isStageBoss&&mobVariantConfig)
 :((!isStageBoss&&pool)?pool[Math.floor(Math.random()*pool.length)] :null);
 const isSpecialFarm=Boolean(stage.isSpecialResourceStage);
 const subOrderOffset=isSpecialFarm?0 :Math.max(0,(stageOrder - 1) % 3);
-const stageStepMult=isSpecialFarm?0.90 :(1 + subOrderOffset*0.12);
+const stageStepMult=isSpecialFarm?1.05 :(1 + subOrderOffset*0.18);
 let hpMult=1.0;
 if (isStageBoss) {
-hpMult=isVenerableBoss?6.8 :(entityRank>=6?3.4 :3.0);
+hpMult=isVenerableBoss?9.5 :(entityRank>=6?5.6 :4.2);
 } else if (isElite) {
-hpMult=1.80;
+hpMult=2.45;
 }
 const atkMult=isStageBoss
-?(isVenerableBoss?2.15 :(entityRank>=6?1.42 :1.35))
-:(isElite?1.20 :1.0);
+?(isVenerableBoss?2.65 :(entityRank>=6?1.88 :1.68))
+:(isElite?1.45 :1.0);
 const defMult=isStageBoss
-?(isVenerableBoss?1.75 :(entityRank>=6?1.22 :1.18))
-:(isElite?1.12 :1.0);
+?(isVenerableBoss?2.15 :(entityRank>=6?1.68 :1.48))
+:(isElite?1.35 :1.0);
 const bossPowerScale=isStageBoss?(stage.bossPowerScale||1.0) :1.0;
 const customHpScale=(customBossConfig&&typeof customBossConfig.hpScale==="number")?customBossConfig.hpScale :1.0;
 const isPseudoVenBoss=Boolean(isStageBoss&&stage.isPseudoVenerableBoss);
-const baseHp=Math.round((hpByRank[entityRank]||155)*stageStepMult*hpMult*bossPowerScale*customHpScale);
-const baseAtk=Math.round((atkByRank[entityRank]||24)*stageStepMult*atkMult*Math.sqrt(bossPowerScale));
-const baseDef=Math.round((defByRank[entityRank]||8)*stageStepMult*defMult*Math.sqrt(bossPowerScale));
+const pseudoVenMult=isPseudoVenBoss?1.65 :1.0;
+const baseHp=Math.round((hpByRank[entityRank]||280)*stageStepMult*hpMult*bossPowerScale*customHpScale*pseudoVenMult);
+const baseAtk=Math.round((atkByRank[entityRank]||28)*stageStepMult*atkMult*Math.sqrt(bossPowerScale)*(isPseudoVenBoss?1.35 :1.0));
+const baseDef=Math.round((defByRank[entityRank]||17)*stageStepMult*defMult*Math.sqrt(bossPowerScale)*(isPseudoVenBoss?1.30 :1.0));
 const isHumanEntity=isStageBoss
 ?Boolean(customBossConfig?(customBossConfig.isHuman!==false) :stage.bossIsHuman)
 :(chosenMob?Boolean(chosenMob.isHuman) :Boolean(stage.mobIsHuman));
@@ -487,10 +494,10 @@ const customName=customBossConfig
 const icons={1:"🐺",2:"🐗",3:"🦅",4:"🐍",5:"🦣",6:"🐉",7:"⚔️",8:"👑",9:"👑"};
 const skinPool=["phuong_nguyen","bach_ngung_bang","phuong_cuu_ca","hac_lau_lan","hong_lien","u_hon","tinh_tu"];
 const initialShield=isVenerableBoss
-?Math.round(baseHp*0.35)
+?Math.round(baseHp*0.45)
 :(isStageBoss
-?Math.round(baseHp*(entityRank>=6?0.18 :(entityRank>=2?0.14 :0.10)))
-:(isElite&&entityRank>=2?Math.round(baseHp*0.12) :0));
+?Math.round(baseHp*(isPseudoVenBoss?0.36 :(entityRank>=6?0.28 :(entityRank>=2?0.22 :0.16))))
+:(isElite?Math.round(baseHp*0.18) :0));
 const resolvedTypeId=isStageBoss
 ?((customBossConfig&&customBossConfig.templateId)||stage.bossTemplateId)
 :((chosenMob&&chosenMob.templateId)||stage.mobTemplateId);
@@ -558,7 +565,7 @@ shieldHp:initialShield,
 maxShieldHp:initialShield,
 atk:baseAtk,
 def:baseDef,
-spd:Math.round((isVenerableBoss?222 :(isStageBoss?(142 + entityRank*6) :(isElite?(132 + entityRank*5) :(122 + entityRank*4))))*spdBoost),
+spd:Math.round((isVenerableBoss?255 :(isStageBoss?(158 + entityRank*8) :(isElite?(145 + entityRank*6) :(132 + entityRank*5))))*spdBoost),
 aggroRange:isVenerableBoss?1350 :(isStageBoss?760 :(isElite?490 :410)),
 attackRange:(isStageBoss||isHumanEntity||isElite)?(340 + entityRank*18) :48,
 rangedGuId:(isStageBoss||isHumanEntity||isElite)?"phong_nhan_gu" :null,
@@ -569,7 +576,7 @@ drops:(stage.isSpecialResourceStage&&Array.isArray(stage.mobDrops))
 const isRelic=String(d.itemId||"").endsWith("_relic_gu");
 return {
 itemId:d.itemId,
-chance:isRelic?0.01 :Math.min(0.95,isElite?d.chance*1.35 :d.chance),
+chance:isRelic?0.05 :Math.min(0.95,isElite?d.chance*1.35 :d.chance),
 min:isRelic?1 :(isElite?Math.max(1,Math.round((d.min||1)*1.5)) :(d.min||1)),
 max:isRelic?1 :(isElite?Math.max(1,Math.round((d.max||1)*1.6)) :(d.max||1))
 };
@@ -614,6 +621,11 @@ const origHandleDeath=this.enemies._handleEntityDeath.bind(this.enemies);
 this.enemies._handleEntityDeath=(target,player,combatSystem)=>{
 origHandleDeath(target,player,combatSystem);
 if (this.currentScreen!=="battle"|| !this.activeStage) return;
+if (this.activeStage.isTrainingMap||target.isTrainingCustom) {
+this.activeStage.kills=(this.activeStage.kills||0) + 1;
+if (this.ui) this.ui.updateBattleHUD();
+return;
+}
 if (this.bountySystem&&(target.isBountyTarget||target.isAmbushEnforcer)) {
 this.bountySystem.onEntityKilled(target);
 this.ui.updateBattleHUD();
@@ -697,6 +709,11 @@ if (this.questManager) {
 this.questManager.recordEvent("kill_any",target.typeId||"mob",1);
 }
 st.kills +=target.isElite?2 :1;
+if (this.player&&this.player.kills>0&&this.player.kills % 25===0&&typeof this.player.grantPermanentPureStats==="function") {
+this.player.grantPermanentPureStats({hp:4,atk:1});
+if (this.combat) this.combat.spawnFloatingText(this.player.x,this.player.y - 44,"💪 Bách Chiến Tôi Thân (+4 HP Thuần, +1 ST Thuần)!","#ffd700");
+if (this.ui) this.ui.addLog(`💪 [Bách Chiến Tôi Thân — ${this.player.kills} Trảm] Nhục thân tôi luyện trong thực chiến: +4 HP Thuần & +1 ST Thuần vĩnh viễn!`,"cultivation");
+}
 const isArenaDuel=Boolean(
 this.stageManager&&
 this.stageManager.activeMechanic&&
@@ -763,7 +780,7 @@ if (this.ui) this.ui.updateBattleHUD();
 }
 _completeActiveStage() {
 const st=this.activeStage;
-if (!st) return;
+if (!st||st.isTrainingMap) return;
 const prevClears=this.stageClears[st.id]||0;
 const isFirstClear=prevClears===0;
 const repeatFactor=this.getStageRepeatFactor(st.id);
@@ -777,9 +794,10 @@ const actualMerit=isFirstClear
 const actualHumanQi=(isFirstClear||st.isSpecialResourceStage)
 ?st.rewardHumanQi
 :(Math.random()<0.20?1 :0);
+const _roleStonePct=(this.guSystem&&typeof this.guSystem.getRolePassiveBonuses==="function")?(this.guSystem.getRolePassiveBonuses().stoneDropPct||0) :0;
 const stoneBonusMult=(this.questManager&&typeof this.questManager.getPassiveBonuses==="function")
-?(1 + (this.questManager.getPassiveBonuses().stoneDropPct||0))
-:1.0;
+?(1 + (this.questManager.getPassiveBonuses().stoneDropPct||0) + _roleStonePct)
+:(1 + _roleStonePct);
 const boostedStones=Math.round(actualStones*stoneBonusMult);
 this.player.primevalStones +=boostedStones;
 this.player.meritPoints=(this.player.meritPoints||0) + actualMerit;
@@ -797,7 +815,7 @@ if (Array.isArray(st.drops)) {
 for (const d of st.drops) {
 const isRelic=String(d.itemId||"").endsWith("_relic_gu");
 const effectiveChance=isRelic
-?0.01
+?0.05
 :((isFirstClear||st.isSpecialResourceStage)?d.chance :d.chance*0.35);
 if (Math.random()<=effectiveChance) {
 this.player.addItem(d.itemId,d.count||1);
@@ -807,6 +825,24 @@ obtainedItems.push(`${d.count||1}x ${meta.icon} ${meta.name}`);
 }
 }
 const stageRank=st.reqRank||1;
+if (isFirstClear&&typeof this.player.grantPermanentPureStats==="function") {
+const fcRes=this.player.grantPermanentPureStats({
+hp:10 + stageRank*4,
+atk:2 + Math.floor(stageRank / 2),
+def:1 + Math.floor(stageRank / 2),
+mental:6
+});
+if (fcRes.changed) obtainedItems.push(`💪 Rèn Thân (${fcRes.parts.join(", ")})`);
+}
+const elixirPool=stageRank>=6
+?["immortal_marrow_elixir","blood_vitality_pill","tiger_strength_pill","iron_body_pill","wind_agility_pill"]
+:["blood_vitality_pill","tiger_strength_pill","iron_body_pill","wind_agility_pill"];
+if (Math.random()<(isFirstClear?0.55 :0.28)) {
+const elxId=elixirPool[Math.floor(Math.random()*elixirPool.length)];
+this.player.addItem(elxId,1);
+const eMeta=global.PlayerManager.ITEM_DATABASE[elxId]||{name:elxId,icon:"💊"};
+obtainedItems.push(`1x ${eMeta.icon} ${eMeta.name}`);
+}
 const guDropCount=Math.floor(Math.random()*3);
 const obtainedGus=[];
 if (guDropCount>0&&global.GuSystem&&global.GuSystem.GU_DATABASE) {
@@ -844,7 +880,7 @@ candidates.splice(pickIdx,1);
 }
 }
 }
-this.player.heal(Math.round(this.player.maxHp*0.45));
+this.player.heal(Math.round(this.player.maxHp*0.25));
 const clearTypeText=st.isSpecialResourceStage
 ?"[Bí Cảnh Tài Nguyên — Luôn 100% Thưởng]"
 :(isFirstClear
@@ -880,6 +916,7 @@ if (global.vanCoSfx) global.vanCoSfx.play("victory");
 this.ui.showStageVictoryModal(st,rewardData);
 }
 retreatToHub() {
+if (this.trainingSandbox&&this.trainingSandbox.active) this.trainingSandbox.exitTrainingArena();
 if (this.autoBattle&&this.autoBattle.enabled) this.autoBattle.toggle(false);
 if (this.beastArmy) this.beastArmy.recallSquadAfterBattle();
 if (this.guHouse) this.guHouse.cleanupAfterBattle();
@@ -1186,6 +1223,21 @@ requestAnimationFrame((ts)=>this._gameLoop(ts));
 }
 _updateHubState(dt) {
 if (this.isPermadead) return;
+if (this.aperture&&this.aperture.isImmortal&&this.aperture.rank>=9&&this.player&&typeof this.aperture.enforceVenerableQualification==="function") {
+const _liveDemote=this.aperture.enforceVenerableQualification(this.player);
+if (_liveDemote&&_liveDemote.demoted) {
+if (this.ui) {
+this.ui._hudPrev={};
+this.ui.updateHubTopbar();
+this.ui.renderActiveHubTab();
+this.ui.addLog(_liveDemote.message,"danger");
+}
+if (global.vanCoMobileControls&&typeof global.vanCoMobileControls.syncHubState==="function") {
+global.vanCoMobileControls.syncHubState();
+}
+this.autoSaveNow("venerable_demote");
+}
+}
 this.aperture.update(dt,this.player);
 if (this.isPermadead) return;
 const _inOpenExplorer=Boolean(
@@ -1196,7 +1248,7 @@ if (!_inOpenExplorer&& !this._deathModalActive&&this.player.hp<this.player.maxHp
 if (this.player.hp<=0) {
 this.handlePlayerDeath("Đại Bản Doanh",{context:"hub"});
 } else if (!this.player.postDeathWounded) {
-const hubHpRegen=Math.max(2.5,this.player.maxHp*0.025);
+const hubHpRegen=Math.max(1.5,this.player.maxHp*0.014);
 this.player.hp=Math.min(this.player.maxHp,this.player.hp + hubHpRegen*dt);
 }
 }
@@ -1235,8 +1287,13 @@ if (this.isPermadead) return;
 if (this.autoBattle&&this.autoBattle.enabled) this.autoBattle.update(dt);
 this.player.update(dt,this.input,this.map);
 if (this.player.hp<=0) {
+if (this.activeStage&&this.activeStage.isTrainingMap&&this.trainingSandbox&&this.trainingSandbox.playerGodMode) {
+this.player.hp=this.player.maxHp;
+if (this.combat) this.combat.spawnFloatingText(this.player.x,this.player.y - 36,"🛡️ Bất Tử Luyện Tập — Hồi Đầy HP!","#7ef7c4");
+} else {
 this._handleBattleDefeat();
 return;
+}
 }
 this._tickMarketRotation(dt);
 if (this.blessedLand) this.blessedLand.update(dt);
@@ -1256,24 +1313,29 @@ this.map.update(dt,this.player,this.viewWidth||window.innerWidth,this.viewHeight
 this.enemies.update(dt,this.player,this.map,this.combat);
 if (this.beastArmy) this.beastArmy.update(dt);
 if (this.guHouse) this.guHouse.update(dt);
-if (this.bountySystem) this.bountySystem.update(dt);
+if (this.bountySystem&& !(this.activeStage&&this.activeStage.isTrainingMap)) this.bountySystem.update(dt);
 this.combat.update(dt);
 if (this.stageManager&&this.activeStage) {
 this.stageManager.update(dt,this.activeStage,this.player,this.map,this.enemies,this.combat);
 }
-if (this.eventManager&&this.activeStage) {
+if (this.eventManager&&this.activeStage&& !this.activeStage.isTrainingMap) {
 this.eventManager.updateBattleEvents(dt,this.activeStage,this.player,this.map,this.enemies,this.combat);
 }
 if (this.player.hp<=0) {
+if (this.activeStage&&this.activeStage.isTrainingMap&&this.trainingSandbox&&this.trainingSandbox.playerGodMode) {
+this.player.hp=this.player.maxHp;
+if (this.combat) this.combat.spawnFloatingText(this.player.x,this.player.y - 36,"🛡️ Bất Tử Luyện Tập — Hồi Đầy HP!","#7ef7c4");
+} else {
 this._handleBattleDefeat();
 return;
+}
 }
 const isArenaDuelActive=Boolean(
 this.stageManager&&
 this.stageManager.activeMechanic&&
 this.stageManager.activeMechanic.mode==="arena_duel"
 );
-if (this.activeStage&& !this.activeStage.bossDefeated&& !isArenaDuelActive) {
+if (this.activeStage&& !this.activeStage.isTrainingMap&& !this.activeStage.bossDefeated&& !isArenaDuelActive) {
 const isSpecialFarm=Boolean(this.activeStage.isSpecialResourceStage||this.activeStage.noBoss);
 this.reinforcementTimer -=dt;
 if (this.reinforcementTimer<=0) {
@@ -1414,6 +1476,12 @@ this.map.renderMinimap(this.minimapCtx,this.player,this.enemies.beasts,this.enem
 }
 }
 handlePlayerDeath(locationName="Bản Đồ Lịch Luyện",opts={}) {
+if (this.activeStage&&this.activeStage.isTrainingMap) {
+this.player.hp=this.player.maxHp;
+this.player.isDeadVisual=false;
+if (this.combat) this.combat.spawnFloatingText(this.player.x,this.player.y - 38,"🥋 Tái Sinh Miễn Phí Tại Map Luyện Tập!","#7ef7c4");
+return;
+}
 if (this.isPermadead||this._deathModalActive) return;
 this._deathModalActive=true;
 this._deathContext=opts.context||(this.currentScreen==="battle"?"battle" :"hub");

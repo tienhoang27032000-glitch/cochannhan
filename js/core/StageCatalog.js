@@ -128,7 +128,7 @@ bossIsHuman:false,
 rewardStones:9,
 rewardMerit:7,
 rewardHumanQi:3,
-dropPreview:"Thanh Đồng Khoáng (45%), Cổ Phương Tàn Quyển (12%), Thanh Đồng Xá Lợi Cổ (1%)",
+dropPreview:"Thanh Đồng Khoáng (45%), Cổ Phương Tàn Quyển (12%), Thanh Đồng Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"bronze_ore",
@@ -143,7 +143,7 @@ chance:0.12
 {
 itemId:"bronze_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Hang đá ngầm nơi Ma Đạo Hoa Tửu Hành Giả từng lưu lại di chỉ Tửu Trùng, bị bầy Thiết Bì Dã Trư và Thạch Động Hầu Yêu chiếm cứ."
@@ -191,7 +191,7 @@ bossDefGu:"Huyết Thuẫn Cổ",
 rewardStones:13,
 rewardMerit:10,
 rewardHumanQi:4,
-dropPreview:"Bách Thú Tinh Huyết (45%), Cổ Phương Tàn Quyển (14%), Thanh Đồng Xá Lợi Cổ (1%)",
+dropPreview:"Bách Thú Tinh Huyết (45%), Cổ Phương Tàn Quyển (14%), Thanh Đồng Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"beast_blood_core",
@@ -206,7 +206,7 @@ chance:0.14
 {
 itemId:"bronze_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Hồ máu bí mật sâu dưới lòng đất sơn trại. Thủ lĩnh Huyết Thi Cổ Sư biết thúc giục Huyết Nguyệt Cổ và Huyết Đạo Sát Chiêu."
@@ -309,7 +309,7 @@ bossDefGu:"Bạch Ngọc Cổ Nhị Chuyển",
 rewardStones:24,
 rewardMerit:18,
 rewardHumanQi:6,
-dropPreview:"Bạch Ngọc Cốt Tủy (50%), Cổ Phương Tàn Quyển (14%), Xích Thiết Xá Lợi Cổ (1%)",
+dropPreview:"Bạch Ngọc Cốt Tủy (50%), Cổ Phương Tàn Quyển (14%), Xích Thiết Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"jade_bone",
@@ -324,7 +324,7 @@ chance:0.14
 {
 itemId:"red_iron_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Ngọn núi toàn xương trắng dựng đứng nơi Hôi Cốt Tài Tuấn để lại truyền thừa Lao Toàn Cốt Thương Cổ và Bạch Ngọc Cổ."
@@ -369,7 +369,7 @@ bossColor:"#2ecc71",
 rewardStones:30,
 rewardMerit:22,
 rewardHumanQi:7,
-dropPreview:"Xích Thiết Tinh Khoáng (50%), Bách Niên Khổ Sâm (28%), Xích Thiết Xá Lợi Cổ (1%)",
+dropPreview:"Xích Thiết Tinh Khoáng (50%), Bách Niên Khổ Sâm (28%), Xích Thiết Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"red_iron_ore",
@@ -384,7 +384,7 @@ chance:0.28
 {
 itemId:"red_iron_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Đầm lầy chướng khí trên hành trình từ Bạch Cốt Sơn tiến về Thương Gia Thành, đầy rẫy Hủ Độc Thiềm Thừ và Đầm Lầy Ngạc Ngư."
@@ -434,7 +434,7 @@ bossDefGu:"Bạch Ngọc Cổ Tam Chuyển",
 rewardStones:42,
 rewardMerit:30,
 rewardHumanQi:8,
-dropPreview:"Bách Niên Khổ Sâm (42%), Cổ Phương Tàn Quyển (15%), Bạch Ngân Xá Lợi Cổ (1%)",
+dropPreview:"Bách Niên Khổ Sâm (42%), Cổ Phương Tàn Quyển (15%), Bạch Ngân Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"hundred_year_ginseng",
@@ -449,7 +449,7 @@ chance:0.15
 {
 itemId:"white_silver_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Đấu Vũ Trường nội thành Thương Gia! Các đối thủ đều là Cổ Sư Tam Chuyển tinh thông phối hợp Cổ Trùng và Sát Chiêu."
@@ -541,7 +541,7 @@ killerMoveName:"Lôi Tỏa Phá Ma Kích"
 rewardStones:52,
 rewardMerit:38,
 rewardHumanQi:9,
-dropPreview:"Bách Thú Tinh Huyết (50%), Đãng Hồn Thạch Đan (25%), Bạch Ngân Xá Lợi Cổ (1%)",
+dropPreview:"Bách Thú Tinh Huyết (50%), Đãng Hồn Thạch Đan (25%), Bạch Ngân Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"beast_blood_core",
@@ -556,7 +556,7 @@ chance:0.25
 {
 itemId:"white_silver_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Ba ngọn núi hiểm trở nơi Chính Ma lưỡng đạo tụ tập. Phá tan Thiết Tỏa Đại Trận để trực diện giao chiến cùng 4 vị trưởng lão Thiết Gia!"
@@ -606,7 +606,7 @@ bossIsHuman:false,
 rewardStones:62,
 rewardMerit:45,
 rewardHumanQi:10,
-dropPreview:"Đãng Hồn Thạch Đan (30%), Bạch Ngân Xá Lợi Cổ (1%)",
+dropPreview:"Đãng Hồn Thạch Đan (30%), Bạch Ngân Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"soul_crystal",
@@ -616,7 +616,7 @@ chance:0.3
 {
 itemId:"white_silver_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Rừng nguyên sinh rậm rạp của Nam Cương, nơi Bạch Văn Mãnh Hổ, Thanh Phong Linh Điêu và Hàn Sương Bạch Ngọc Mãng hùng cứ."
@@ -665,7 +665,7 @@ bossDefGu:"Hoàng Kim Chung Cổ Tứ Chuyển",
 rewardStones:85,
 rewardMerit:60,
 rewardHumanQi:12,
-dropPreview:"Đãng Hồn Thạch Đan (42%), Cổ Phương Tàn Quyển (18%), Hoàng Kim Xá Lợi Cổ (1%)",
+dropPreview:"Đãng Hồn Thạch Đan (42%), Cổ Phương Tàn Quyển (18%), Hoàng Kim Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"soul_crystal",
@@ -680,7 +680,7 @@ chance:0.18
 {
 itemId:"yellow_gold_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Đỉnh Tam Vương Sơn nơi Phương Nguyên đại chiến Thiết Ba Tu cùng quần hùng Tứ Chuyển và bầy Khuyển Vương để tranh đoạt Tam Vương Truyền Thừa!"
@@ -729,7 +729,7 @@ bossDefGu:"Hoàng Kim Chung Cổ Tứ Chuyển",
 rewardStones:105,
 rewardMerit:72,
 rewardHumanQi:14,
-dropPreview:"Xích Thiết Tinh Khoáng (55%), Hoàng Kim Xá Lợi Cổ (1%)",
+dropPreview:"Xích Thiết Tinh Khoáng (55%), Hoàng Kim Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"red_iron_ore",
@@ -739,7 +739,7 @@ chance:0.55
 {
 itemId:"yellow_gold_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Sa mạc rực lửa Tây Mạc với những bầy Sa Mạc Hỏa Hạt hung hãn cùng các Cổ Sư Sa Tặc bảo vệ ốc đảo linh tuyền."
@@ -811,7 +811,7 @@ killerMoveName:"Quang Đạo Sát Chiêu: Thiên Hà Lưu Tinh Bộc"
 rewardStones:130,
 rewardMerit:88,
 rewardHumanQi:16,
-dropPreview:"Đãng Hồn Thạch Đan (48%), Cổ Phương Tàn Quyển (20%), Hoàng Kim Xá Lợi Cổ (1%)",
+dropPreview:"Đãng Hồn Thạch Đan (48%), Cổ Phương Tàn Quyển (20%), Hoàng Kim Xá Lợi Cổ (5%)",
 drops:[
 {
 itemId:"soul_crystal",
@@ -826,7 +826,7 @@ chance:0.2
 {
 itemId:"yellow_gold_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 }
 ],
 description:"Chân núi Thiên Thê Sơn Trung Châu, nơi đệ tử Thập Đại Cổ Phái tranh đoạt tư cách leo núi truyền thừa, đối đầu hai thiên kiêu Cổ Nguyệt Phương Chính và Tôn Nguyên Hóa."
@@ -897,12 +897,12 @@ killerMoveName:"Ngũ Chuyển Sát Chiêu: Cuồng Khí Phá Quân Trảm"
 rewardStones:175,
 rewardMerit:115,
 rewardHumanQi:20,
-dropPreview:"Tử Tinh Xá Lợi Cổ (1%), Đãng Hồn Thạch Đan (50%)",
+dropPreview:"Tử Tinh Xá Lợi Cổ (5%), Đãng Hồn Thạch Đan (50%)",
 drops:[
 {
 itemId:"purple_crystal_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 },
 {
 itemId:"soul_crystal",
@@ -957,12 +957,12 @@ bossDefGu:"Hoàng Kim Chung Cổ Ngũ Chuyển",
 rewardStones:225,
 rewardMerit:145,
 rewardHumanQi:24,
-dropPreview:"Tử Tinh Xá Lợi Cổ (1%), Tiên Nguyên Thạch (12%), Đãng Hồn Thạch Đan (55%)",
+dropPreview:"Tử Tinh Xá Lợi Cổ (5%), Tiên Nguyên Thạch (12%), Đãng Hồn Thạch Đan (55%)",
 drops:[
 {
 itemId:"purple_crystal_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 },
 {
 itemId:"immortal_stone",
@@ -1020,12 +1020,12 @@ bossDefGu:"Hoàng Kim Chung Cổ Ngũ Chuyển",
 rewardStones:290,
 rewardMerit:185,
 rewardHumanQi:30,
-dropPreview:"Tử Tinh Xá Lợi Cổ (1%), Tiên Nguyên Thạch (25%), Đãng Hồn Thạch Đan (65%)",
+dropPreview:"Tử Tinh Xá Lợi Cổ (5%), Tiên Nguyên Thạch (25%), Đãng Hồn Thạch Đan (65%)",
 drops:[
 {
 itemId:"purple_crystal_relic_gu",
 count:1,
-chance:0.01
+chance:0.05
 },
 {
 itemId:"immortal_stone",
@@ -1907,7 +1907,7 @@ id:"special_relic_tomb",
 order:103,
 isSpecialResourceStage:true,
 noBoss:true,
-resourceFocus:"⚪ Tàn Phương & Cơ Duyên Xá Lợi (1%)",
+resourceFocus:"⚪ Tàn Phương & Cơ Duyên Xá Lợi (5%)",
 name:"⭐ Bí Cảnh: Cổ Mộ Xá Lợi — Tàn Phương Bí Điện",
 icon:"🏛️",
 regionName:"Bí Cảnh Tài Nguyên (3 Chuyển+)",
@@ -1958,13 +1958,13 @@ max:1
 },
 {
 itemId:"white_silver_relic_gu",
-chance:0.01,
+chance:0.05,
 min:1,
 max:1
 }
 ],
-dropPreview:"Cổ Mộ Xá Lợi (1% ra Xá Lợi Cổ) + Quái rơi 2–4💎 (35%), Tàn Phương (4%), Bạch Ngân Xá Lợi Cổ (1%)",
-description:"[Farm Tự Do — Không Có Boss] Cổ mộ lưu giữ tàn phương cổ xưa và cơ duyên cực hiếm (1%) tìm thấy Xá Lợi Cổ."
+dropPreview:"Cổ Mộ Xá Lợi (5% ra Xá Lợi Cổ) + Quái rơi 2–4💎 (35%), Tàn Phương (4%), Bạch Ngân Xá Lợi Cổ (5%)",
+description:"[Farm Tự Do — Không Có Boss] Cổ mộ lưu giữ tàn phương cổ xưa và cơ duyên cực hiếm (5%) tìm thấy Xá Lợi Cổ."
 },
 {
 id:"special_dang_hun",
@@ -2027,12 +2027,12 @@ max:1
 },
 {
 itemId:"purple_crystal_relic_gu",
-chance:0.01,
+chance:0.05,
 min:1,
 max:1
 }
 ],
-dropPreview:"Mỏ Đãng Hồn Tinh Thạch (1🔮), Nhân Khí Linh Liên (+1 Nhân Khí) + Quái rơi Đãng Hồn Thạch (12%), Tử Tinh Xá Lợi Cổ (1%)",
+dropPreview:"Mỏ Đãng Hồn Tinh Thạch (1🔮), Nhân Khí Linh Liên (+1 Nhân Khí) + Quái rơi Đãng Hồn Thạch (12%), Tử Tinh Xá Lợi Cổ (5%)",
 description:"[Farm Tự Do — Không Có Boss] Thánh địa Hồn Đạo với Đãng Hồn Thạch Nhân và U Minh Hồn Thú canh giữ Đãng Hồn Thạch Đan."
 },
 {

@@ -24,7 +24,7 @@ this.immortalAperture.gradeName="Chí Tôn Động Thiên Cửu Chuyển";
 } else if (this.rank===8) {
 if (typeof this.isPseudoVenerable==="function"&&this.isPseudoVenerable()) {
 this.immortalAperture.gradeName="Thái Cổ Động Thiên (Á Tiên Tôn)";
-} else if (!cur||cur==="Chưa Khai Tiên Khiếu") {
+} else if (!cur||cur==="Chưa Khai Tiên Khiếu"|| /cửu chuyển|chí tôn/i.test(cur)) {
 this.immortalAperture.gradeName="Thái Cổ Động Thiên";
 } else if (cur.includes("Phúc Địa")) {
 this.immortalAperture.gradeName=cur.replace(/Phúc Địa/g,"Động Thiên");
@@ -105,6 +105,59 @@ this.daoBlockadeBroken=true;
 return {
 success:true,
 message:"🌌 OANH!! Đạo ngân bản mệnh va chạm trực diện với ý chí trời đất — NGƯƠI ĐÃ ĐỘT PHÁ THÀNH CÔNG PHONG TỎA THIÊN ĐẠO! Con đường chứng đạo Cửu Chuyển Tôn Giả đã mở toang!"
+};
+},
+enforceVenerableQualification(player,opts={}) {
+if (!this.isImmortal||this.rank<9) return {demoted:false};
+const reqMarks=VENERABLE_REQ_DAO_MARKS||300000;
+const reqMyriad=VENERABLE_REQ_MYRIAD_TRIBULATIONS||3;
+const mainPath=(player&&player.mainPath)?player.mainPath :(this.daoLordPath||"Quang Đạo");
+const mainMarks=(player&&player.daoMarks&&player.daoMarks[mainPath])?Math.floor(player.daoMarks[mainPath]) :0;
+const myriadPassed=Math.max(0,Math.floor((this.immortalAperture&&this.immortalAperture.myriadTribulationsPassed)||0));
+const hasDaoMarks=mainMarks>=reqMarks;
+const hasMyriad=myriadPassed>=reqMyriad;
+if (hasDaoMarks&&hasMyriad) return {demoted:false};
+
+this.rank=8;
+this.subStage=4;
+if (opts&&opts.rawDaoBlockadeBroken!==undefined) {
+this.daoBlockadeBroken=Boolean(opts.rawDaoBlockadeBroken);
+}
+this.daoLordPath=null;
+this.naturalDaoMarksRefined=0;
+if (this.immortalAperture) {
+this.immortalAperture.subStageTribulationsRequired=reqMyriad;
+this.immortalAperture.gradeName="Thái Cổ Động Thiên (Á Tiên Tôn)";
+}
+this.maxWallProgress=reqMyriad;
+this.wallProgress=Math.min(reqMyriad,myriadPassed);
+if (this.immortalEssence) {
+const ess8=Number(this.immortalEssence[8]||this.immortalEssence["8"]||0);
+const ess9=Number(this.immortalEssence[9]||this.immortalEssence["9"]||0);
+if (ess8<20&&ess9>0) {
+this.immortalEssence[8]=20;
+}
+}
+this.syncImmortalLandTitle();
+if (player&&typeof player.name==="string"&& /cửu chuyển/i.test(player.name)) {
+player.name=player.name.replace(/Cửu Chuyển/gi,"Á Tiên Tôn");
+}
+if (player&&typeof player.recalculateStats==="function") {
+player.recalculateStats();
+}
+const reasons=[];
+if (!hasDaoMarks) reasons.push(`Đạo Ngân ${mainPath}: ${mainMarks.toLocaleString("vi-VN")}/${reqMarks.toLocaleString("vi-VN")}`);
+if (!hasMyriad) reasons.push(`Vạn Kiếp: ${myriadPassed}/${reqMyriad} lần`);
+const message=`⚖️ [THIÊN ĐẠO CHỈNH CẢNH] File lưu Cửu Chuyển Tôn Giả chưa đủ điều kiện chứng đạo Thành Tôn (${reasons.join(" • ")}) — đã tự động điều chỉnh xuống 【Á Tiên Tôn (Bát Chuyển Cực Hạn)】! Hãy tích đủ 30 vạn Đạo Ngân & 3 lần Vạn Kiếp để chứng đạo Cửu Chuyển.`;
+return {
+demoted:true,
+checkPath:mainPath,
+bestMarks:mainMarks,
+reqMarks,
+myriadPassed,
+reqMyriad,
+reasons,
+message
 };
 },
 attemptAscendToVenerable(player,game) {
@@ -455,12 +508,10 @@ message:`⏳ ${this.getImmortalLandTypeName()} đang tái sinh nguyên khí! C�
 this.immortalAperture.lastYieldAt=Date.now();
 const y=this.getApertureYieldProfile();
 const bonusMatPool=[
-"red_iron_ore",
-"beast_blood_core",
-"wind_essence_crystal",
-"jade_bone",
-"bronze_ore",
-"ration_meat"
+"red_iron_ore","beast_blood_core","wind_essence_crystal","jade_bone","bronze_ore","ration_meat",
+"spirit_liquor","ice_essence_shard","spring_water_pearl","earth_fire_core","thunder_crystal",
+"venom_nectar","shadow_obsidian","yellow_earth_sand","star_wisdom_fruit","void_space_crystal",
+"time_river_dew","desolate_beast_meat"
 ];
 const shuffled=[...bonusMatPool].sort(()=>Math.random() - 0.5);
 const pickedMats=shuffled.slice(0,2);
@@ -543,8 +594,9 @@ const naturalDaoGain=6000;
 this.immortalAperture.spaceAcres +=350;
 if (player) {
 player.hp=Math.max(1,player.hp - Math.round(player.maxHp*0.18));
+const natAttExp=950;
 if (typeof player.addDaoMarksFromTribulation==="function") {
-player.addDaoMarksFromTribulation(naturalDaoGain,0.85);
+player.addDaoMarksFromTribulation(naturalDaoGain,0.85,natAttExp);
 }
 }
 return {
@@ -552,7 +604,7 @@ success:true,
 isManual:false,
 didAdvance:false,
 newRealmName:this.getRealmDisplayName(),
-message:`🌩️ [Hạo Kiếp Định Kỳ 1200 Ngày — Á Tiên Tôn] Động Thiên vượt qua 1 đợt Hạo Kiếp tự nhiên (+350 mẫu, +${naturalDaoGain.toLocaleString("vi-VN")} Đạo Ngân)! Hãy chủ động Độ Vạn Kiếp (3 lần) để chuẩn bị Thành Tôn.`
+message:`🌩️ [Hạo Kiếp Định Kỳ 1200 Ngày — Á Tiên Tôn] Động Thiên vượt qua 1 đợt Hạo Kiếp tự nhiên (+350 mẫu, +${naturalDaoGain.toLocaleString("vi-VN")} Đạo Ngân, +950 EXP Lĩnh Ngộ)! Hãy chủ động Độ Vạn Kiếp (3 lần) để chuẩn bị Thành Tôn.`
 };
 }
 if (isManual) {
@@ -600,9 +652,10 @@ this.immortalAperture.myriadTribulationsPassed=(this.immortalAperture.myriadTrib
 this.immortalAperture.grandTribulationsPassed=(this.immortalAperture.grandTribulationsPassed||0) + 1;
 const acreGain=1200;
 const daoMarkGain=35000;
+const myrAttExp=2400;
 this.immortalAperture.spaceAcres +=acreGain;
 if (player&&typeof player.addDaoMarksFromTribulation==="function") {
-player.addDaoMarksFromTribulation(daoMarkGain,0.85);
+player.addDaoMarksFromTribulation(daoMarkGain,0.85,myrAttExp);
 }
 const mCount=this.immortalAperture.myriadTribulationsPassed;
 this.wallProgress=Math.min(VENERABLE_REQ_MYRIAD_TRIBULATIONS,mCount);
@@ -619,7 +672,7 @@ isManual:true,
 isMyriad:true,
 didAdvance:mCount===VENERABLE_REQ_MYRIAD_TRIBULATIONS,
 newRealmName:this.getRealmDisplayName(),
-message:`🌩️ [ĐỘ VẠN KIẾP THÀNH CÔNG — LẦN ${mCount}] Ngươi vượt qua Vạn Kiếp hủy thiên diệt địa (+${acreGain} mẫu Động Thiên, +${daoMarkGain.toLocaleString("vi-VN")} Đạo Ngân)! ${readyNote}`
+message:`🌩️ [ĐỘ VẠN KIẾP THÀNH CÔNG — LẦN ${mCount}] Ngươi vượt qua Vạn Kiếp hủy thiên diệt địa (+${acreGain} mẫu Động Thiên, +${daoMarkGain.toLocaleString("vi-VN")} Đạo Ngân, +${myrAttExp.toLocaleString("vi-VN")} EXP Lĩnh Ngộ)! ${readyNote}`
 };
 }
 this.immortalAperture.earthlyCalamitiesPassed +=1;
@@ -635,11 +688,13 @@ const daoGainByRank={
 8:5500,
 9:18000
 };
+const attExpByRank={6:120,7:320,8:750,9:2800};
 const acreGain=110*(this.rank - 5);
 const daoMarkGain=daoGainByRank[this.rank]||650;
+const tribAttExp=attExpByRank[this.rank]||120;
 this.immortalAperture.spaceAcres +=acreGain;
 if (player&&typeof player.addDaoMarksFromTribulation==="function") {
-player.addDaoMarksFromTribulation(daoMarkGain,0.80);
+player.addDaoMarksFromTribulation(daoMarkGain,0.80,tribAttExp);
 }
 let breakthroughMsg="";
 let didAdvance=false;
@@ -688,98 +743,63 @@ isManual:isManual,
 didAdvance:didAdvance,
 newRealmName:this.getRealmDisplayName(),
 message:didAdvance
-?`${prefixLabel} Thành công (+${acreGain} mẫu Tiên Khiếu, +${daoMarkGain.toLocaleString("vi-VN")} Đạo Ngân)! ${breakthroughMsg}`
-:`${prefixLabel} Vượt qua 1 đợt ${req.tribulationName} (+${acreGain} mẫu Tiên Khiếu, +${daoMarkGain.toLocaleString("vi-VN")} Đạo Ngân)! Tiến độ tu vi: 【${this.getRealmDisplayName()}】 ${progressStr}.`
+?`${prefixLabel} Thành công (+${acreGain} mẫu Tiên Khiếu, +${daoMarkGain.toLocaleString("vi-VN")} Đạo Ngân, +${tribAttExp.toLocaleString("vi-VN")} EXP Lĩnh Ngộ)! ${breakthroughMsg}`
+:`${prefixLabel} Vượt qua 1 đợt ${req.tribulationName} (+${acreGain} mẫu Tiên Khiếu, +${daoMarkGain.toLocaleString("vi-VN")} Đạo Ngân, +${tribAttExp.toLocaleString("vi-VN")} EXP Lĩnh Ngộ)! Tiến độ tu vi: 【${this.getRealmDisplayName()}】 ${progressStr}.`
 };
 },
 applyDeathCultivationPenalty(player) {
 const details=[];
 const oldRealmName=this.getRealmDisplayName();
 const preservedRank=this.rank||1;
-let droppedSubStage=false;
-let penaltyScope="Cùng Tiểu Cảnh";
+const droppedSubStage=false;
+const penaltyScope="Tổn Hao Nhẹ (Bảo Toàn Cảnh Giới)";
 
 if (!this.isImmortal) {
 const curMax=Math.max(1,Math.round(this.maxWallProgress||100));
-const wallLoss=Math.max(25,Math.round(curMax*0.40));
 const beforeWall=Math.floor(this.wallProgress||0);
-if (beforeWall>=wallLoss) {
+// Chỉ trừ nhẹ 6% thanh Khiếu Bích trong cùng tiểu cảnh — KHÔNG BAO GIỜ rớt tiểu cảnh hay đại cảnh!
+const wallLoss=beforeWall>0?Math.min(beforeWall,Math.max(3,Math.round(curMax*0.06))) :0;
+if (wallLoss>0) {
 this.wallProgress=Math.max(0,beforeWall - wallLoss);
-details.push(`Mất -${wallLoss} điểm tu vi Khiếu Bích trong cùng tiểu cảnh (còn ${this.wallProgress}/${curMax}).`);
-} else if (this.subStage>0) {
-this.subStage -=1;
-droppedSubStage=true;
-penaltyScope="Rớt Tiểu Cảnh (Cùng Đại Cảnh)";
-const rankCfg=MORTAL_RANKS[this.rank]||MORTAL_RANKS[1];
-const subCfg=MORTAL_SUBSTAGES[this.subStage]||MORTAL_SUBSTAGES[0];
-this.maxWallProgress=Math.round(rankCfg.baseWallReq*subCfg.statMult);
-this.wallProgress=Math.round(this.maxWallProgress*0.65);
-details.push(`Đạo cơ chấn động, rớt 1 tiểu cảnh trong cùng đại cảnh: 【${oldRealmName}】 → 【${this.getRealmDisplayName()}】 (Khiếu Bích còn ${this.wallProgress}/${this.maxWallProgress}).`);
+details.push(`Tổn hao nhẹ -${wallLoss} điểm tu vi Khiếu Bích (~6%, còn ${this.wallProgress}/${curMax}) — Tiểu cảnh & Đại cảnh giới được bảo toàn!`);
 } else {
-this.wallProgress=0;
-details.push(beforeWall>0
-?`Tổn thất toàn bộ -${beforeWall} điểm tiến độ trong tiểu cảnh Sơ Giai (về 0/${curMax}) — Đại cảnh giới được bảo toàn!`
-:`Tiến độ tiểu cảnh Sơ Giai đang ở 0/${curMax} — Đại cảnh giới được bảo toàn nguyên vẹn!`);
+details.push(`Tiến độ Khiếu Bích đang ở 0/${curMax} — Tiểu cảnh & Đại cảnh giới được bảo toàn nguyên vẹn!`);
 }
 } else {
 const isPseudo=Boolean(typeof this.isPseudoVenerable==="function"&&this.isPseudoVenerable());
-if (isPseudo) {
-const passedMyriad=Math.max(0,Math.floor(this.immortalAperture.myriadTribulationsPassed||0));
-if (passedMyriad>0) {
-this.immortalAperture.myriadTribulationsPassed=passedMyriad - 1;
-this.wallProgress=Math.min(VENERABLE_REQ_MYRIAD_TRIBULATIONS,this.immortalAperture.myriadTribulationsPassed);
-this.maxWallProgress=VENERABLE_REQ_MYRIAD_TRIBULATIONS;
-details.push(`Tiên Khiếu chấn động, mất -1 đợt tiến độ Vạn Kiếp trong cảnh giới Á Tiên Tôn (còn ${this.wallProgress}/${this.maxWallProgress}).`);
+const isVen=Boolean(this.rank>=9);
+if (isPseudo||isVen) {
+// Á Tiên Tôn & Cửu Chuyển: KHÔNG mất Vạn Kiếp, KHÔNG rớt cảnh — chỉ hao nhẹ 0.5% Đạo Ngân (tối đa 200 điểm)
+const mainP=(player&&player.mainPath)?player.mainPath :"Quang Đạo";
+const curMarks=(player&&player.daoMarks)?Math.max(0,Math.floor(player.daoMarks[mainP]||0)) :0;
+const safeFloor=isVen?VENERABLE_REQ_DAO_MARKS :0;
+const maxDeduct=Math.max(0,curMarks - safeFloor);
+const markLoss=maxDeduct>0?Math.min(maxDeduct,Math.min(200,Math.max(10,Math.round(curMarks*0.005)))) :0;
+if (markLoss>0&&player&&typeof player.addDaoMarks==="function") {
+player.addDaoMarks(mainP,-markLoss);
+details.push(`Tiên Khiếu rung động nhẹ, tổn hao -${markLoss.toLocaleString("vi-VN")} Đạo Ngân ${mainP} — Toàn bộ tiến độ Vạn Kiếp & Cảnh giới được bảo toàn!`);
 } else {
-this.subStage=3;
-droppedSubStage=true;
-penaltyScope="Rớt Tiểu Cảnh (Cùng Đại Cảnh)";
-const req3=this.getManualTribulationRequirements();
-const need3=Math.max(1,req3.tribulationsNeededForNextStage||36);
-this.immortalAperture.subStageTribulationsRequired=need3;
-this.immortalAperture.subStageTribulationsPassed=Math.round(need3*0.60);
-this.maxWallProgress=need3;
-this.wallProgress=this.immortalAperture.subStageTribulationsPassed;
-details.push(`Đạo cơ chấn động, rớt 1 tiểu cảnh trong cùng Đại Cảnh Bát Chuyển: 【${oldRealmName}】 → 【${this.getRealmDisplayName()}】 (Độ Kiếp còn ${this.wallProgress}/${this.maxWallProgress}).`);
+details.push(`Đạo cơ vững chắc — Toàn bộ tiến độ Vạn Kiếp & Cảnh giới được bảo toàn nguyên vẹn!`);
 }
 } else {
+// Cổ Tiên Lục–Bát Chuyển: Chỉ trừ tối đa 1 đợt Tai Kiếp nếu đã tích >= 2 đợt, còn không chỉ trừ cực nhẹ 1% Đạo Ngân (tối đa 120) — KHÔNG rớt tiểu cảnh!
 const reqInfo=this.getManualTribulationRequirements();
 const reqNeed=Math.max(1,this.immortalAperture.subStageTribulationsRequired||reqInfo.tribulationsNeededForNextStage||14);
 const curPassed=Math.max(0,Math.floor(this.immortalAperture.subStageTribulationsPassed||0));
-const tribLoss=Math.max(1,Math.ceil(reqNeed*0.25));
-if (curPassed>=tribLoss) {
-this.immortalAperture.subStageTribulationsPassed=curPassed - tribLoss;
+if (curPassed>=2) {
+this.immortalAperture.subStageTribulationsPassed=curPassed - 1;
 this.wallProgress=this.immortalAperture.subStageTribulationsPassed;
 this.maxWallProgress=reqNeed;
-details.push(`Tiên Khiếu chấn động, mất -${tribLoss} đợt tiến độ Độ Tai Kiếp trong cùng tiểu cảnh (còn ${this.wallProgress}/${this.maxWallProgress}).`);
-} else if (this.subStage>0) {
-this.subStage -=1;
-droppedSubStage=true;
-penaltyScope="Rớt Tiểu Cảnh (Cùng Đại Cảnh)";
-const nextReq=this.getManualTribulationRequirements();
-const nextNeed=Math.max(1,nextReq.tribulationsNeededForNextStage||14);
-this.immortalAperture.subStageTribulationsRequired=nextNeed;
-this.immortalAperture.subStageTribulationsPassed=Math.round(nextNeed*0.60);
-this.maxWallProgress=nextNeed;
-this.wallProgress=this.immortalAperture.subStageTribulationsPassed;
-details.push(`Tiên Khiếu chấn động, rớt 1 tiểu cảnh trong cùng đại cảnh: 【${oldRealmName}】 → 【${this.getRealmDisplayName()}】 (Độ Kiếp còn ${this.wallProgress}/${this.maxWallProgress}).`);
+details.push(`Tiên Khiếu rung động nhẹ, mất -1 đợt tiến độ Độ Tai Kiếp (còn ${this.wallProgress}/${reqNeed}) — Tiểu cảnh & Đại cảnh giới được bảo toàn!`);
 } else {
-this.immortalAperture.subStageTribulationsPassed=0;
-this.wallProgress=0;
-this.maxWallProgress=reqNeed;
-if (curPassed>0) {
-details.push(`Tổn thất -${curPassed} đợt tiến độ Độ Tai Kiếp trong tiểu cảnh Sơ Giai (về 0/${reqNeed}) — Đại cảnh giới được bảo toàn!`);
-} else if (player&&player.mainPath) {
-const curMarks=Math.max(0,Math.floor(player.daoMarks[player.mainPath]||0));
-const markLoss=Math.min(curMarks,Math.min(3000,Math.max(0,Math.round(curMarks*0.05))));
-if (markLoss>0) {
-player.addDaoMarks(player.mainPath,-markLoss);
-details.push(`Tổn hao -${markLoss.toLocaleString("vi-VN")} Đạo Ngân ${player.mainPath} trong tiểu cảnh Sơ Giai — Đại cảnh giới được bảo toàn!`);
+const mainP=(player&&player.mainPath)?player.mainPath :"Quang Đạo";
+const curMarks=(player&&player.daoMarks)?Math.max(0,Math.floor(player.daoMarks[mainP]||0)) :0;
+const markLoss=curMarks>0?Math.min(curMarks,Math.min(120,Math.max(5,Math.round(curMarks*0.01)))) :0;
+if (markLoss>0&&player&&typeof player.addDaoMarks==="function") {
+player.addDaoMarks(mainP,-markLoss);
+details.push(`Tổn hao nhẹ -${markLoss.toLocaleString("vi-VN")} Đạo Ngân ${mainP} — Tiến độ Độ Kiếp (${curPassed}/${reqNeed}) & Cảnh giới được bảo toàn!`);
 } else {
-details.push(`Tiểu cảnh Sơ Giai đang ở ngưỡng đáy — Đại cảnh giới được bảo toàn nguyên vẹn!`);
-}
-} else {
-details.push(`Tiểu cảnh Sơ Giai đang ở ngưỡng đáy — Đại cảnh giới được bảo toàn nguyên vẹn!`);
+details.push(`Tiểu cảnh & Đại cảnh giới được bảo toàn nguyên vẹn (${curPassed}/${reqNeed})!`);
 }
 }
 }

@@ -235,12 +235,19 @@ this.humanQi=10;
 }
 update(dt,player) {
 if (!this.isAwakened) return;
+if (!Number.isFinite(dt)||dt<0) dt=0;
 this.ritualState.animTick +=dt;
 if (!this.isImmortal) {
-const maxCap=this.aptitude.maxSeaPercent;
+const maxCap=Number.isFinite(this.aptitude&&this.aptitude.maxSeaPercent)?this.aptitude.maxSeaPercent :100;
+if (!Number.isFinite(this.currentEssence)) this.currentEssence=0;
 if (this.currentEssence<maxCap) {
-let regenRate=this.aptitude.baseRegen;
+let regenRate=Number.isFinite(this.aptitude&&this.aptitude.baseRegen)?this.aptitude.baseRegen :1.0;
 if (this.isMeditating) regenRate*=1.5;
+const _gsAp=(this.game&&this.game.guSystem)||(global.vanCoTienDoGame&&global.vanCoTienDoGame.guSystem);
+if (_gsAp&&typeof _gsAp.getRolePassiveBonuses==="function") {
+const _rbAp=_gsAp.getRolePassiveBonuses();
+if (_rbAp.essenceRegenPct>0) regenRate*=(1 + _rbAp.essenceRegenPct);
+}
 this.currentEssence=Math.min(maxCap,this.currentEssence + regenRate*dt);
 }
 if (this.isMeditating) {
@@ -295,7 +302,9 @@ this.immortalAperture.calamityCountdownDays=Math.max(
 this.immortalAperture.calamityCountdownDays - internalDaysDelta
 );
 const essencePerSec=this.getImmortalEssenceRegenPerSec();
-this.immortalEssence[this.rank]=Number(((this.immortalEssence[this.rank]||0) + essencePerSec*dt).toFixed(4));
+const _curImmE=Number(this.immortalEssence[this.rank]);
+const _safeImmE=Number.isFinite(_curImmE)?_curImmE :0;
+this.immortalEssence[this.rank]=Number((_safeImmE + (Number.isFinite(essencePerSec)?essencePerSec :0)*dt).toFixed(4));
 if (this.immortalAperture.calamityCountdownDays<=0) {
 this.immortalAperture.calamityCountdownDays=1200;
 const calamityRes=this._triggerApertureCalamity(player,false);
@@ -314,14 +323,18 @@ if (!this.isImmortal|| !this.immortalAperture|| !this.immortalAperture.active) r
 const baseByGrade={SMALL:0.10,MEDIUM:0.18,LARGE:0.28,SUPER:0.45};
 const baseRate=baseByGrade[this.immortalAperture.gradeId]||0.18;
 const acres=Math.max(1500,this.immortalAperture.spaceAcres||3200);
-const spaceMult=1 + Math.min(1.20,Math.max(0,(acres - 2000) / 18000));
+const spaceMult=1 + Math.min(2.60,Math.max(0,(acres - 2000) / 18000));
 const rankMult=1 + Math.max(0,(this.rank||6) - 6)*0.20;
 const pseudoMult=(typeof this.isPseudoVenerable==="function"&&this.isPseudoVenerable())?1.25 :1.0;
 const daoLordMult=(this.rank>=9&&this.daoLordPath)?1.30 :1.0;
 const restMult=(this.game&&this.game.currentScreen==="hub")?1.25 :1.0;
-return Number((baseRate*spaceMult*rankMult*pseudoMult*daoLordMult*restMult).toFixed(3));
+const _gsApI=(this.game&&this.game.guSystem)||(global.vanCoTienDoGame&&global.vanCoTienDoGame.guSystem);
+const _roleRegM=(_gsApI&&typeof _gsApI.getRolePassiveBonuses==="function")?(1 + (_gsApI.getRolePassiveBonuses().essenceRegenPct||0)) :1.0;
+return Number((baseRate*spaceMult*rankMult*pseudoMult*daoLordMult*restMult*_roleRegM).toFixed(3));
 }
 calculateEssenceCost(baseCost,guRank=1,guPath=null) {
+const safeBaseCost=Number.isFinite(Number(baseCost))?Math.max(0,Number(baseCost)) :10;
+baseCost=safeBaseCost;
 if (this.isImmortal) {
 if (guRank<=5) {
 return {canUse:true,isImmortalCost:true,rank:this.rank,cost:0.01};
@@ -372,9 +385,11 @@ reason:this.currentEssence<=0
 }
 const calc=this.calculateEssenceCost(baseCost,guRank,guPath);
 if (calc.isImmortalCost) {
-this.immortalEssence[this.rank]=Math.max(0,this.immortalEssence[this.rank] - calc.cost);
+const _curI=Number.isFinite(Number(this.immortalEssence[this.rank]))?Number(this.immortalEssence[this.rank]) :0;
+this.immortalEssence[this.rank]=Math.max(0,Number((_curI - calc.cost).toFixed(4)));
 return {success:true,cost:calc.cost,isImmortal:true};
 }
+if (!Number.isFinite(this.currentEssence)) this.currentEssence=0;
 this.currentEssence=Math.max(0,Number((this.currentEssence - calc.cost).toFixed(2)));
 if (!this.aptitude.physique) {
 if (calc.overRankPenalty>0) {
@@ -394,23 +409,29 @@ absorbPrimevalStone(stoneCount=1) {
 if (!this.isAwakened) {
 return {success:false,message:"Chưa Khai Khiếu, không thể hấp thu Nguyên Thạch!"};
 }
-if (this.isImmortal) {
-this.immortalAperture.originCoreStability=Math.min(100,this.immortalAperture.originCoreStability + 1*stoneCount);
-return {success:true,restored:0,message:`Đã ném ${stoneCount} Nguyên Thạch vào Tiên Khiếu để bồi bổ nguyên khí.`};
+if (stoneCount&&typeof stoneCount==="object"&&typeof stoneCount.primevalStones==="number") {
+return this.absorbPrimevalStonesToFull(stoneCount);
 }
-const maxCap=this.aptitude.maxSeaPercent;
+const safeStones=Number.isFinite(Number(stoneCount))?Math.max(1,Math.floor(Number(stoneCount))) :1;
+if (this.isImmortal) {
+this.immortalAperture.originCoreStability=Math.min(100,(this.immortalAperture.originCoreStability||100) + 1*safeStones);
+return {success:true,restored:0,message:`Đã ném ${safeStones} Nguyên Thạch vào Tiên Khiếu để bồi bổ nguyên khí.`};
+}
+const maxCap=Number.isFinite(this.aptitude&&this.aptitude.maxSeaPercent)?this.aptitude.maxSeaPercent :100;
+if (!Number.isFinite(this.currentEssence)) this.currentEssence=0;
 if (this.currentEssence>=maxCap) {
 return {success:false,message:`Biển Nguyên đã đầy ở mức giới hạn tư chất (${maxCap}%)!`};
 }
 const restoreByRank={1:12,2:7.5,3:4.5,4:2.5,5:1.4};
 const restorePerStone=restoreByRank[this.rank]||2.0;
-const totalRestore=restorePerStone*stoneCount;
+const totalRestore=restorePerStone*safeStones;
 const before=this.currentEssence;
-this.currentEssence=Math.min(maxCap,Number((this.currentEssence + totalRestore).toFixed(1)));
+this.currentEssence=Math.min(maxCap,Number((before + totalRestore).toFixed(1)));
+const rCfg=MORTAL_RANKS[this.rank]||MORTAL_RANKS[1];
 return {
 success:true,
 restored:Number((this.currentEssence - before).toFixed(1)),
-message:`Hấp thu ${stoneCount} Nguyên Thạch, khôi phục ${(this.currentEssence - before).toFixed(1)}% ${MORTAL_RANKS[this.rank].essenceName}.`
+message:`Hấp thu ${safeStones} Nguyên Thạch, khôi phục ${(this.currentEssence - before).toFixed(1)}% ${rCfg.essenceName}.`
 };
 }
 absorbPrimevalStonesToFull(player) {
@@ -423,7 +444,8 @@ return {success:false,message:`Cổ Tiên dùng Tiên Nguyên Thạch hoặc ch�
 if (!player||player.primevalStones<=0) {
 return {success:false,message:"Không còn Nguyên Thạch trong hành trang!"};
 }
-const maxCap=this.aptitude.maxSeaPercent;
+const maxCap=Number.isFinite(this.aptitude&&this.aptitude.maxSeaPercent)?this.aptitude.maxSeaPercent :100;
+if (!Number.isFinite(this.currentEssence)) this.currentEssence=0;
 const deficit=maxCap - this.currentEssence;
 if (deficit<=0.1) {
 return {success:false,message:`Biển Nguyên đã đầy ở mức giới hạn (${maxCap}%)!`};
@@ -472,6 +494,11 @@ gain=hasLiquorWorm
 } else {
 const perCycleAvg=hasLiquorWorm?60 :18.5;
 gain=Number(((perCycleAvg / 5)*dt).toFixed(2));
+}
+const _gsCult=(this.game&&this.game.guSystem)||(global.vanCoTienDoGame&&global.vanCoTienDoGame.guSystem);
+if (_gsCult&&typeof _gsCult.getRolePassiveBonuses==="function") {
+const _rbC=_gsCult.getRolePassiveBonuses();
+if (_rbC.cultivateSpeedPct>0) gain=Number((gain*(1 + _rbC.cultivateSpeedPct)).toFixed(2));
 }
 const before=this.wallProgress;
 this.wallProgress=Math.min(this.maxWallProgress,Number((this.wallProgress + gain).toFixed(1)));

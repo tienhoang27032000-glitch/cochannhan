@@ -99,7 +99,8 @@ const bonusChance=(luyenMarks*0.0007) + (triMarks*0.00045) + (vanMarks*0.0005) +
 const capChance=maxChanceByNextRank[nextRank]||0.55;
 const finalChance=Math.min(capChance,Number(((baseChanceByNextRank[nextRank]||0.2) + bonusChance).toFixed(2)));
 
-let foodItemId=gu.foodItemId;
+const isNoFood=Boolean(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu");
+let foodItemId=isNoFood?"time_river_dew" :(gu.foodItemId||"spirit_herb");
 let foodCount=foodCountByNextRank[nextRank]||3;
 const rawCat=catalystByNextRank[nextRank]||null;
 let catalystItemId=rawCat?rawCat.itemId :null;
@@ -113,7 +114,7 @@ catalystItemId=null;
 catalystCount=0;
 }
 
-const minHunger=nextRank>=6?92 :85;
+const minHunger=isNoFood?0 :(nextRank>=6?92 :85);
 
 return {
 canUpgrade:true,
@@ -216,7 +217,8 @@ this._syncGuInstanceStats(gu);
 if (gu.isVital&&aperture) {
 aperture.vitalGuName=`${gu.name} (${global.GuSystem.getRankName(gu.rank)} - ${gu.path})`;
 }
-player.addPathAttainmentExp("Luyện Đạo",6*gu.rank);
+player.addPathAttainmentExp("Luyện Đạo",8*gu.rank);
+if (gu.path&&gu.path!=="Luyện Đạo") player.addPathAttainmentExp(gu.path,6*gu.rank);
 if (player.isImmortalCultivator()) player.addDaoMarks("Luyện Đạo",6*gu.rank);
 if (aperture) aperture.humanQi +=5*gu.rank;
 this._recalculateSavedKillerMoves();
@@ -227,7 +229,7 @@ message:`🔥 Thăng Chuyển đại thành! 【${gu.name}】 đã tấn thăng 
 };
 } else {
 const drop=req.nextRank>=6?50 :45;
-gu.hunger=Math.max(5,(gu.hunger||100) - drop);
+gu.hunger=(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu")?100 :Math.max(5,(gu.hunger||100) - drop);
 player.addPathAttainmentExp("Luyện Đạo",3);
 if (player.isImmortalCultivator()) player.addDaoMarks("Luyện Đạo",3);
 return {

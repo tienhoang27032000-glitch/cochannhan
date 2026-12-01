@@ -186,6 +186,7 @@ return npc;
 update(dt,player,mapManager,combatSystem) {
 for (const beast of this.beasts) {
 if (beast.isDead) {
+if (beast.isTrainingCustom) continue;
 beast.respawnTimer -=dt;
 if (beast.respawnTimer<=0) {
 beast.isDead=false;
@@ -198,7 +199,9 @@ beast.calledAllies=false;
 }
 continue;
 }
-if (beast.isHuman) {
+if (beast.isTrainingCustom&&global.vanCoTienDoGame&&global.vanCoTienDoGame.trainingSandbox) {
+global.vanCoTienDoGame.trainingSandbox.updateCustomEnemyAI(beast,dt,player,mapManager,combatSystem);
+} else if (beast.isHuman) {
 this._updateHumanCultivatorAI(beast,dt,player,mapManager,combatSystem);
 } else {
 this._updateBeastAI(beast,dt,player,mapManager,combatSystem);
@@ -238,7 +241,7 @@ return mult;
 }
 _computeBossEffectiveDamage(boss,player,scaleMult=1.0,isKillerMove=false) {
 const isVen=Boolean(boss.isVenerable);
-const enrageMult=boss.enraged?(isVen?1.45 :1.25) :1.0;
+const enrageMult=boss.enraged?(isVen?1.58 :1.35) :1.0;
 const realmPressure=this._getEnemyRealmPressureMult(boss,player);
 const rawDmg=Math.round((boss.atk||100)*scaleMult*enrageMult*realmPressure);
 if (isVen) {
@@ -255,9 +258,9 @@ if (boss.staggeredTimer&&boss.staggeredTimer>0) {
 boss.staggeredTimer=Math.max(0,boss.staggeredTimer - dt);
 return;
 }
-if (boss.isStageBoss&& !boss.phase2Triggered&&boss.hp>0&&boss.hp<=boss.maxHp*0.52) {
+if (boss.isStageBoss&& !boss.phase2Triggered&&boss.hp>0&&boss.hp<=boss.maxHp*0.55) {
 boss.phase2Triggered=true;
-const sh=Math.round(boss.maxHp*(isVen?0.28 :0.14));
+const sh=Math.round(boss.maxHp*(isVen?0.36 :0.22));
 boss.shieldHp=Math.max(boss.shieldHp||0,sh);
 if (combatSystem) {
 combatSystem.triggerScreenShake(8,0.28);
@@ -267,10 +270,10 @@ if (this.ui) {
 this.ui.addLog(`⚠️ Thủ Lĩnh 【${boss.name}】 tiến vào GIAI ĐOẠN 2 — Tốc độ xuất chiêu tăng mạnh & triển khai liên hoàn trận!`,"danger");
 }
 }
-if ((boss.isStageBoss||boss.isElite)&& !boss.enraged&&boss.hp>0&&boss.hp<=boss.maxHp*0.35) {
+if ((boss.isStageBoss||boss.isElite)&& !boss.enraged&&boss.hp>0&&boss.hp<=boss.maxHp*0.40) {
 boss.enraged=true;
 if (combatSystem) {
-combatSystem.spawnFloatingText(boss.x,boss.y - 42,"🔥 CUỒNG BẠO ĐẠO CƠ (+25% SÁT LỰC)!","#ff4d4d");
+combatSystem.spawnFloatingText(boss.x,boss.y - 42,"🔥 CUỒNG BẠO ĐẠO CƠ (+35% SÁT LỰC)!","#ff4d4d");
 }
 }
 const cdSpeedMult=boss.enraged?(isVen?1.55 :1.28) :1.0;
@@ -354,8 +357,8 @@ if (
 boss.hp<=boss.maxHp*shieldTriggerHpRatio&&
 (boss.defGuCooldown||0)<=0
 ) {
-boss.defGuCooldown=isVen?8.5 :(boss.isStageBoss?13.0 :16.0);
-const shieldPct=isVen?0.28 :(boss.rank>=6?0.16 :0.14);
+boss.defGuCooldown=isVen?7.5 :(boss.isStageBoss?11.0 :14.5);
+const shieldPct=isVen?0.34 :(boss.rank>=6?0.22 :0.18);
 const shieldVal=Math.round(boss.maxHp*shieldPct);
 boss.shieldHp=shieldVal;
 boss.maxShieldHp=shieldVal;
@@ -366,16 +369,16 @@ combatSystem.spawnFloatingText(boss.x,boss.y - 34,`🛡️ ${defGuName} (+${shie
 }
 }
 if (boss.isStageBoss) {
-const maxHeals=isVen?3 :1;
+const maxHeals=isVen?4 :(boss.rank>=6?2 :1);
 boss.healsUsed=boss.healsUsed||0;
 if (
-boss.hp<boss.maxHp*0.45&&
+boss.hp<boss.maxHp*0.48&&
 boss.healsUsed<maxHeals&&
 (boss.healGuCooldown||0)<=0
 ) {
 boss.healsUsed +=1;
-boss.healGuCooldown=isVen?12.0 :18.0;
-const healVal=Math.round(boss.maxHp*(isVen?0.20 :0.14));
+boss.healGuCooldown=isVen?10.5 :15.0;
+const healVal=Math.round(boss.maxHp*(isVen?0.24 :0.18));
 boss.hp=Math.min(boss.maxHp,boss.hp + healVal);
 const healName=isVen
 ?"Cửu Chuyển Sát Chiêu: Vạn Kiếp Trường Sinh Nguyên"
@@ -404,7 +407,7 @@ combatSystem.spawnFloatingText(boss.x,boss.y - 26,`💨 ${moveGuName}!`,"#6ce6b8
 }
 }
 if (boss.isStageBoss&&(boss.killerMoveCooldown||0)<=0&&distToPlayer<=680) {
-boss.killerMoveCooldown=isVen?3.4 :Math.max(5.5,9.5 - boss.rank*0.45);
+boss.killerMoveCooldown=isVen?2.9 :Math.max(4.4,8.2 - boss.rank*0.42);
 let kmName=boss.killerMoveName||"Tiên Đạo Sát Chiêu";
 let kmIndex=0;
 if (Array.isArray(boss.killerMoveList)&&boss.killerMoveList.length>0) {
@@ -446,7 +449,7 @@ const orbitAng=angleToPlayer + (boss.strafeAngleOffset>0?Math.PI / 2 :-Math.PI /
 this._moveEntity(boss,Math.cos(orbitAng)*effectiveSpd*0.78,Math.sin(orbitAng)*effectiveSpd*0.78,dt,mapManager);
 }
 if (distToPlayer<=(boss.attackRange||480)&&(boss.attackCooldown||0)<=0&&combatSystem) {
-boss.attackCooldown=isVen?0.85 :(boss.isStageBoss?1.25 :1.65);
+boss.attackCooldown=isVen?0.74 :(boss.isStageBoss?1.05 :1.42);
 let guAttackName=boss.attackGuName||`${boss.name} Cổ Thuật`;
 if (Array.isArray(boss.guLoadout)&&boss.guLoadout.length>0) {
 boss.currentGuLoadoutIdx=((boss.currentGuLoadoutIdx||0) + 1) % boss.guLoadout.length;
@@ -486,7 +489,7 @@ const isVen=Boolean(boss.isVenerable);
 const killerDmg=this._computeBossEffectiveDamage(
 boss,
 player,
-isVen?2.10 :(boss.rank>=6?1.55 :1.40),
+isVen?2.45 :(boss.rank>=6?1.85 :1.65),
 true
 );
 combatSystem.triggerScreenShake(isVen?14 :(4 + boss.rank),isVen?0.38 :0.28);
@@ -595,13 +598,13 @@ beast.aiState="chase";
 } else if (distToPlayer>beast.aggroRange*1.5) {
 beast.aiState="patrol";
 }
-if ((beast.isBoss||beast.isElite)&& !beast.enraged&&beast.hp>0&&beast.hp<=beast.maxHp*0.35) {
+if ((beast.isBoss||beast.isElite)&& !beast.enraged&&beast.hp>0&&beast.hp<=beast.maxHp*0.40) {
 beast.enraged=true;
 if (combatSystem) {
-combatSystem.spawnFloatingText(beast.x,beast.y - 34,"🔥 THÚ VƯƠNG CUỒNG BẠO (+25% SÁT LỰC)!","#ff4d4d");
+combatSystem.spawnFloatingText(beast.x,beast.y - 34,"🔥 THÚ VƯƠNG CUỒNG BẠO (+35% SÁT LỰC)!","#ff4d4d");
 }
 }
-const enrageMult=beast.enraged?1.25 :1.0;
+const enrageMult=beast.enraged?1.35 :1.0;
 const beastSpd=effectiveSpd*(beast.enraged?1.20 :1.0);
 const realmPressure=this._getEnemyRealmPressureMult(beast,player);
 if (beast.aiState==="retreat"&&player) {
@@ -641,7 +644,7 @@ const moveAngle=distToPlayer>140?angleToPlayer + flankOffset :angleToPlayer;
 this._moveEntity(beast,Math.cos(moveAngle)*beastSpd,Math.sin(moveAngle)*beastSpd,dt,mapManager);
 }
 if (distToPlayer<=beast.attackRange&&beast.attackCooldown<=0) {
-beast.attackCooldown=(beast.rangedGuId?1.50 :1.12) / (beast.enraged?1.25 :1.0);
+beast.attackCooldown=(beast.rangedGuId?1.26 :0.96) / (beast.enraged?1.28 :1.0);
 const finalBeastDmg=Math.round(beast.atk*enrageMult*realmPressure);
 if (beast.rangedGuId&&combatSystem) {
 const burst=beast.isBoss?Math.min(5,2 + Math.floor(beast.rank / 2)) :(beast.isElite?2 :1);
@@ -850,15 +853,21 @@ return null;
 }
 damageEntity(target,rawDamage,attackerPlayer,combatSystem,ignoreFlatDef=false) {
 if (!target||target.isDead) return 0;
-const minPen=Math.max(1,Math.round(rawDamage*0.20));
-let postDefDamage=ignoreFlatDef
-?Math.max(1,Math.round(rawDamage))
-:Math.max(minPen,Math.round(rawDamage - (target.def||0)*0.72));
+const minPen=Math.max(1,Math.round(rawDamage*(target.isStageBoss?0.16 :0.20)));
+const defFactor=ignoreFlatDef
+?(target.isStageBoss?(target.isVenerable?0.42 :0.30) :0.0)
+:(target.isStageBoss?0.80 :0.72);
+let postDefDamage=Math.max(minPen,Math.round(rawDamage - (target.def||0)*defFactor));
 if (Boolean(target.isVenerable)) {
 const livingVenerables=this.beasts.filter(b=>Boolean(b.isVenerable)&& !b.isDead).length;
 if (livingVenerables>=2) {
-postDefDamage=Math.max(1,Math.round(postDefDamage*0.72));
+postDefDamage=Math.max(1,Math.round(postDefDamage*0.68));
 }
+}
+if (target.isStageBoss&& !target.isTrainingCustom&&(target.maxHp||0)>0) {
+const maxBurstRatio=target.isVenerable?0.14 :(target.isPseudoVenerable?0.18 :0.24);
+const singleHitCap=Math.max(40,Math.round(target.maxHp*maxBurstRatio));
+if (postDefDamage>singleHitCap) postDefDamage=singleHitCap;
 }
 let hpDamage=postDefDamage;
 let shieldAbsorbed=0;
@@ -880,7 +889,20 @@ if (target.shieldHp<=0&&combatSystem) {
 combatSystem.spawnFloatingText(target.x,target.y - 28,"💥 Phá Vỡ Hộ Thuẫn!","#ffd700");
 }
 }
+if (target.isTrainingCustom) {
+target._lastHitAt=performance.now();
+if (target.aiMode==="retaliate") target._provoked=true;
+const _tsRef=global.vanCoTienDoGame&&global.vanCoTienDoGame.trainingSandbox;
+if (_tsRef&&typeof _tsRef.recordDamage==="function") _tsRef.recordDamage(hpDamage + shieldAbsorbed);
+if (target.immortalDummy) {
+target.hp=Math.max(1,target.hp - hpDamage);
+if (target.hp<=1) target.hp=target.maxHp;
+} else {
 target.hp=Math.max(0,target.hp - hpDamage);
+}
+} else {
+target.hp=Math.max(0,target.hp - hpDamage);
+}
 if (target.entityType==="npc"&& !target.isHostile) {
 target.becomeHostile(true);
 } else if (target.entityType==="beast") {
@@ -1238,8 +1260,53 @@ ctx.strokeStyle=shCol;
 ctx.stroke();
 }
 
-// Human Cultivator Boss/Mob vs Detailed Beast Art
-if (b.isHuman&&global.PlayerManager&&typeof global.PlayerManager.drawSkinPixelSprite==="function") {
+// Training Custom Monster: Render Mounted Immortal Gu House (Back Layer!)
+if (b.guHouseId&&global.GuHouseRenderer&&typeof global.GuHouseRenderer.getFortressSprite==="function") {
+const hSpr=global.GuHouseRenderer.getFortressSprite(b.guHouseId);
+if (hSpr) {
+const hHover=Math.sin(t*2.4 + (b.x||0)*0.02)*3.5;
+ctx.save();
+ctx.globalAlpha=0.92;
+ctx.drawImage(hSpr,-76,-82 + hHover,152,152);
+ctx.restore();
+}
+}
+// Custom Uploaded Image Monster OR Human Cultivator OR Beast Art
+if (b.visualType==="custom_image"&&b.customImageDataUrl&&global.TrainingSandboxSystem) {
+const imgEntry=global.TrainingSandboxSystem.getOrLoadCustomImage(b.customImageDataUrl);
+const drawSize=Math.max(32,Math.round((b.radius||20)*2.8*(Number(b.customImageScale)||1.25)));
+const flipDir=(b.customImageFlip!==false&&this.player&&this.player.x<b.x)? -1 :1;
+ctx.save();
+ctx.fillStyle="rgba(0,0,0,0.36)";
+ctx.beginPath();ctx.ellipse(0,drawSize*0.36,drawSize*0.34,drawSize*0.12,0,0,Math.PI*2);ctx.fill();
+if (imgEntry&&imgEntry.loaded) {
+const halfS=drawSize*0.5;
+const cyOff=-drawSize*0.10;
+ctx.save();
+if (b.customImageShape==="circle") {
+ctx.beginPath();ctx.arc(0,cyOff,halfS,0,Math.PI*2);ctx.clip();
+} else if (b.customImageShape==="rounded") {
+const rx=-halfS;const ry=cyOff - halfS;const cr=Math.min(14,drawSize*0.2);
+ctx.beginPath();
+ctx.moveTo(rx + cr,ry);ctx.lineTo(rx + drawSize - cr,ry);ctx.quadraticCurveTo(rx + drawSize,ry,rx + drawSize,ry + cr);
+ctx.lineTo(rx + drawSize,ry + drawSize - cr);ctx.quadraticCurveTo(rx + drawSize,ry + drawSize,rx + drawSize - cr,ry + drawSize);
+ctx.lineTo(rx + cr,ry + drawSize);ctx.quadraticCurveTo(rx,ry + drawSize,rx,ry + drawSize - cr);
+ctx.lineTo(rx,ry + cr);ctx.quadraticCurveTo(rx,ry,rx + cr,ry);ctx.closePath();ctx.clip();
+}
+ctx.scale(flipDir,1);
+ctx.drawImage(imgEntry.img,-halfS,cyOff - halfS,drawSize,drawSize);
+ctx.restore();
+if (b.customImageShape==="circle") {
+ctx.strokeStyle=b.isVenerable?"#00e5ff" :(b.isBoss?"#ffd700" :"#7ef7c4");
+ctx.lineWidth=2.2;
+ctx.beginPath();ctx.arc(0,cyOff,halfS,0,Math.PI*2);ctx.stroke();
+}
+} else {
+ctx.fillStyle="#243040";ctx.beginPath();ctx.arc(0,-6,b.radius||20,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle="#ffd700";ctx.lineWidth=2;ctx.stroke();
+}
+ctx.restore();
+} else if (b.isHuman&&global.PlayerManager&&typeof global.PlayerManager.drawSkinPixelSprite==="function") {
 const skinCfg=this._getHumanEnemyVisualSkin(b);
 const scale=b.isVenerable?(b.enraged?1.72 :1.58) :(b.isBoss?1.38 :(b.isElite?1.18 :1.05));
 ctx.save();
@@ -1271,7 +1338,7 @@ displayName,
 b.rank,
 b.hp,
 b.maxHp,
-b.isVenerable? -58 :(b.isHuman? -44 : -b.radius - 20),
+b.guHouseId? -86 :(b.visualType==="custom_image"? -Math.max(46,Math.round((b.radius||20)*1.65*(Number(b.customImageScale)||1.25))) :(b.isVenerable? -58 :(b.isHuman? -44 : -b.radius - 20))),
 barColor,
 b.shieldHp||0,
 b.isBoss,

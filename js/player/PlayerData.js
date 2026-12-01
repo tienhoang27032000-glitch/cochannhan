@@ -596,7 +596,7 @@ rarity:"common",
 value:6,
 hpRestore:40,
 mentalRestore:20,
-desc:"Linh thảo trị thương hồi 40 Sinh Mệnh & 20 Tinh Thần Lực. Thức ăn của cổ trùng Mộc Đạo và Tửu Trùng."
+desc:"Linh thảo trị thương hồi 40 Sinh Mệnh & 20 Tinh Thần Lực. Thức ăn nuôi dưỡng Cổ Trùng Mộc Đạo (Xuân Quang, Tích Nhục, Thanh Liên Đài...)."
 },
 moon_orchid:{
 id:"moon_orchid",
@@ -675,6 +675,120 @@ value:60,
 mentalRestore:85,
 desc:"Mảnh đá rơi ra từ Đãng Hồn Sơn. Khôi phục tới 85 Tinh Thần Lực để thăm dò Mộng Cảnh và hợp luyện cổ Tứ Chuyển."
 },
+spirit_liquor:{
+id:"spirit_liquor",
+name:"Thanh Trúc Linh Tửu",
+icon:"🍶",
+category:"food",
+rarity:"common",
+value:12,
+hpRestore:25,
+mentalRestore:25,
+desc:"Rượu ngon ủ từ tinh hoa thanh trúc Nam Cương. Thức ăn yêu thích của Tửu Trùng, Tửu Hồ Lô Ngự Phong Cổ và các Cổ Âm Đạo thanh tao."
+},
+ice_essence_shard:{
+id:"ice_essence_shard",
+name:"Hàn Băng Tinh Tủy",
+icon:"🧊",
+category:"material",
+rarity:"uncommon",
+value:18,
+desc:"Mảnh băng tinh ngàn năm không tan từ Bắc Nguyên. Thức ăn chuyên biệt nuôi dưỡng toàn bộ Cổ Trùng Băng Đạo (Hàn Sương, Băng Nhận, Băng Hồn Tiên Cổ...)."
+},
+spring_water_pearl:{
+id:"spring_water_pearl",
+name:"Linh Tuyền Thủy Châu",
+icon:"💧",
+category:"material",
+rarity:"common",
+value:14,
+hpRestore:20,
+desc:"Giọt linh thủy ngưng tụ thành châu ngọc ở Đông Hải. Thức ăn nuôi dưỡng Cổ Trùng Thủy Đạo (Thủy Tiễn, Thủy Long, Nghịch Lưu Hộ Thân Ấn Cổ...)."
+},
+earth_fire_core:{
+id:"earth_fire_core",
+name:"Địa Hỏa Tinh Hạch",
+icon:"🔥",
+category:"material",
+rarity:"uncommon",
+value:20,
+desc:"Hạch lửa rực đỏ kết tinh từ dung nham sâu lòng đất. Thức ăn nuôi dưỡng Cổ Trùng Viêm Đạo & Luyện Lô (Xích Diễm, Hỏa Phượng, Thiên Địa Hồng Lô...)."
+},
+thunder_crystal:{
+id:"thunder_crystal",
+name:"Lôi Minh Tinh Thạch",
+icon:"⚡",
+category:"material",
+rarity:"uncommon",
+value:22,
+desc:"Đá tinh thể hấp thu thiên lôi phát ra tia hồ quang. Thức ăn nuôi dưỡng toàn bộ Cổ Trùng Lôi Đạo (Điện Nhãn, Lôi Dực, Cuồng Lôi, Cửu Thiên Lôi Đình Tiên Cổ...)."
+},
+venom_nectar:{
+id:"venom_nectar",
+name:"Ngũ Độc Chướng Dịch",
+icon:"🧪",
+category:"material",
+rarity:"uncommon",
+value:16,
+desc:"Mật độc chiết xuất từ ngũ độc đầm lầy chướng khí Nam Cương. Thức ăn chuyên biệt của Cổ Trùng Độc Đạo (Hủ Độc Thảo, Độc Hạt, Vạn Độc Vương...)."
+},
+shadow_obsidian:{
+id:"shadow_obsidian",
+name:"U Minh Hắc Tinh",
+icon:"🌑",
+category:"material",
+rarity:"uncommon",
+value:20,
+desc:"Hắc tinh hấp thu ánh sáng trong khe vực tối tăm. Thức ăn nuôi dưỡng Cổ Trùng Ám Đạo (U Ảnh Tiễn, Ám Sát, Ám Độ Tiên Cổ, Vĩnh Dạ Ma Vực...)."
+},
+yellow_earth_sand:{
+id:"yellow_earth_sand",
+name:"Hoàng Thổ Tinh Sa",
+icon:"🏜️",
+category:"ore",
+rarity:"common",
+value:15,
+desc:"Cát vàng địa mạch nặng trĩu chứa đạo ngân Thổ Đạo. Thức ăn nuôi dưỡng Cổ Trùng Thổ Đạo & Địa Thính Nhục Nhĩ Thảo."
+},
+star_wisdom_fruit:{
+id:"star_wisdom_fruit",
+name:"Tinh Thần Trí Quả",
+icon:"🍇",
+category:"herb",
+rarity:"rare",
+value:42,
+mentalRestore:60,
+desc:"Linh quả hấp thu tinh quang chín tầng trời, bồi bổ +60 Tinh Thần Lực. Thức ăn nuôi dưỡng Cổ Trùng Trí Đạo (Trí Tuệ Cổ, Thái Độ, Thiên Cơ, Tinh Hải...)."
+},
+void_space_crystal:{
+id:"void_space_crystal",
+name:"Hư Không Tinh Thạch",
+icon:"🌌",
+category:"material",
+rarity:"rare",
+value:48,
+desc:"Tinh thạch lơ lửng trong khe nứt hư không. Thức ăn chuyên biệt nuôi dưỡng Cổ Trùng Không Gian Đạo (Định Tiên Du, Không Minh Cổ, Không Động Tiên Cổ...)."
+},
+time_river_dew:{
+id:"time_river_dew",
+name:"Quang Âm Thủy Lộ",
+icon:"⏳",
+category:"material",
+rarity:"rare",
+value:50,
+desc:"Giọt sương ngưng tụ từ chi lưu Quang Âm Trường Hà. Thức ăn nuôi dưỡng Cổ Trùng Thời Gian Đạo (Tự Thủy Lưu Niên, Quang Âm Phi Nhận...; riêng Xuân Thu Thiền tự uống không cần cho ăn)."
+},
+desolate_beast_meat:{
+id:"desolate_beast_meat",
+name:"Hoang Thú Tinh Nhục",
+icon:"🥩",
+category:"food",
+rarity:"rare",
+value:46,
+hpRestore:110,
+staminaRestore:60,
+desc:"Thịt tinh hoa của Hoang Thú chứa khí huyết bàng bạc (hồi 110 HP). Thức ăn nuôi dưỡng Tiên Cổ Lực Đạo & Nô Đạo (Vạn Ngã, Hoành Xung Trực Chạm, Bạt Sơn, Thái Cổ Giao Long Lực...)."
+},
 am_duong_chuyen_than_gu:{
 id:"am_duong_chuyen_than_gu",
 name:"Âm Dương Chuyển Thân Cổ",
@@ -746,6 +860,78 @@ category:"enslave_gu",
 rarity:"legendary",
 value:3500,
 desc:"Chí bảo Nô Đạo Ngũ Chuyển. Dùng phím [H] thu phục Thú Hoàng & Thái Cổ Hoang Thú tới Cửu Chuyển!"
+},
+aperture_shard:{
+id:"aperture_shard",
+name:"Mảnh Vỡ Tiên Khiếu",
+icon:"🌌",
+category:"aperture_expand",
+rarity:"epic",
+value:2200,
+desc:"Mảnh không gian còn sót lại từ một Phúc Địa Cổ Tiên đã sụp đổ. Dùng trực tiếp để dung hợp (+750 mẫu Phúc Địa & +150 Đạo Ngân) hoặc dùng thôn tính Phúc Địa tại tab Phúc Địa!"
+},
+nine_heavens_fragment:{
+id:"nine_heavens_fragment",
+name:"Mảnh Vỡ Thái Cổ Cửu Thiên",
+icon:"✨",
+category:"aperture_expand",
+rarity:"legendary",
+value:6800,
+desc:"Mảnh trời vỡ của Thái Cổ Cửu Thiên ẩn chứa đạo ngân Vũ Đạo & Trụ Đạo hùng hậu. Dùng trực tiếp để ghép vào Tiên Khiếu (+2.200 mẫu, +400 ĐN Không Gian Đạo & +2 tốc độ thời gian)!"
+},
+blood_vitality_pill:{
+id:"blood_vitality_pill",
+name:"Bách Thú Huyết Khí Đan",
+icon:"🩸",
+category:"stat_elixir",
+rarity:"rare",
+value:360,
+permBaseHp:20,
+desc:"Luyện từ tinh huyết trăm thú: Dùng trực tiếp tăng VĨNH VIỄN +20 HP Thuần (nhân theo hệ số cảnh giới!) & hồi 100% Sinh Mệnh."
+},
+tiger_strength_pill:{
+id:"tiger_strength_pill",
+name:"Cự Lực Hổ Cốt Đan",
+icon:"⚔️",
+category:"stat_elixir",
+rarity:"rare",
+value:420,
+permBaseAtk:4,
+desc:"Cô đọng tinh hoa Lực Đạo: Dùng trực tiếp tăng VĨNH VIỄN +4 ST Thuần (ATK gốc — nhân theo cảnh giới & cộng thẳng vào Cổ Trùng + Sát Chiêu!)."
+},
+iron_body_pill:{
+id:"iron_body_pill",
+name:"Huyền Thiết Kim Cang Đan",
+icon:"🛡️",
+category:"stat_elixir",
+rarity:"rare",
+value:380,
+permBaseDef:3,
+desc:"Tôi luyện cân cốt bất hoại: Dùng trực tiếp tăng VĨNH VIỄN +3 Phòng Ngự Thuần (DEF gốc — nhân theo hệ số cảnh giới!)."
+},
+wind_agility_pill:{
+id:"wind_agility_pill",
+name:"Thanh Phong Tẩy Cốt Tán",
+icon:"💨",
+category:"stat_elixir",
+rarity:"rare",
+value:350,
+permBaseSpd:5,
+desc:"Khai thông kinh mạch khinh công: Dùng trực tiếp tăng VĨNH VIỄN +5 Tốc Độ Thuần (SPD gốc)."
+},
+immortal_marrow_elixir:{
+id:"immortal_marrow_elixir",
+name:"Tạo Hóa Tẩy Tủy Tiên Đan",
+icon:"🌟",
+category:"stat_elixir",
+rarity:"legendary",
+value:4800,
+permBaseHp:55,
+permBaseAtk:11,
+permBaseDef:8,
+permBaseSpd:6,
+permBaseMental:30,
+desc:"Tiên đan thượng phẩm dùng tẩy luyện nhục thân Cổ Sư/Cổ Tiên: Tăng VĨNH VIỄN +55 HP Thuần, +11 ST Thuần, +8 DEF Thuần, +6 SPD Thuần & +30 Tinh Thần Thuần!"
 }
 };
 const DREAM_REALMS=[

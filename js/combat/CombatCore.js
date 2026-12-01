@@ -59,6 +59,262 @@ this.ui=systems.ui||null;
 this._bindAdvancedCombatInputs();
 this._hookPlayerReflectAndIframe();
 }
+attachExplorerBridge(explorer,mode="five_regions") {
+if (!this._savedBattleEnemies&&this.enemies&& !this.enemies._isExplorerProxy) {
+this._savedBattleEnemies=this.enemies;
+}
+if (!this._savedBattleMap&&this.map&& !this.map._isExplorerProxy) {
+this._savedBattleMap=this.map;
+}
+this._explorerRef=explorer;
+this._explorerMode=mode;
+this.projectiles=[];
+this.aoeEffects=[];
+this.groundZones=[];
+this.fallingStrikes=[];
+this.orbiters=[];
+this.beastPhantoms=[];
+this.summons=[];
+this.beams=[];
+this.lightningArcs=[];
+this.afterimages=[];
+this.particles=[];
+this.castSigils=[];
+this.killerCutin=null;
+this.floatingTexts=[];
+this._explorerTargetCache=new Map();
+
+const self=this;
+const buildProxyTargets=()=>{
+const ex=self._explorerRef;
+if (!ex|| !ex.active) return [];
+const out=[];
+const seen=new Set();
+const wrap=(key,raw,kind,x,y,radius,hp,maxHp,rank,isBoss=false)=>{
+if (!raw||hp<=0) return;
+seen.add(key);
+let w=self._explorerTargetCache.get(key);
+if (!w) {
+w={
+id:key,
+entityType:"beast",
+_raw:raw,
+_kind:kind,
+x,y,radius:Math.max(12,radius||16),
+hp,maxHp:Math.max(1,maxHp||hp),
+rank:rank||1,
+isBoss:Boolean(isBoss),
+isElite:Boolean(isBoss),
+isVenerable:false,
+isDead:false,
+path:raw.daoPath||raw.path||"Thổ Đạo",
+def:raw.def||0
+};
+self._explorerTargetCache.set(key,w);
+} else {
+w._raw=raw;
+w.x=x;w.y=y;w.radius=Math.max(12,radius||16);
+w.hp=hp;w.maxHp=Math.max(1,maxHp||hp);
+w.rank=rank||1;
+w.isDead=Boolean(hp<=0||raw.destroyed);
+}
+out.push(w);
+};
+if (self._explorerMode==="five_regions") {
+if (ex.encounters&&Array.isArray(ex.encounters.roamers)) {
+for (let i=0;i<ex.encounters.roamers.length;i++) {
+const rm=ex.encounters.roamers[i];
+if (rm&&rm.hp>0) {
+const k=rm.id||`rm_${i}_${Math.round(rm.homeX||0)}`;
+wrap(k,rm,"roamer",rm.x,rm.y,rm.r||16,rm.hp,rm.maxHp,rm.rank||1,rm.kind==="demonic");
+}
+}
+}
+if (ex.encounters&&typeof ex.encounters.getAnomaliesNearRect==="function"&&ex.pl) {
+const anoms=ex.encounters.getAnomaliesNearRect(ex.pl.x - 1400,ex.pl.y - 1400,ex.pl.x + 1400,ex.pl.y + 1400);
+for (let i=0;i<anoms.length;i++) {
+const an=anoms[i];
+if (an&&an.kind==="meteorite"&&an.hp>0) {
+wrap(an.id||`met_${Math.round(an.x)}_${Math.round(an.y)}`,an,"meteorite",an.x,an.y,an.radius||26,an.hp,an.maxHp,1,false);
+}
+}
+}
+if (ex.siege&&ex.siege.isActive()&&ex.siege.active&&Array.isArray(ex.siege.active.raiders)) {
+const rds=ex.siege.active.raiders;
+for (let i=0;i<rds.length;i++) {
+const rd=rds[i];
+if (rd&&rd.hp>0) {
+const k=rd.id||`rd_${i}_${Math.round(rd.maxHp||0)}`;
+wrap(k,rd,"raider",rd.x,rd.y,rd.r||16,rd.hp,rd.maxHp,rd.rank||1,Boolean(rd.isBoss));
+}
+}
+}
+} else if (self._explorerMode==="blessed_land") {
+if (ex.calamity&&ex.calamity.isActive()&&ex.calamity.active&&Array.isArray(ex.calamity.active.eyes)) {
+const eyes=ex.calamity.active.eyes;
+const pRank=(self.aperture&&self.aperture.rank)?self.aperture.rank :6;
+for (let i=0;i<eyes.length;i++) {
+const eye=eyes[i];
+if (eye&& !eye.destroyed&&eye.hp>0) {
+wrap(eye.id||`eye_${i}`,eye,"calamity_eye",eye.x,eye.y,eye.radius||32,eye.hp,eye.maxHp,pRank,true);
+}
+}
+}
+}
+for (const k of Array.from(self._explorerTargetCache.keys())) {
+if (!seen.has(k)) self._explorerTargetCache.delete(k);
+}
+return out;
+};
+
+this.enemies={
+_isExplorerProxy:true,
+beasts:[],
+npcs:[],
+syncTargets() {
+this.beasts=buildProxyTargets();
+},
+getHostileTargetsInRadius(x,y,radius) {
+const arr=this.beasts||[];
+const res=[];
+for (let i=0;i<arr.length;i++) {
+const t=arr[i];
+if (!t||t.isDead) continue;
+if (Math.hypot(t.x - x,t.y - y)<=radius + (t.radius||16)) res.push(t);
+}
+return res;
+},
+findCollidingHostile(x,y,radius,excludeSet) {
+const arr=this.beasts||[];
+for (let i=0;i<arr.length;i++) {
+const t=arr[i];
+if (!t||t.isDead||(excludeSet&&excludeSet.has(t.id))) continue;
+if (Math.hypot(t.x - x,t.y - y)<=radius + (t.radius||16)) return t;
+}
+return null;
+},
+damageEntity(target,rawDmg,player,combat,ignoreDef) {
+const ex=self._explorerRef;
+if (!ex|| !target|| !target._raw||target.isDead) return 0;
+const dmg=Math.max(1,Math.round(rawDmg||0));
+const raw=target._raw;
+if (target._kind==="roamer"&&ex.encounters&&typeof ex.encounters.damageRoamer==="function") {
+const dealt=ex.encounters.damageRoamer(raw,dmg,null,Boolean(ignoreDef),true);
+target.hp=Math.max(0,raw.hp||0);
+target.isDead=(target.hp<=0);
+return typeof dealt==="number"?dealt :dmg;
+}
+if (target._kind==="meteorite"&&ex.encounters&&typeof ex.encounters.damageAnomaly==="function") {
+ex.encounters.damageAnomaly(raw,dmg);
+target.hp=Math.max(0,raw.hp||0);
+target.isDead=(target.hp<=0);
+return dmg;
+}
+if (target._kind==="raider"&&ex.siege&&typeof ex.siege.damageRaider==="function") {
+ex.siege.damageRaider(raw,dmg);
+target.hp=Math.max(0,raw.hp||0);
+target.isDead=(target.hp<=0);
+return dmg;
+}
+if (target._kind==="calamity_eye"&&ex.calamity&&typeof ex.calamity._damageEye==="function") {
+ex.calamity._damageEye(raw,dmg);
+target.hp=Math.max(0,raw.hp||0);
+target.isDead=Boolean(raw.destroyed||target.hp<=0);
+return dmg;
+}
+return 0;
+}
+};
+this.map={
+_isExplorerProxy:true,
+camera:{x:0,y:0,width:1280,height:720,zoom:1.0},
+isWalkable(x,y) {
+const ex=self._explorerRef;
+if (!ex) return true;
+if (self._explorerMode==="blessed_land"&&typeof ex._isInsideBoundary==="function") {
+return ex._isInsideBoundary(x,y);
+}
+return true;
+},
+damageRocksInRadius(x,y,rad,dmg) {
+const ex=self._explorerRef;
+if (!ex) return;
+if (self._explorerMode==="five_regions"&&typeof ex._damagePropsInRadius==="function") {
+ex._damagePropsInRadius(x,y,rad,dmg,null,true);
+} else if (self._explorerMode==="blessed_land"&&typeof ex._damageBlessedPropsInRadius==="function") {
+ex._damageBlessedPropsInRadius(x,y,rad,dmg,true);
+}
+}
+};
+}
+detachExplorerBridge() {
+if (this._savedBattleEnemies) {
+this.enemies=this._savedBattleEnemies;
+this._savedBattleEnemies=null;
+}
+if (this._savedBattleMap) {
+this.map=this._savedBattleMap;
+this._savedBattleMap=null;
+}
+this._explorerRef=null;
+this._explorerMode=null;
+if (this._explorerTargetCache) this._explorerTargetCache.clear();
+this.projectiles=[];
+this.aoeEffects=[];
+this.groundZones=[];
+this.fallingStrikes=[];
+this.orbiters=[];
+this.beastPhantoms=[];
+this.summons=[];
+this.beams=[];
+this.lightningArcs=[];
+this.afterimages=[];
+this.particles=[];
+this.castSigils=[];
+this.killerCutin=null;
+this.floatingTexts=[];
+}
+syncExplorerFrame(dt,camX,camY,viewW,viewH,zoom) {
+const ex=this._explorerRef;
+if (!ex|| !ex.active|| !this.player) return;
+const prevX=ex.pl.x;const prevY=ex.pl.y;
+this.player.x=prevX;
+this.player.y=prevY;
+if (this.map&&this.map._isExplorerProxy) {
+this.map.camera.x=camX;
+this.map.camera.y=camY;
+this.map.camera.width=viewW;
+this.map.camera.height=viewH;
+this.map.camera.zoom=zoom||1.0;
+}
+if (this.enemies&&this.enemies._isExplorerProxy) {
+this.enemies.syncTargets();
+}
+if (this.enemies&&this.enemies._isExplorerProxy&&Array.isArray(this.enemies.beasts)) {
+for (let i=0;i<this.enemies.beasts.length;i++) {
+const w=this.enemies.beasts[i];
+if (w&&w._raw) {
+w._raw.x=w.x;w._raw.y=w.y;
+if (w.hitFlashTimer>0) w._raw.hitFlash=Math.max(w._raw.hitFlash||0,w.hitFlashTimer);
+}
+}
+}
+this.update(dt);
+if (this.screenShakeTime>0) {
+this.screenShakeTime=Math.max(0,this.screenShakeTime - dt);
+if (this.screenShakeTime<=0) this.screenShakeMagnitude=0;
+}
+if (this.player.x!==prevX||this.player.y!==prevY) {
+if (this._explorerMode==="blessed_land"&&ex.halfExtent) {
+const lim=ex.halfExtent - 28;
+ex.pl.x=Math.max(-lim,Math.min(lim,this.player.x));
+ex.pl.y=Math.max(-lim,Math.min(lim,this.player.y));
+} else {
+ex.pl.x=this.player.x;
+ex.pl.y=this.player.y;
+}
+}
+}
 reset() {
 this.guCooldowns={};
 this.killerCooldowns={};
@@ -203,7 +459,8 @@ this.spawnFloatingText(this.player.x,this.player.y - 22,"Thiếu Thể Lực!","
 return false;
 }
 this.player.stamina=Math.max(0,this.player.stamina - 12);
-this.dashCooldown=1.45;
+const _dashRoleB=(this.guSystem&&typeof this.guSystem.getRolePassiveBonuses==="function")?this.guSystem.getRolePassiveBonuses() :null;
+this.dashCooldown=Number(Math.max(0.55,1.45*(1 - (_dashRoleB?(_dashRoleB.dashCdReducePct||0) :0))).toFixed(2));
 this.iframeTimer=0.40;
 let angle=this.player.aimAngle;
 if (!towardCursor&&this.game&&this.game.input) {
@@ -301,7 +558,7 @@ getKillerMoveCooldownRemaining(moveId) {
 if (!moveId) return 0;
 return Math.max(0,this.killerCooldowns[moveId]||0);
 }
-_rollCriticalAndComboDamage(baseDamage) {return this.damageCalculator.rollCriticalAndCombo(baseDamage);}
+_rollCriticalAndComboDamage(baseDamage,extraCrit=0) {return this.damageCalculator.rollCriticalAndCombo(baseDamage,extraCrit);}
 _calculateRankSuppression(skillRank=1,targetRank=1,target=null) {return this.damageCalculator.calculateRankSuppression(skillRank,targetRank,target);}
 addMomentum(amount=4) {
 if (this.overdriveTimer>0) return;
@@ -338,7 +595,7 @@ if (!blessing) return;
 this.stageBlessings.push(blessing);
 if (this.player) {
 if (blessing.id==="bless_heal_shield") {
-this.player.heal(Math.round(this.player.maxHp*0.65));
+this.player.heal(Math.round(this.player.maxHp*0.35));
 this.player.addBuff({
 id:"blessing_aegis",
 name:"🛡️ Phúc Duyên Hộ Thuẫn",
@@ -408,7 +665,7 @@ this.spawnAoEEffect({owner:"player",name:"Khuếch Tán Phong Bạo",skillRank:t
 this.spawnFloatingText(target.x,target.y - 38,"🌪️ KHUẾCH TÁN PHONG BẠO!","#6ce6b8");
 } else if (has("Huyết Đạo","Hồn Đạo")&&this.player) {
 triggered=true;
-const healV=this.player.heal(Math.max(8,Math.round(this.player.maxHp*0.08)));
+const healV=this.player.heal(Math.max(6,Math.round(this.player.maxHp*0.035)));
 this.player.mental=Math.min(this.player.maxMental,this.player.mental + 15);
 this.spawnFloatingText(this.player.x,this.player.y - 34,`🩸 HUYẾT HỒN PHẢN PHỆ (+${healV} HP, +15🧠)`,"#ff85d5");
 } else if (has("Kim Đạo","Kiếm Đạo")) {
@@ -512,8 +769,8 @@ const multiHitFalloff=target._kmBurstCount===1
 ?1.0
 :(target._kmBurstCount===2?0.75 :(target._kmBurstCount===3?0.58 :0.45));
 const tierFortitude=target.isVenerable
-?0.78
-:(target.isBoss?0.75 :(target.isElite?0.82 :0.90));
+?0.68
+:(target.isBoss?0.70 :(target.isElite?0.80 :0.90));
 killerMoveMit=multiHitFalloff*tierFortitude;
 }
 if (target.staggeredTimer&&target.staggeredTimer>0) bonusMult +=0.45;
@@ -535,7 +792,11 @@ this.spawnFloatingText(target.x,target.y - 36,counterInfo.label,"#ff9f43");
 }
 }
 const adjustedDamage=Math.max(0,rawDamage*bonusMult*suppression.multiplier*killerMoveMit*counterInfo.multiplier);
-const roll=this._rollCriticalAndComboDamage(adjustedDamage);
+const _ctxProf=this._activeCastProfile||null;
+const _effCritAdd=(sourceEffect.critBonus||0) + (_ctxProf?(_ctxProf.critBonus||_ctxProf.critAdd||0) :0);
+const _effArmorPen=Math.min(0.65,(sourceEffect.armorPenPct||0) + (_ctxProf?(_ctxProf.armorPenPct||0) :0));
+const _effPoiseAdd=(sourceEffect.poiseBonus||0) + (_ctxProf?(_ctxProf.poiseBonus||0) :0);
+const roll=this._rollCriticalAndComboDamage(adjustedDamage,_effCritAdd);
 if (this.guaranteedNextCrit) {
 this.guaranteedNextCrit=false;
 if (!roll.isCrit) {
@@ -543,8 +804,8 @@ roll.isCrit=true;
 roll.damage=Math.round(roll.damage*1.85);
 }
 }
-const penBonus=(sourceEffect.armorPenPct&&sourceEffect.armorPenPct>0)?(1 + sourceEffect.armorPenPct*(target.shieldHp>0?0.65 :0.35)) :1.0;
-const ignoreDef=Boolean(sourceEffect.armorPenPct&&sourceEffect.armorPenPct>=0.25);
+const penBonus=_effArmorPen>0?(1 + _effArmorPen*(target.shieldHp>0?0.65 :0.35)) :1.0;
+const ignoreDef=Boolean(_effArmorPen>=0.25);
 const finalRollDmg=Math.round(roll.damage*penBonus);
 const actualDmg=this.enemies
 ?this.enemies.damageEntity(target,finalRollDmg,this.player,this,ignoreDef)
@@ -561,10 +822,10 @@ this._registerComboHit();
 target.hitFlashTimer=0.14;
 if ((target.isBoss||target.isElite)&&(!target.staggeredTimer||target.staggeredTimer<=0)) {
 if (!target.maxPoise) {
-target.maxPoise=target.isVenerable?420 :(target.isBoss?120 :60);
+target.maxPoise=target.isVenerable?780 :(target.isBoss?(210 + (target.rank||1)*22) :(95 + (target.rank||1)*8));
 target.poise=target.maxPoise;
 }
-const poiseHit=(sourceEffect.isKillerMove?26 :(roll.isCrit?14 :8)) + (counterInfo.relation==="counter"?10 :0) + (sourceEffect.poiseBonus||0);
+const poiseHit=(sourceEffect.isKillerMove?26 :(roll.isCrit?14 :8)) + (counterInfo.relation==="counter"?10 :0) + _effPoiseAdd;
 target.poise=Math.max(0,target.poise - poiseHit);
 if (target.poise<=0) {
 target.staggeredTimer=2.6;
@@ -592,12 +853,27 @@ this.triggerScreenShake(3.5,0.14);
 this.spawnFloatingText(target.x,target.y - 20,`-${Math.round(actualDmg)}`,"#f7c948");
 }
 this.spawnImpactVfx(target.x,target.y,sourceEffect.color||"#e05252",roll.isCrit,sourceEffect.path||null);
-const totalLifesteal=(sourceEffect.lifesteal||0) + (roll.extraLifesteal||0);
-if (totalLifesteal>0&&this.player) {
-const healVal=Math.max(1,Math.round(actualDmg*totalLifesteal));
+const totalLifesteal=Math.min(0.22,(sourceEffect.lifesteal||0) + (roll.extraLifesteal||0));
+if (totalLifesteal>0&&this.player&&this.player.hp<this.player.maxHp) {
+const nowLs=performance.now();
+if (!this._lsWindowAt||nowLs - this._lsWindowAt>=1000) {
+this._lsWindowAt=nowLs;
+this._lsWindowHealed=0;
+}
+const maxPerSec=Math.max(12,Math.round(this.player.maxHp*0.065));
+const maxPerHit=Math.max(5,Math.round(this.player.maxHp*0.025));
+const budgetLeft=Math.max(0,maxPerSec - (this._lsWindowHealed||0));
+if (budgetLeft>0) {
+const rawHeal=Math.max(1,Math.round(actualDmg*totalLifesteal));
+const healVal=Math.min(rawHeal,maxPerHit,budgetLeft);
 const healed=this.player.heal(healVal);
 if (healed>0) {
+this._lsWindowHealed=(this._lsWindowHealed||0) + healed;
+if (!this._lsTxtAt||nowLs - this._lsTxtAt>=420) {
+this._lsTxtAt=nowLs;
 this.spawnFloatingText(this.player.x,this.player.y - 24,`+${healed} HP`,"#ff6b6b");
+}
+}
 }
 }
 if (sourceEffect.slowEffect&&sourceEffect.slowEffect>0) {

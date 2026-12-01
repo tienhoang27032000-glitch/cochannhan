@@ -6,6 +6,7 @@ constructor() {
 this.refinement=global.GuRefinement?new global.GuRefinement(this) :null;
 this.synthesis=global.GuSynthesis?new global.GuSynthesis(this) :null;
 this.evolution=global.GuEvolution?new global.GuEvolution(this) :null;
+this.roleSystem=global.GuRoleSystem?new global.GuRoleSystem(this) :null;
 this.reset();
 }
 getWildGuRefinementInfo(instanceId,player,aperture,suppressorInstanceId="auto") {
@@ -47,6 +48,27 @@ this.unlockedRecipeIds=REFINEMENT_RECIPES
 this.refinementExp=0;
 this.refinementPityStreak=0;
 this.preferredFlightGuInstanceId=null;
+this.roleSlots=global.GuRoleSystem?global.GuRoleSystem.createEmptyRoleSlots() :{flight:null,speed:null,power:null,defense:null,vitality:null,cultivation:null,recon:null,efficiency:null};
+}
+assignGuToRole(roleId,instanceId,player=null) {
+if (!this.roleSystem&&global.GuRoleSystem) this.roleSystem=new global.GuRoleSystem(this);
+return this.roleSystem?this.roleSystem.assignGuToRole(roleId,instanceId,player) :{success:false,message:"Hệ thống phân công Cổ chưa sẵn sàng."};
+}
+unassignGuRole(roleId,player=null) {
+if (!this.roleSystem&&global.GuRoleSystem) this.roleSystem=new global.GuRoleSystem(this);
+return this.roleSystem?this.roleSystem.unassignRole(roleId,player) :{success:false,message:"Hệ thống phân công Cổ chưa sẵn sàng."};
+}
+autoAssignBestRoles(player=null) {
+if (!this.roleSystem&&global.GuRoleSystem) this.roleSystem=new global.GuRoleSystem(this);
+return this.roleSystem?this.roleSystem.autoAssignBestRoles(player) :{success:false,message:"Hệ thống phân công Cổ chưa sẵn sàng."};
+}
+clearAllGuRoles(player=null) {
+if (!this.roleSystem&&global.GuRoleSystem) this.roleSystem=new global.GuRoleSystem(this);
+return this.roleSystem?this.roleSystem.clearAllRoles(player) :{success:false,message:"Hệ thống phân công Cổ chưa sẵn sàng."};
+}
+getRolePassiveBonuses() {
+if (!this.roleSystem&&global.GuRoleSystem) this.roleSystem=new global.GuRoleSystem(this);
+return this.roleSystem?this.roleSystem.getBonuses() :{atkPct:0,skillDmgPct:0,hpPct:0,defPct:0,spdPct:0,explorerSpdMult:1.0,dashCdReducePct:0,critAdd:0,lifestealAdd:0,hpRegenPctPerSec:0,cdReducePct:0,essenceCostReducePct:0,cultivateSpeedPct:0,essenceRegenPct:0,visionAdd:0,stoneDropPct:0,beastPowerPct:0,flightGu:null,flightMult:1.0,activeCount:0,starvingCount:0};
 }
 getRefinementMasteryInfo() {
 const exp=this.refinementExp||0;
@@ -85,12 +107,23 @@ const minR=tpl.minRank||1;
 const maxR=tpl.maxRank||5;
 const clampedRank=Math.max(minR,Math.min(maxR,requestedRank||tpl.defaultRank||minR));
 const mult=RANK_POWER_MULTIPLIERS[clampedRank]||1.0;
+const P=global.VanCoGuProfileSystem;
+const prof=P?P.getProfile(tpl,clampedRank) :null;
+const pMult=prof?(prof.powerMult||1.0) :1.0;
+const eMult=prof?(prof.essenceMult||1.0) :1.0;
+const cMult=prof?(prof.cdMult||1.0) :1.0;
+const rMult=prof?(prof.rangeMult||1.0) :1.0;
 const basePower=tpl.basePower||tpl.power||22;
-const calcPower=Math.max(10,Math.round(basePower*mult));
+const calcPower=Math.max(10,Math.round(basePower*mult*pMult));
 const calcShield=tpl.baseShield
-?Math.max(25,Math.round(tpl.baseShield*mult))
-:(tpl.type==="defensive"?Math.round(calcPower*1.35) :0);
-const essenceCost=RANK_ESSENCE_COST_BASE[clampedRank]||10;
+?Math.max(25,Math.round(tpl.baseShield*mult*(tpl.type==="defensive"?1.08 :1.0)))
+:(tpl.type==="defensive"?Math.round(calcPower*1.45) :0);
+const baseEss=RANK_ESSENCE_COST_BASE[clampedRank]||5;
+const essenceCost=clampedRank>=6
+?Math.max(0.05,Number((baseEss*eMult).toFixed(2)))
+:Math.max(1,Math.round(baseEss*eMult));
+const baseCd=Number(tpl.cooldown)||1.6;
+const cooldown=Number(Math.max(0.45,baseCd*cMult).toFixed(2));
 const tradeValue=Math.max(20,Math.round((tpl.baseTradeValue||40)*mult*0.85));
 return {
 rank:clampedRank,
@@ -100,9 +133,11 @@ realmCategory:tpl.realmCategory||"mortal_only",
 power:calcPower,
 shieldAmount:calcShield,
 essenceCost:essenceCost,
-range:(tpl.range||280) + (clampedRank - 1)*24,
+cooldown:cooldown,
+range:Math.round(((tpl.range||280) + (clampedRank - 1)*24)*rMult),
 radius:(tpl.radius||24) + (clampedRank - 1)*4,
-tradeValue:tradeValue
+tradeValue:tradeValue,
+profile:prof
 };
 }
 _syncGuInstanceStats(gu) {
@@ -129,13 +164,35 @@ gu.castType=tpl.castType;
 gu.power=stats.power;
 gu.shieldAmount=stats.shieldAmount;
 gu.essenceCost=stats.essenceCost;
+gu.cooldown=stats.cooldown;
 gu.range=stats.range;
 gu.radius=stats.radius;
 gu.tradeValue=stats.tradeValue;
+gu.profile=stats.profile||null;
 gu.killerTrait=tpl.killerTrait||gu.killerTrait;
 gu.description=tpl.description;
+gu.noFoodNeeded=Boolean(tpl.noFoodNeeded||gu.id==="xuan_thu_thien_gu");
+gu.foodItemId=gu.noFoodNeeded?null :(tpl.foodItemId||"spirit_herb");
+if (gu.noFoodNeeded) {
+gu.hunger=100;
+} else if (typeof gu.hunger!=="number"|| !Number.isFinite(gu.hunger)) {
+gu.hunger=100;
+} else {
+gu.hunger=Math.max(0,Math.min(100,gu.hunger));
+}
 if (!Array.isArray(gu.inheritedTraits)) gu.inheritedTraits=[];
 return gu;
+}
+static isNoFoodGu(guOrId) {
+if (!guOrId) return false;
+if (typeof guOrId==="string") {
+if (guOrId==="xuan_thu_thien_gu") return true;
+const tpl=GU_DATABASE[guOrId];
+return Boolean(tpl&&tpl.noFoodNeeded);
+}
+if (guOrId.noFoodNeeded||guOrId.id==="xuan_thu_thien_gu") return true;
+const tpl=GU_DATABASE[guOrId.id];
+return Boolean(tpl&&tpl.noFoodNeeded);
 }
 initializeStartingGu(vitalGuTemplateId,originType="righteous_clan") {
 this.reset();
@@ -218,7 +275,8 @@ slowEffect:tpl.slowEffect||0,
 lifesteal:tpl.lifesteal||0,
 shieldAmount:stats.shieldAmount,
 buffDuration:tpl.buffDuration||8,
-foodItemId:tpl.foodItemId,
+noFoodNeeded:Boolean(tpl.noFoodNeeded||tpl.id==="xuan_thu_thien_gu"),
+foodItemId:(tpl.noFoodNeeded||tpl.id==="xuan_thu_thien_gu")?null :(tpl.foodItemId||"spirit_herb"),
 tradeValue:stats.tradeValue,
 rarity:tpl.rarity,
 killerTrait:tpl.killerTrait||null,
@@ -226,7 +284,7 @@ description:tpl.description,
 isRefined:isRefined,
 refinementProgress:isRefined?100 :(options.refinementProgress||15),
 isVital:Boolean(options.isVital),
-hunger:options.hunger!==undefined?options.hunger :100,
+hunger:(tpl.noFoodNeeded||tpl.id==="xuan_thu_thien_gu")?100 :(options.hunger!==undefined?options.hunger :100),
 equippedSlot:null,
 inheritedTraits:Array.isArray(options.inheritedTraits)?options.inheritedTraits.map(t=>({...t})) :[]
 };
@@ -237,6 +295,10 @@ return guInstance;
 update(dt) {
 const hungerDecay=0.03*dt;
 for (const gu of this.ownedGuList) {
+if (GuSystem.isNoFoodGu(gu)) {
+gu.hunger=100;
+continue;
+}
 if (gu.hunger>0) {
 gu.hunger=Math.max(0,Number((gu.hunger - hungerDecay).toFixed(2)));
 }
@@ -246,24 +308,38 @@ feedGu(instanceId,player) {
 const gu=this.getGuByInstanceId(instanceId);
 if (!gu) return {success:false,message:"Không tìm thấy Cổ Trùng này."};
 if (!player) return {success:false,message:"Thiếu dữ liệu người chơi."};
-const foodMeta=global.PlayerManager.ITEM_DATABASE[gu.foodItemId]||{name:"Nguyên Thạch"};
-if (player.getItemCount(gu.foodItemId)<=0) {
+this._syncGuInstanceStats(gu);
+if (GuSystem.isNoFoodGu(gu)) {
+gu.hunger=100;
 return {
 success:false,
-message:`Không có [${foodMeta.name}] trong túi đồ để nuôi ${GuSystem.formatGuNameWithRank(gu)}!`
+noFoodNeeded:true,
+message:`⏳ ${GuSystem.formatGuNameWithRank(gu)} tự uống nước Quang Âm Trường Hà, vĩnh viễn không cần cho ăn!`
 };
 }
-if (gu.hunger>=99) {
+if (gu.hunger>=99.9) {
+gu.hunger=100;
 return {
 success:false,
-message:`${GuSystem.formatGuNameWithRank(gu)} hiện đang no bụng (${Math.round(gu.hunger)}%), chưa cần cho ăn thêm.`
+alreadyFull:true,
+message:`${GuSystem.formatGuNameWithRank(gu)} hiện đã no tròn (100%), chưa cần cho ăn thêm.`
+};
+}
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+const foodMeta=itemDb[gu.foodItemId]||{icon:"📦",name:gu.foodItemId||"Thức Ăn Cổ"};
+if (!gu.foodItemId||player.getItemCount(gu.foodItemId)<=0) {
+return {
+success:false,
+missingFood:true,
+foodName:foodMeta.name,
+message:`Thiếu 1x [${foodMeta.icon||"📦"} ${foodMeta.name}] trong túi đồ để nuôi ${GuSystem.formatGuNameWithRank(gu)} (Độ no hiện tại: ${Math.floor(gu.hunger)}%)! Hãy mua tại Thương Hội hoặc khai thác bản đồ.`
 };
 }
 player.removeItem(gu.foodItemId,1);
 gu.hunger=100;
 return {
 success:true,
-message:`Đã cho [${GuSystem.formatGuNameWithRank(gu)}] ăn 1x ${foodMeta.name}. Độ no đạt 100%!`
+message:`🍖 Đã cho [${GuSystem.formatGuNameWithRank(gu)}] ăn 1x ${foodMeta.icon||""} ${foodMeta.name}. Độ no đạt 100%!`
 };
 }
 attemptCaptureWildGu(player,regionDangerRank=1) {
@@ -404,33 +480,43 @@ missing.push(meta?meta.name :recipe.requiredItemId);
 }
 return {ready:missing.length===0,missing};
 }
-feedAllHungryGu(player,threshold=85) {
+feedAllHungryGu(player,threshold=99.5) {
 if (!player) return {success:false,message:"Thiếu dữ liệu người chơi."};
+const effThreshold=Math.max(threshold,99.5);
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
 let fedCount=0;
-let missingFoods=new Set();
+let hungryCount=0;
+const missingFoods=new Set();
 for (const gu of this.ownedGuList) {
-if (gu.hunger>=threshold) continue;
-if (player.getItemCount(gu.foodItemId)>0) {
+this._syncGuInstanceStats(gu);
+if (GuSystem.isNoFoodGu(gu)) {
+gu.hunger=100;
+continue;
+}
+if (gu.hunger>=effThreshold) continue;
+hungryCount +=1;
+if (gu.foodItemId&&player.getItemCount(gu.foodItemId)>0) {
 const res=this.feedGu(gu.instanceId,player);
 if (res.success) fedCount +=1;
 } else {
-const fMeta=global.PlayerManager.ITEM_DATABASE[gu.foodItemId];
-if (fMeta) missingFoods.add(fMeta.name);
+const fMeta=itemDb[gu.foodItemId];
+missingFoods.add(fMeta?`${fMeta.icon||""} ${fMeta.name}`.trim() :(gu.foodItemId||"Thức Ăn Cổ"));
 }
 }
 if (fedCount===0) {
-if (missingFoods.size>0) {
+if (hungryCount>0||missingFoods.size>0) {
+const listStr=Array.from(missingFoods).slice(0,5).join(", ");
 return {
 success:false,
-message:`Chưa cho ăn được con nào — Thiếu thức ăn: ${Array.from(missingFoods).slice(0,4).join(", ")}!`
+message:`Chưa cho ăn được con nào (${hungryCount} Cổ đang đói) — Thiếu thức ăn: ${listStr}!`
 };
 }
-return {success:false,message:"Toàn bộ Cổ Trùng trong kho đều đang no bụng (>= 85%)!"};
+return {success:false,message:"Toàn bộ Cổ Trùng trong kho đều đã no tròn (100%)!"};
 }
-const missingNote=missingFoods.size>0?` (Còn thiếu: ${Array.from(missingFoods).slice(0,3).join(", ")})` :"";
+const missingNote=missingFoods.size>0?` (Còn thiếu thức ăn: ${Array.from(missingFoods).slice(0,4).join(", ")})` :"";
 return {
 success:true,
-message:`🍖 Đã cho ăn no ${fedCount} Cổ Trùng đang đói chỉ với 1 lần bấm!${missingNote}`
+message:`🍖 Đã cho ăn no ${fedCount}/${hungryCount} Cổ Trùng đang đói!${missingNote}`
 };
 }
 autoEquipBestLoadout(player) {
@@ -468,6 +554,9 @@ chosen.forEach((g,idx)=>{
 this.equippedGuSlots[idx]=g.instanceId;
 g.equippedSlot=idx;
 });
+if (global.vanCoTienDoGame&&global.vanCoTienDoGame.player&&typeof global.vanCoTienDoGame.player.recalculateStats==="function") {
+global.vanCoTienDoGame.player.recalculateStats();
+}
 return {
 success:true,
 message:`⚔️ Đã tự động lắp ${chosen.length} Cổ Trùng mạnh nhất vào 8 Ô Xuất Chiến (kèm ưu tiên Phòng Ngự & Trị Liệu)!`
@@ -498,176 +587,148 @@ range:stats.range,
 radius:stats.radius
 };
 }
-_buildDynamicKillerMoveProfile(coreGu,subGus) {
-const coreTrait=coreGu.killerTrait||{
-deliveryType:"crescent_barrage",
-modifierTag:"moon_slash",
-modifierDesc:"Tăng cường uy lực công kích"
-};
-const moveRank=coreGu.rank;
-const modifiers=[coreTrait.modifierTag];
-const traitDescriptions=[`[Cốt lõi - ${GuSystem.formatGuNameWithRank(coreGu)}]: ${coreTrait.modifierDesc}`];
-let rawPowerSum=coreGu.power*1.30;
-let rawEssenceSum=coreGu.essenceCost;
-let shieldAmount=coreGu.shieldAmount?Math.round(coreGu.shieldAmount*1.15) :0;
-let healAmount=coreGu.castType==="heal"?Math.round(coreGu.power*1.15) :0;
-let speedBoost=coreGu.speedBoost||0;
-let lifesteal=coreGu.lifesteal||0;
-let essenceDiscount=1.0;
-for (const sub of subGus) {
-const subTrait=sub.killerTrait||{modifierTag:"power_boost",modifierDesc:"Gia tăng uy năng"};
-if (!modifiers.includes(subTrait.modifierTag)) {
-modifiers.push(subTrait.modifierTag);
+_buildDynamicKillerMoveProfile(coreGu,subGus,player=null,opts={}) {
+const A=global.VanCoKillerMoveArchitect;
+const plRef=player||(global.vanCoTienDoGame&&global.vanCoTienDoGame.player)||null;
+if (A&&typeof A.evaluateComposition==="function") {
+return A.evaluateComposition(coreGu,subGus,plRef,opts);
 }
-let rankFitFactor=0.78;
-if (sub.rank>coreGu.rank) {
-rankFitFactor=Math.max(0.25,0.60 / Math.pow(1.5,sub.rank - coreGu.rank));
-} else if (sub.rank===coreGu.rank) {
-rankFitFactor=0.85;
-} else {
-rankFitFactor=0.68;
-}
-const contributedPower=Math.round(sub.power*rankFitFactor);
-rawPowerSum +=contributedPower;
-if (moveRank>=6) {
-if (sub.rank<=5) {
-rawEssenceSum +=0.02;
-} else {
-const subScale=sub.rank<moveRank?Math.pow(0.35,moveRank - sub.rank) :1.0;
-rawEssenceSum +=sub.essenceCost*0.35*subScale;
-}
-} else {
-rawEssenceSum +=sub.essenceCost*0.65;
-}
-if (sub.shieldAmount) {
-shieldAmount +=Math.round(sub.shieldAmount*rankFitFactor);
-}
-if (sub.castType==="heal") {
-healAmount +=Math.round(sub.power*rankFitFactor);
-}
-if (sub.speedBoost) {
-speedBoost=Math.max(speedBoost,Number((sub.speedBoost*0.95).toFixed(2)));
-}
-if (sub.lifesteal) {
-lifesteal=Math.min(0.45,lifesteal + sub.lifesteal*0.8);
-}
-if (subTrait.modifierTag==="essence_saver") {
-essenceDiscount*=0.72;
-}
-traitDescriptions.push(
-`[Phụ trợ - ${GuSystem.formatGuNameWithRank(sub)}]: ${subTrait.modifierDesc} (+${contributedPower} Uy lực)`
-);
-}
-const minComponentRank=Math.min(coreGu.rank,...subGus.map(s=>s.rank));
-const rankSynergyBonus=1 + (minComponentRank - 1)*0.08;
-const finalPower=Math.max(20,Math.round(rawPowerSum*rankSynergyBonus));
-const finalEssenceCost=moveRank>=6
-?Math.max(0.25,Number((rawEssenceSum*essenceDiscount).toFixed(2)))
-:Math.max(1,Math.round(rawEssenceSum*essenceDiscount));
-const baseProjCount=Math.min(10,1 + moveRank + (modifiers.includes("moon_slash")?2 :0));
-const baseAoeRadius=Math.round((coreGu.radius||65) + moveRank*16 + subGus.length*12);
-const phantomIconsByRank={1:"🐗",2:"🐻",3:"🐯",4:"🦣",5:"🐉",6:"🐉",7:"👥",8:"🐉",9:"🐉"};
 return {
-moveRank:moveRank,
-finalPower:finalPower,
-finalEssenceCost:finalEssenceCost,
-cooldown:Number((4.0 + Math.min(5,moveRank)*0.4 + subGus.length*0.3).toFixed(1)),
-traitSummaryText:traitDescriptions.join(" | "),
+valid:true,
+moveRank:coreGu.rank,
+finalPower:Math.max(20,Math.round(coreGu.power*1.4)),
+finalEssenceCost:coreGu.essenceCost,
+cooldown:4.5,
+compatibilityScore:65,
+stabilityPct:65,
+tier:{id:"stable",name:"🔹 Hài Hòa",color:"#7ef7c4"},
+structureName:"Song Cổ Khởi Thức",
+structureMult:1.0,
+totalSynergyMult:1.0,
+traitSummaryText:"",
 combatProfile:{
-deliveryType:coreTrait.deliveryType,
-moveRank:moveRank,
+deliveryType:(coreGu.killerTrait&&coreGu.killerTrait.deliveryType)||"crescent_barrage",
+moveRank:coreGu.rank,
 primaryColor:coreGu.projectileColor||coreGu.visualColor||"#7ef7f0",
-secondaryColor:(subGus[0]&&(subGus[0].projectileColor||subGus[0].visualColor))||"#e2bf75",
-projectileCount:baseProjCount,
-projectileSpeed:(coreGu.projectileSpeed||450) + (modifiers.includes("swift_step")?90 :0),
-range:(coreGu.range||310) + moveRank*24,
-aoeRadius:baseAoeRadius,
-phantomIcon:phantomIconsByRank[moveRank]||"🐯",
-phantomCount:Math.min(5,Math.max(1,Math.floor((moveRank + 1) / 2))),
-modifiers:modifiers,
-speedBoost:speedBoost,
-boostDuration:5 + Math.min(6,moveRank),
-shieldAmount:shieldAmount,
-healAmount:healAmount,
-lifesteal:Number(lifesteal.toFixed(2))
+secondaryColor:"#e2bf75",
+projectileCount:2 + coreGu.rank,
+projectileSpeed:480,
+range:340,
+aoeRadius:90,
+phantomIcon:"🐯",
+phantomCount:1,
+modifiers:[],
+speedBoost:0,
+boostDuration:6,
+shieldAmount:0,
+healAmount:0,
+lifesteal:0
 }
 };
 }
-_recalculateSavedKillerMoves() {
+_recalculateSavedKillerMoves(player=null) {
+const plRef=player||(global.vanCoTienDoGame&&global.vanCoTienDoGame.player)||null;
 for (const move of this.savedKillerMoves) {
 if (!Array.isArray(move.requiredGuIds)||move.requiredGuIds.length===0) continue;
 const coreGu=this._getHighestOwnedGuOrTemplate(move.requiredGuIds[0]);
-const subGus=move.requiredGuIds.slice(1).map(id=>this._getHighestOwnedGuOrTemplate(id)).filter(Boolean);
+const subGus=move.requiredGuIds.slice(1,6).map(id=>this._getHighestOwnedGuOrTemplate(id)).filter(Boolean);
 if (!coreGu||subGus.length===0) continue;
-const built=this._buildDynamicKillerMoveProfile(coreGu,subGus);
+const built=this._buildDynamicKillerMoveProfile(coreGu,subGus,plRef,{legacyRecalc:true});
 move.moveRank=built.moveRank;
 move.isImmortal=built.moveRank>=6;
 move.power=built.finalPower;
 move.essenceCost=built.finalEssenceCost;
 move.cooldown=built.cooldown;
 move.combatProfile=built.combatProfile;
+move.compatibilityScore=built.compatibilityScore;
+move.stabilityPct=built.stabilityPct;
+move.compatibilityTier=built.tier?built.tier.name :"Hài Hòa";
+move.compatibilityColor=built.tier?built.tier.color :"#7ef7c4";
+move.structureName=built.structureName||"Song Cổ Khởi Thức";
+move.totalSynergyMult=built.totalSynergyMult||1.0;
 move.typeLabel=`${built.moveRank>=6?"Tiên Đạo" :"Phàm Đạo"} Sát Chiêu (${GuSystem.getRankName(built.moveRank)} - ${coreGu.path})`;
 if (!Number.isFinite(Number(move.masteryExp))) move.masteryExp=0;
 if (!Number.isFinite(Number(move.castCount))) move.castCount=0;
 }
 }
-previewKillerMoveDeduction(coreId,sub1Id,sub2Id,player) {
-const chosenIds=[coreId,sub1Id,sub2Id].filter(Boolean);
-const uniqueIds=[...new Set(chosenIds)];
+_normalizeKillerSubArgs(subOrSub1,maybeSub2,maybePlayer) {
+// Supports BOTH new signature (coreId, [sub1..sub5], player, customName) AND legacy (coreId, sub1, sub2, player)
+if (Array.isArray(subOrSub1)) {
+return {
+subIds:subOrSub1.filter(Boolean).slice(0,5),
+player:maybeSub2||null,
+customName:typeof maybePlayer==="string"?maybePlayer :""
+};
+}
+return {
+subIds:[subOrSub1,maybeSub2].filter(Boolean),
+player:maybePlayer||null,
+customName:""
+};
+}
+previewKillerMoveDeduction(coreId,subOrSub1,maybeSub2,maybePlayer) {
+const norm=this._normalizeKillerSubArgs(subOrSub1,maybeSub2,maybePlayer);
+const chosenIds=[coreId,...norm.subIds].filter(Boolean);
+const uniqueIds=[...new Set(chosenIds)].slice(0,6);
 if (!coreId||uniqueIds.length<2) {
 return {
 valid:false,
 name:"---",
 typeLabel:"---",
 essenceCost:0,
-description:"Cần chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ khác nhau để cấu thành Sát Chiêu."
+compatibilityScore:0,
+stabilityPct:0,
+tier:{id:"broken",name:"Chưa Đủ Cổ Trùng",color:"#9e988c"},
+structureName:"Cần ít nhất 2 Cổ (1 Cốt Lõi + 1–5 Phụ Trợ)",
+hardBlockers:["Cần chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ khác nhau (tối đa 6 Cổ Trùng) để bắt đầu thôi diễn."],
+warnings:[],
+synergyNotes:[],
+pairBreakdown:[],
+description:"Cần chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ khác nhau (tối đa 6 Cổ Trùng) để cấu thành Sát Chiêu."
 };
 }
 for (const uid of uniqueIds) {
 if (!this.hasFreeGuForKillerMove(uid)) {
 const hLock=this.getHouseLockForTemplate(uid);
 const tpl=GU_DATABASE[uid];
+const lockMsg=hLock
+?`[${tpl?tpl.name :uid}] đang nằm trong ${hLock.label} — không thể dùng cho Sát Chiêu! Hãy Tháo Dỡ Tiên Cổ Ốc (hoặc kiếm thêm bản sao khác).`
+:`Chưa sở hữu bản sao trống của [${tpl?tpl.name :uid}] để thôi diễn Sát Chiêu.`;
 return {
 valid:false,
 lockedInHouse:true,
 name:"🔒 Cổ Đang Nằm Trong Tiên Cổ Ốc!",
 typeLabel:"Không Thể Dùng Hợp Sát Chiêu",
 essenceCost:0,
-description:hLock
-?`[${tpl?tpl.name :uid}] đang nằm trong ${hLock.label} — không thể dùng cho Sát Chiêu! Hãy Tháo Dỡ Tiên Cổ Ốc (hoặc kiếm thêm bản sao khác).`
-:`Chưa sở hữu bản sao trống của [${tpl?tpl.name :uid}] để thôi diễn Sát Chiêu.`
+compatibilityScore:0,
+stabilityPct:0,
+tier:{id:"broken",name:"🔒 Bị Khóa Trong Cổ Ốc",color:"#ff9f43"},
+structureName:"Không khả dụng",
+hardBlockers:[lockMsg],
+warnings:[],
+synergyNotes:[],
+pairBreakdown:[],
+description:lockMsg
 };
 }
 }
 const coreGu=this._getHighestOwnedGuOrTemplate(uniqueIds[0]);
 const subGus=uniqueIds.slice(1).map(id=>this._getHighestOwnedGuOrTemplate(id)).filter(Boolean);
 if (!coreGu||subGus.length===0) {
-return {valid:false,description:"Dữ liệu cổ trùng không hợp lệ."};
+return {valid:false,hardBlockers:["Dữ liệu cổ trùng không hợp lệ."],warnings:[],synergyNotes:[],pairBreakdown:[],description:"Dữ liệu cổ trùng không hợp lệ."};
 }
-const secPaths=subGus.map(t=>t.path);
-const daoCheck=player
-?player.calculateDaoAmplification(coreGu.path,secPaths)
-:{multiplier:1.0,hasConflict:false};
-if (daoCheck.hasConflict) {
-return {
-valid:false,
-hasConflict:true,
-name:"Xung Đột Đạo Ngân!",
-typeLabel:"Tổ hợp Bài Xích",
-essenceCost:15,
-description:`Đạo ngân của [${coreGu.name} (${coreGu.path})] và [${subGus.map(s=>s.name + " (" + s.path + ")").join(", ")}] xung đột kịch liệt! Hãy chọn các cổ trùng tương sinh hoặc đạt Tông Sư lưu phái.`
-};
-}
-const built=this._buildDynamicKillerMoveProfile(coreGu,subGus);
+const built=this._buildDynamicKillerMoveProfile(coreGu,subGus,norm.player);
 const isImmortalMove=built.moveRank>=6;
 const rankLabel=`${GuSystem.getRankName(built.moveRank)} ${isImmortalMove?"Tiên Đạo" :"Phàm Đạo"}`;
-const moveName=`${coreGu.name.replace(" Cổ","")} • ${subGus.map(s=>s.name.replace(" Cổ","")).join(" ")} Sát`;
-const fullDesc=`[${rankLabel} | Uy lực gốc: ${built.finalPower} | Hồi chiêu: ${built.cooldown}s] ${built.traitSummaryText}`;
-return {
-valid:true,
-isPreset:false,
-customData:{
-id:`km_custom_${coreGu.id}_${subGus.map(s=>s.id).join("_")}`,
+const cleanCustom=String(norm.customName||"").replace(/[\x00-\x1F\x7F<>]/g,"").trim().slice(0,42);
+const autoSubShort=subGus.slice(0,2).map(s=>s.name.replace(" Cổ","")).join(" ") + (subGus.length>2?` +${subGus.length - 2} Cổ` :"");
+const moveName=cleanCustom||`${coreGu.name.replace(" Cổ","")} • ${autoSubShort} Sát`;
+const fullDesc=built.valid
+?`[${rankLabel} | ${uniqueIds.length} Cổ | ${built.structureName} | Tương thích ${built.compatibilityScore}% (x${built.totalSynergyMult}) | Uy lực: ${built.finalPower} | CD: ${built.cooldown}s] ${built.traitSummaryText}`
+:(built.hardBlockers&&built.hardBlockers[0])||"Tổ hợp Cổ Trùng không thể cấu thành Sát Chiêu!";
+
+const customData=built.valid?{
+id:`km_custom_${uniqueIds.join("_")}`,
 masteryExp:0,
 castCount:0,
 name:moveName,
@@ -676,28 +737,57 @@ moveRank:built.moveRank,
 path:coreGu.path,
 type:coreGu.type,
 typeLabel:`${rankLabel} Sát Chiêu (${coreGu.path})`,
-requiredGuIds:[coreGu.id,...subGus.map(s=>s.id)],
+requiredGuIds:uniqueIds,
 essenceCost:built.finalEssenceCost,
 cooldown:built.cooldown,
 power:built.finalPower,
 isImmortal:isImmortalMove,
+compatibilityScore:built.compatibilityScore,
+stabilityPct:built.stabilityPct,
+compatibilityTier:built.tier.name,
+compatibilityColor:built.tier.color,
+structureName:built.structureName,
+totalSynergyMult:built.totalSynergyMult,
 combatProfile:built.combatProfile,
 description:fullDesc
-},
-name:`${moveName} (${GuSystem.getRankName(built.moveRank)})`,
-typeLabel:`${rankLabel} Sát Chiêu (${coreGu.path})`,
+} :null;
+
+return {
+valid:built.valid,
+isPreset:false,
+customData:customData,
+name:built.valid?`${moveName} (${GuSystem.getRankName(built.moveRank)})` :"❌ Thôi Diễn Bất Thành!",
+typeLabel:built.valid?`${rankLabel} Sát Chiêu • ${uniqueIds.length} Cổ (${built.structureName})` :(built.tier?built.tier.name :"Tổ hợp Bất Tương Thích"),
 isImmortal:isImmortalMove,
 moveRank:built.moveRank,
+power:built.finalPower,
+cooldown:built.cooldown,
 essenceCost:built.finalEssenceCost,
+compatibilityScore:built.compatibilityScore,
+stabilityPct:built.stabilityPct,
+tier:built.tier,
+structureName:built.structureName,
+structureMult:built.structureMult,
+totalSynergyMult:built.totalSynergyMult,
+critBonus:built.critBonus,
+armorPenPct:built.armorPenPct,
+hpRecoilPct:built.hpRecoilPct,
+mentalCost:built.mentalCost,
+hardBlockers:built.hardBlockers||[],
+warnings:built.warnings||[],
+synergyNotes:built.synergyNotes||[],
+pairBreakdown:built.pairBreakdown||[],
 description:fullDesc
 };
 }
-deduceAndSaveKillerMove(coreId,sub1Id,sub2Id,player) {
-const preview=this.previewKillerMoveDeduction(coreId,sub1Id,sub2Id,player);
-if (!coreId||(!sub1Id&& !sub2Id)) {
+deduceAndSaveKillerMove(coreId,subOrSub1,maybeSub2,maybePlayer) {
+const norm=this._normalizeKillerSubArgs(subOrSub1,maybeSub2,maybePlayer);
+const player=norm.player;
+const preview=this.previewKillerMoveDeduction(coreId,norm.subIds,player,norm.customName);
+if (!coreId||norm.subIds.length===0) {
 return {
 success:false,
-message:"Hãy chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ để thôi diễn Sát Chiêu!"
+message:"Hãy chọn ít nhất 1 Cổ Cốt Lõi và 1 Cổ Phụ Trợ (tối đa 6 Cổ Trùng) để thôi diễn Sát Chiêu!"
 };
 }
 if (preview&&preview.lockedInHouse) {
@@ -706,19 +796,25 @@ success:false,
 message:preview.description||"🔒 Cổ Trùng đang nằm trong Tiên Cổ Ốc, không thể dùng hợp Sát Chiêu!"
 };
 }
-if (player&&player.mental<20) {
+const deduceMentalCost=16 + norm.subIds.length*4; // 20..36 Mental depending on 2..6 Gu complexity!
+if (player&&player.mental<deduceMentalCost) {
 return {
 success:false,
-message:"Tinh thần lực không đủ (cần 20) để thôi diễn Sát Chiêu!"
+message:`Tinh thần lực không đủ (cần ${deduceMentalCost}🧠 để thôi diễn Sát Chiêu ${norm.subIds.length + 1} Cổ)!`
 };
 }
 if (player) {
-player.mental=Math.max(0,player.mental - 20);
+player.mental=Math.max(0,player.mental - deduceMentalCost);
 }
-if (!preview.valid) {
+if (!preview.valid|| !preview.customData) {
+const reason=(preview.hardBlockers&&preview.hardBlockers[0])||"Các cổ trùng bài xích hoặc mất cân bằng cấu trúc!";
+if (player&&player.hp>10) {
+const recoil=Math.max(5,Math.round(player.maxHp*0.04));
+player.hp=Math.max(1,player.hp - recoil);
+}
 return {
 success:false,
-message:"Thôi diễn thất bại! Các cổ trùng bài xích lẫn nhau khiến linh quang tan vỡ (-20 Tinh Thần Lực)."
+message:`💥 Thôi diễn thất bại (-${deduceMentalCost}🧠 & phản phệ nhẹ)! ${reason}`
 };
 }
 const moveObj=JSON.parse(JSON.stringify(preview.customData));
@@ -739,29 +835,41 @@ message:`🔒 [${tpl?tpl.name :reqId}] đang nằm trong Tiên Cổ Ốc nên kh
 }
 const existingIdx=this.savedKillerMoves.findIndex(m=>m.id===moveObj.id);
 if (existingIdx!== -1) {
+const prevMastery=this.savedKillerMoves[existingIdx].masteryExp||0;
+const prevCasts=this.savedKillerMoves[existingIdx].castCount||0;
+moveObj.masteryExp=prevMastery;
+moveObj.castCount=prevCasts;
 this.savedKillerMoves[existingIdx]=moveObj;
 const removed=this.enforceExclusiveGuLocks();
+if (player&&typeof player.recalculateStats==="function") player.recalculateStats();
 const remNote=removed.length>0?` (Đã rút ${removed.join(", ")} khỏi Ô 1–8 vào Sát Chiêu)` :"";
 return {
 success:true,
 move:moveObj,
-message:`⚡ Đã cập nhật Sát Chiêu 【${moveObj.name}】 lên ${GuSystem.getRankName(moveObj.moveRank)} (Uy lực gốc: ${moveObj.power})!${remNote}`
+message:`⚡ Đã cập nhật Sát Chiêu 【${moveObj.name}】 (${moveObj.requiredGuIds.length} Cổ • ${moveObj.compatibilityTier} ${moveObj.compatibilityScore}% • Uy lực: ${moveObj.power})!${remNote}`
 };
 }
 this.savedKillerMoves.push(moveObj);
 if (player) {
-player.addDaoMarks("Trí Đạo",4);
+const _kmR=Math.max(1,moveObj.moveRank||1);
+const _nBonus=Math.max(1,moveObj.requiredGuIds.length - 1);
+player.addDaoMarks("Trí Đạo",3 + _nBonus);
+if (typeof player.addPathAttainmentExp==="function") {
+if (moveObj.path) player.addPathAttainmentExp(moveObj.path,10*_kmR + _nBonus*4);
+player.addPathAttainmentExp("Trí Đạo",6*_kmR + _nBonus*3);
+}
 }
 const emptyKSlot=this.equippedKillerSlots.findIndex(s=>s===null);
 if (emptyKSlot!== -1) {
 this.equippedKillerSlots[emptyKSlot]=moveObj.id;
 }
 const removed=this.enforceExclusiveGuLocks();
+if (player&&typeof player.recalculateStats==="function") player.recalculateStats();
 const remNote=removed.length>0?` • Đã rút [${removed.join(", ")}] khỏi Ô 1–8 vì đã hợp vào Sát Chiêu!` :"";
 return {
 success:true,
 move:moveObj,
-message:`⚡ Thôi diễn thành công 【${moveObj.name} (${GuSystem.getRankName(moveObj.moveRank)})】 (Uy lực gốc: ${moveObj.power})!${remNote}`
+message:`⚡ Thôi diễn thành công 【${moveObj.name} (${GuSystem.getRankName(moveObj.moveRank)})】 (${moveObj.requiredGuIds.length} Cổ • ${moveObj.compatibilityTier} ${moveObj.compatibilityScore}% • Hệ số x${moveObj.totalSynergyMult} • Uy lực: ${moveObj.power})!${remNote}`
 };
 }
 addKillerMoveMasteryExp(moveId,gain=12,countCast=false) {
@@ -831,7 +939,7 @@ valid:false,
 reason:`Thiếu cổ trùng thành phần [${tpl?tpl.name :reqGuId}] trong Kho Cổ! Sát chiêu [${move.name}] không thể vận hành.`
 };
 }
-if (owned.hunger<=0) {
+if (!GuSystem.isNoFoodGu(owned)&&owned.hunger<=0) {
 return {
 valid:false,
 reason:`Cổ trùng thành phần [${GuSystem.formatGuNameWithRank(owned)}] đang đói kiệt sức (0%)! Hãy cho ăn trước.`
@@ -1036,6 +1144,9 @@ if (prevGu) prevGu.equippedSlot=null;
 }
 this.equippedGuSlots[slotIdx]=gu.instanceId;
 gu.equippedSlot=slotIdx;
+if (global.vanCoTienDoGame&&global.vanCoTienDoGame.player&&typeof global.vanCoTienDoGame.player.recalculateStats==="function") {
+global.vanCoTienDoGame.player.recalculateStats();
+}
 return {
 success:true,
 message:`Đã trang bị [${GuSystem.formatGuNameWithRank(gu)}] vào Ô Xuất Chiến ${slotIdx + 1}.`
@@ -1085,6 +1196,7 @@ const gu=this.ownedGuList[idx];
 if (gu.equippedSlot!==null) {
 this.equippedGuSlots[gu.equippedSlot]=null;
 }
+if (this.roleSystem&&typeof this.roleSystem.onGuRemoved==="function") this.roleSystem.onGuRemoved(instanceId);
 this.ownedGuList.splice(idx,1);
 return true;
 }
@@ -1117,7 +1229,8 @@ equippedKillerSlots:this.equippedKillerSlots,
 unlockedRecipeIds:this.unlockedRecipeIds,
 refinementExp:this.refinementExp||0,
 refinementPityStreak:this.refinementPityStreak||0,
-preferredFlightGuInstanceId:this.preferredFlightGuInstanceId||null
+preferredFlightGuInstanceId:this.preferredFlightGuInstanceId||null,
+roleSlots:this.roleSlots?{...this.roleSlots} :{}
 };
 }
 fromSaveData(data) {
@@ -1182,6 +1295,16 @@ this.unlockedRecipeIds=data.unlockedRecipeIds.filter(r=>typeof r==="string");
 }
 this.refinementExp=(typeof data.refinementExp==="number"&&Number.isFinite(data.refinementExp))?Math.max(0,Math.floor(data.refinementExp)) :0;
 this.refinementPityStreak=(typeof data.refinementPityStreak==="number"&&Number.isFinite(data.refinementPityStreak))?Math.max(0,Math.min(5,Math.floor(data.refinementPityStreak))) :0;
+this.preferredFlightGuInstanceId=(typeof data.preferredFlightGuInstanceId==="string"&&validIds.has(data.preferredFlightGuInstanceId))?data.preferredFlightGuInstanceId :null;
+this.roleSlots=global.GuRoleSystem?global.GuRoleSystem.createEmptyRoleSlots() :{flight:null,speed:null,power:null,defense:null,vitality:null,cultivation:null,recon:null,efficiency:null};
+if (data.roleSlots&&typeof data.roleSlots==="object") {
+for (const rk of Object.keys(this.roleSlots)) {
+const val=data.roleSlots[rk];
+if (typeof val==="string"&&validIds.has(val)) this.roleSlots[rk]=val;
+}
+}
+if (this.roleSlots.flight&& !this.preferredFlightGuInstanceId) this.preferredFlightGuInstanceId=this.roleSlots.flight;
+else if (this.preferredFlightGuInstanceId&& !this.roleSlots.flight) this.roleSlots.flight=this.preferredFlightGuInstanceId;
 this._recalculateSavedKillerMoves();
 }
 
@@ -1233,6 +1356,12 @@ if (!g|| !g.isRefined) return {success:false,message:"Cần luyện hóa Cổ Tr
 const spec=GuSystem.getGuFlightSpec(g);
 if (!spec) return {success:false,message:"Cổ Trùng này không hỗ trợ phi hành!"};
 this.preferredFlightGuInstanceId=(this.preferredFlightGuInstanceId===instanceId)?null :instanceId;
+if (this.roleSlots&&typeof this.roleSlots==="object") {
+this.roleSlots.flight=this.preferredFlightGuInstanceId;
+}
+if (global.vanCoTienDoGame&&global.vanCoTienDoGame.player&&typeof global.vanCoTienDoGame.player.recalculateStats==="function") {
+global.vanCoTienDoGame.player.recalculateStats();
+}
 const activeNow=this.preferredFlightGuInstanceId===instanceId;
 const sLabel=(global.VanCoFlightVfx&&global.VanCoFlightVfx.getFlightStyleLabel)?global.VanCoFlightVfx.getFlightStyleLabel(spec.style) :spec.style;
 return {

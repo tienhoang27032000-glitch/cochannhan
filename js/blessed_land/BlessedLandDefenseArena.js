@@ -127,10 +127,16 @@ if (!this.finished) this._conclude(false);
 this.close();
 });
 scr.querySelector("#bld-btn-return").addEventListener("click",()=>this.close());
-scr.querySelector("#bld-act-1").addEventListener("click",()=>this._castSkill1());
-scr.querySelector("#bld-act-2").addEventListener("click",()=>this._castSkill2());
-scr.querySelector("#bld-act-3").addEventListener("click",()=>this._castSkill3());
-scr.querySelector("#bld-act-dash").addEventListener("click",()=>this._castDash());
+const tap=(sel,fn)=>{
+const el=scr.querySelector(sel);
+if (!el) return;
+if (global.vanCoBindInstantTap) global.vanCoBindInstantTap(el,fn);
+else el.addEventListener("click",fn);
+};
+tap("#bld-act-1",()=>this._castSkill1());
+tap("#bld-act-2",()=>this._castSkill2());
+tap("#bld-act-3",()=>this._castSkill3());
+tap("#bld-act-dash",()=>this._castDash());
 
 const toLogical=(e)=>{
 const rect=this._canvas.getBoundingClientRect();
@@ -222,12 +228,15 @@ this._rafId=requestAnimationFrame((ts)=>this._loop(ts));
 }
 
 _getPlotScreenCenter(idx) {
-const r=Math.floor(idx / D.GRID_COLS);
-const c=idx % D.GRID_COLS;
-const cw=128;const ch=94;
-const ox=(this.W - D.GRID_COLS*cw)*0.5;
-const oy=(this.H - D.GRID_ROWS*ch)*0.5 + 16;
-return {x:ox + c*cw + cw*0.5,y:oy + r*ch + ch*0.5,w:cw - 12,h:ch - 12};
+const dims=(this.sys&&typeof this.sys.getGridDims==="function")?this.sys.getGridDims() :{cols:D.GRID_COLS,rows:D.GRID_ROWS};
+const cols=dims.cols;const rows=dims.rows;
+const r=Math.floor(idx / cols);
+const c=idx % cols;
+const cw=Math.min(128,Math.floor((this.W - 80)/cols));
+const ch=Math.min(94,Math.floor((this.H - 96)/rows));
+const ox=(this.W - cols*cw)*0.5;
+const oy=(this.H - rows*ch)*0.5 + 16;
+return {x:ox + c*cw + cw*0.5,y:oy + r*ch + ch*0.5,w:cw - 10,h:ch - 10};
 }
 
 _startWave(wNum) {

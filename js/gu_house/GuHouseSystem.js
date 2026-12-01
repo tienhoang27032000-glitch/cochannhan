@@ -191,7 +191,7 @@ this.resonanceFlashTimer=0.95;
 const shHeal=Math.round(activeCfg.state.maxShieldHp*(res.isTriad?0.30 :0.22));
 activeCfg.state.shieldHp=Math.min(activeCfg.state.maxShieldHp,activeCfg.state.shieldHp + shHeal);
 this.shieldHp=activeCfg.state.shieldHp;
-g.player.heal(Math.round(g.player.maxHp*(res.isTriad?0.20 :0.12)));
+g.player.heal(Math.round(g.player.maxHp*(res.isTriad?0.12 :0.07)));
 
 if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
 this._spawnWorldNotice(`⚡ CỘNG HƯỞNG 【${res.name}】! (+${shHeal.toLocaleString("vi-VN")}🛡️)`,res.color);
@@ -626,6 +626,7 @@ if (g.aperture) g.aperture.consumeEssence(ult.essenceCost,tpl.rank,tpl.path);
 state.ultimateCooldown=ult.cooldown||10.0;
 this.ultimateCooldown=state.ultimateCooldown;
 this.ultFlashTimer=0.65;
+if (g.player&&tpl.path&&typeof g.player.addPathAttainmentExp==="function") g.player.addPathAttainmentExp(tpl.path,6 + (tpl.rank||1)*2);
 
 // If inside Blessed Land Explorer, unleash dramatic AoE shockwave & rock-shattering burst!
 if ((g.blessedLand&&g.blessedLand.explorer&&g.blessedLand.explorer.active)||(g.fiveRegions&&g.fiveRegions.explorer&&g.fiveRegions.explorer.active)) {
@@ -669,7 +670,7 @@ g.combat.spawnOrbiter({name:"Cốt Luân Hộ Xa",skillRank:tpl.rank,color:"#edf
 g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"bone_cage",x:px,y:py,radius:185,damage:Math.round(uDmg*0.68),color:"#dce8f2",duration:0.50,statusEffect:"stun",knockbackForce:120});
 } else if (tpl.id==="thanh_moc_linh_cu") {
 restoreShield(0.35);
-g.player.heal(Math.round(g.player.maxHp*0.35));
+g.player.heal(Math.round(g.player.maxHp*0.18));
 g.player.mental=Math.min(g.player.maxMental,g.player.mental + 35);
 g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"lotus_bloom",x:px,y:py,radius:215,damage:Math.round(uDmg*0.75),color:"#5cc995",duration:0.55,statusEffect:"stun"});
 if (g.combat.groundZones.length>=6) g.combat.groundZones.shift();
@@ -680,7 +681,7 @@ g.combat.spawnProjectile({owner:"player",name:ult.name,skillRank:tpl.rank,path:t
 }
 } else if (tpl.id==="huyet_ha_xa") {
 restoreShield(0.32);
-g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"blood_vortex",x:px,y:py,radius:225,damage:Math.round(uDmg*0.78),color:"#e03e3e",duration:0.55,lifesteal:0.28,statusEffect:"bleed"});
+g.combat.spawnAoEEffect({owner:"player",name:ult.name,skillRank:tpl.rank,path:tpl.path,vfxStyle:"blood_vortex",x:px,y:py,radius:225,damage:Math.round(uDmg*0.78),color:"#e03e3e",duration:0.55,lifesteal:0.14,statusEffect:"bleed"});
 if (g.combat.groundZones.length>=6) g.combat.groundZones.shift();
 g.combat.groundZones.push({isKillerMove:true,path:tpl.path,vfxStyle:"blood_vortex",x:px,y:py,skillRank:tpl.rank,radius:205,color:"#e03e3e",damagePerTick:Math.round(uDmg*0.22),tickTimer:0.42,duration:4.8,statusEffect:"bleed",pullForce:55});
 for (let i=0;i<10;i++) {

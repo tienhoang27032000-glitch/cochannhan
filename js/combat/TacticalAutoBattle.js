@@ -173,9 +173,23 @@ this._supportTick=0.35;
 const hpPct=pl.hp / Math.max(1,pl.maxHp);
 
 // Auto-refill Essence using Primeval / Immortal Stones!
-if (ap&& !ap.isImmortal&&(ap.currentEssence||0)<24&&pl.primevalStones>=1) {
-if (typeof ap.absorbPrimevalStone==="function") ap.absorbPrimevalStone(pl);
+if (ap&& !ap.isImmortal) {
+if (!Number.isFinite(ap.currentEssence)) ap.currentEssence=0;
+if (ap.currentEssence<24&&pl.primevalStones>=1) {
+if (typeof ap.absorbPrimevalStonesToFull==="function") {
+const aRes=ap.absorbPrimevalStonesToFull(pl);
+if (aRes&&aRes.success&&combat) {
+combat.spawnFloatingText(pl.x,pl.y - 34,`🤖 +${aRes.restored||0}% Chân Nguyên (-${aRes.stonesUsed||1}💎)`,"#4ce6ff");
+}
+} else if (typeof ap.absorbPrimevalStone==="function") {
+const aRes=ap.absorbPrimevalStone(1);
+if (aRes&&aRes.success) pl.primevalStones=Math.max(0,pl.primevalStones - 1);
+}
+}
 } else if (ap&&ap.isImmortal) {
+if (ap.immortalEssence&& !Number.isFinite(Number(ap.immortalEssence[ap.rank]))) {
+ap.immortalEssence[ap.rank]=0;
+}
 const curImm=Number((ap.immortalEssence&&ap.immortalEssence[ap.rank])||0);
 if (curImm<0.8&&pl.getItemCount("immortal_stone")>0) {
 pl.useItem("immortal_stone");

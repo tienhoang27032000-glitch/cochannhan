@@ -45,6 +45,13 @@ if (!gu) {
 if (this.ui) this.ui.addLog(`Ô kỹ năng ${slotIdx + 1} chưa trang bị Cổ Trùng!`,"warning");
 return false;
 }
+return this.activateGuInstanceDirect(gu,targetX,targetY);
+},
+activateGuInstanceDirect(gu,targetX,targetY) {
+if (!this.guSystem|| !this.player|| !this.aperture|| !gu) return false;
+if (this.player.hp<=0) return false;
+if (this.game&&this.game.isPermadead) return false;
+if (this.game&&this.game.currentScreen==="battle"&&this.game.isBattlePaused) return false;
 const fullGuName=global.GuSystem.formatGuNameWithRank
 ?global.GuSystem.formatGuNameWithRank(gu)
 :`${gu.name} (${gu.rank} Chuyển)`;
@@ -61,7 +68,7 @@ if (typeof this.ui.updateQuickbars==="function") this.ui.updateQuickbars();
 }
 return false;
 }
-if (gu.hunger<=0) {
+if (!(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu")&&gu.hunger<=0) {
 if (this.ui) this.ui.addLog(`[${fullGuName}] đang đói kiệt sức (0%)! Hãy cho ăn trong Kho Cổ.`,"danger");
 return false;
 }
@@ -69,21 +76,46 @@ return false;
 if (this.getGuCooldownRemaining(gu.instanceId)>0) return false;
 const TF=global.VanCoGuTraitFusion;
 const tMods=(TF&&Array.isArray(gu.inheritedTraits)&&gu.inheritedTraits.length>0)?TF.computeAggregateTraitMods(gu) :null;
-const effCost=tMods&&tMods.costRed>0
-?(gu.rank>=6?Math.max(0.05,Number((gu.essenceCost*(1 - tMods.costRed)).toFixed(2))) :Math.max(1,Math.round(gu.essenceCost*(1 - tMods.costRed))))
+const _roleB=(this.guSystem&&typeof this.guSystem.getRolePassiveBonuses==="function")?this.guSystem.getRolePassiveBonuses() :null;
+const _totCostRed=Math.min(0.60,(tMods?(tMods.costRed||0) :0) + (_roleB?(_roleB.essenceCostReducePct||0) :0));
+const effCost=_totCostRed>0
+?(gu.rank>=6?Math.max(0.03,Number((gu.essenceCost*(1 - _totCostRed)).toFixed(2))) :Math.max(1,Math.round(gu.essenceCost*(1 - _totCostRed))))
 :gu.essenceCost;
 if (!this.aperture.hasEnoughEssence(effCost,gu.rank,gu.path)) {
 this.spawnFloatingText(this.player.x,this.player.y - 24,"Thiếu Chân Nguyên!","#ff6b6b");
 return false;
 }
+const _guProf=(global.VanCoGuProfileSystem&&typeof global.VanCoGuProfileSystem.getProfile==="function")
+?global.VanCoGuProfileSystem.getProfile(gu,gu.rank)
+:null;
+if (_guProf&&_guProf.mentalCost>0&&(this.player.mental||0)<_guProf.mentalCost) {
+this.spawnFloatingText(this.player.x,this.player.y - 24,`Thiếu Tinh Thần (-${_guProf.mentalCost}🧠)!`,"#c278ff");
+return false;
+}
 const consumeRes=this.aperture.consumeEssence(effCost,gu.rank,gu.path);
 if (!consumeRes.success) return false;
+if (_guProf&&_guProf.mentalCost>0) {
+this.player.mental=Math.max(0,this.player.mental - _guProf.mentalCost);
+}
+if (_guProf&&_guProf.hpRecoilPct>0&&this.player.hp>2) {
+const _recHp=Math.max(1,Math.round(this.player.maxHp*_guProf.hpRecoilPct));
+this.player.hp=Math.max(1,this.player.hp - _recHp);
+this.spawnFloatingText(this.player.x,this.player.y - 44,`🩸 Phản Phệ -${_recHp} HP`,"#ff6b6b");
+}
+if (_guProf&&_guProf.selfSlowSec>=0.3) {
+this.player.addBuff({id:`gu_recoil_slow_${gu.id}`,name:"Hậu Chấn Nặng",icon:"🪨",duration:_guProf.selfSlowSec,statMods:{spdMult:0.78},visualColor:"#b89758"});
+}
 const cdMultiplier=this.skillSystem
 ?this.skillSystem.getCooldownMultiplier(this.player)
 :Math.max(0.50,1 - ((this.player&&typeof this.player.getEffectiveDaoMarks==="function")?this.player.getEffectiveDaoMarks("Thời Gian Đạo") :0)*0.0015);
 const traitCdMult=tMods?Math.max(0.55,1 - (tMods.cdRed||0)) :1.0;
 this.guCooldowns[gu.instanceId]=Number(Math.max(0.25,gu.cooldown*cdMultiplier*traitCdMult).toFixed(2));
-gu.hunger=Math.max(0,Number((gu.hunger - 0.30).toFixed(2)));
+const _hBurn=0.30*(_guProf&&_guProf.hungerBurnMult!==undefined?_guProf.hungerBurnMult :1.0);
+if (gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu") gu.hunger=100;else gu.hunger=Math.max(0,Number((gu.hunger - _hBurn).toFixed(2)));
+if (this.player&&gu.path&&typeof this.player.addPathAttainmentExp==="function") {
+const guAttExp=Math.max(1,Math.round(1 + (gu.rank||1)*0.7));
+this.player.addPathAttainmentExp(gu.path,guAttExp);
+}
 if (tMods&&tMods.mentalRestore>0) {
 this.player.mental=Math.min(this.player.maxMental,this.player.mental + tMods.mentalRestore);
 }
@@ -93,8 +125,14 @@ const venEssenceBoost=(pRankNow>=9&&gu.rank>=6&&gu.rank<9)
 ?({6:3.2,7:2.2,8:1.5}[gu.rank]||1.0)
 :1.0;
 const traitPowMult=tMods?(tMods.powerMult||1.0) :1.0;
-const finalPower=Math.max(5,Math.round(gu.power*daoAmp.multiplier*venEssenceBoost*traitPowMult));
+const _roleDmgM=1 + (_roleB?(_roleB.skillDmgPct||0) :0);
+const _pureAtkAdd=Math.round((this.player.atk||0)*0.45);
+const _varMin=(_guProf&&_guProf.dmgMinMult)?_guProf.dmgMinMult :0.96;
+const _varMax=(_guProf&&_guProf.dmgMaxMult)?_guProf.dmgMaxMult :1.04;
+const _varRoll=_varMin + Math.random()*Math.max(0,_varMax - _varMin);
+const finalPower=Math.max(5,Math.round((gu.power + _pureAtkAdd)*daoAmp.multiplier*venEssenceBoost*traitPowMult*_roleDmgM*_varRoll));
 this._activeGuTraitMods=tMods;
+this._activeCastProfile=_guProf;
 const aimX=typeof targetX==="number"
 ?targetX
 :(this.game&&this.game.input?this.game.input.mouseWorldX :this.player.x + Math.cos(this.player.aimAngle)*160);
@@ -115,6 +153,7 @@ this.triggerChainLightning(aimX,aimY,Math.max(10,Math.round(finalPower*0.42)),3,
 }
 } finally {
 this._activeGuTraitMods=null;
+this._activeCastProfile=null;
 }
 if (this.game) this.game.hudRefreshTimer=0.2;
 else if (this.ui&&typeof this.ui.updateBattleHUD==="function") this.ui.updateBattleHUD();
@@ -361,7 +400,7 @@ hp:sumHp,atk:Math.max(12,Math.round(finalPower*0.58)),duration:12 + guRank*1.5
 });
 }
 if (gu.castType==="heal") {
-const healed=this.player.heal(Math.round(finalPower*0.65*shHealMult));
+const healed=this.player.heal(Math.min(Math.round(this.player.maxHp*0.12),Math.round(finalPower*0.35*shHealMult)));
 this.spawnFloatingText(this.player.x,this.player.y - 32,`💚 +${healed} HP`,"#4cd964");
 }
 this.spawnAoEEffect({
@@ -394,7 +433,7 @@ this.guCooldowns[k]=Math.max(0,Number((this.guCooldowns[k]*0.76).toFixed(2)));
 }
 }
 if (gu.id==="xuan_thu_thien_gu"||gu.castType==="heal") {
-const healed=this.player.heal(Math.round(this.player.maxHp*0.32));
+const healed=this.player.heal(Math.round(this.player.maxHp*0.14));
 this.spawnFloatingText(this.player.x,this.player.y - 34,`⏳ Đảo Lưu +${healed} HP & -24% CD!`,"#f2d16b");
 } else {
 this.spawnFloatingText(this.player.x,this.player.y - 30,"⏳ Quang Âm Gia Tốc (-24% Hồi Chiêu)!","#f2d16b");
@@ -415,7 +454,7 @@ color:col,pierce:4,spinning:true,statusEffect:"chill"
 break;
 }
 case "blood_siphon":{
-const ls=Math.max(0.24,gu.lifesteal||0.24);
+const ls=Math.min(0.16,Math.max(0.12,gu.lifesteal||0.12));
 for (const off of [-0.20,0,0.20]) {
 this.spawnProjectile({
 owner:"player",guId:gu.id,name:fullGuName,skillRank:guRank,path:gu.path,vfxShape:"blood_drop",
@@ -479,7 +518,7 @@ x:this.player.x,y:this.player.y,radius:78,damage:Math.round(finalPower*0.35),col
 break;
 }
 case "heal_lotus":{
-const actualHealed=this.player.heal(Math.round(finalPower*shHealMult));
+const actualHealed=this.player.heal(Math.min(Math.round(this.player.maxHp*0.18),Math.round(finalPower*0.45*shHealMult)));
 this.spawnAoEEffect({
 owner:"player",name:fullGuName,skillRank:guRank,path:gu.path,vfxStyle:"lotus_bloom",
 x:this.player.x,y:this.player.y,radius:105,damage:Math.round(finalPower*0.35),
@@ -598,6 +637,13 @@ this.ui.addLog(`Phím [${keys[kSlotIdx]}] chưa gán Sát Chiêu! Mở [Thiên C
 }
 return false;
 }
+return this.activateKillerMoveDirect(move,targetX,targetY);
+},
+activateKillerMoveDirect(move,targetX,targetY) {
+if (!this.guSystem|| !this.player|| !this.aperture|| !move) return false;
+if (this.player.hp<=0) return false;
+if (this.game&&this.game.isPermadead) return false;
+if (this.game&&this.game.currentScreen==="battle"&&this.game.isBattlePaused) return false;
 if (!move.combatProfile&&typeof this.guSystem._recalculateSavedKillerMoves==="function") {
 this.guSystem._recalculateSavedKillerMoves();
 }
@@ -612,9 +658,11 @@ const moveRank=move.moveRank||(move.isImmortal?6 :1);
 
 const M=global.VanCoDaoMatrix;
 const mInfo=M?M.getKillerMoveMasteryInfo(move.masteryExp||0) :{tier:1,name:"Sơ Nhập",color:"#b8b0a2",dmgMult:1.0,cdMult:1.0,costMult:1.0,backlashChance:0.18};
+const _kmRoleB=(this.guSystem&&typeof this.guSystem.getRolePassiveBonuses==="function")?this.guSystem.getRolePassiveBonuses() :null;
+const _kmCostMult=mInfo.costMult*(1 - (_kmRoleB?(_kmRoleB.essenceCostReducePct||0) :0));
 const effEssenceCost=moveRank>=6
-?Math.max(0.05,Number((move.essenceCost*mInfo.costMult).toFixed(2)))
-:Math.max(2,Math.round(move.essenceCost*mInfo.costMult));
+?Math.max(0.03,Number((move.essenceCost*_kmCostMult).toFixed(2)))
+:Math.max(1,Math.round(move.essenceCost*_kmCostMult));
 if (!this.aperture.hasEnoughEssence(effEssenceCost,moveRank,move.path)) {
 this.spawnFloatingText(this.player.x,this.player.y - 24,"Không Đủ Chân Nguyên!","#ff6b6b");
 return false;
@@ -625,13 +673,37 @@ this.killerCooldowns[move.id]=Number(Math.max(1.4,(move.cooldown||5.5)*mInfo.cdM
 for (const reqId of move.requiredGuIds) {
 const compGu=this.guSystem.ownedGuList.find(g=>g.id===reqId&&g.isRefined);
 if (compGu) {
-compGu.hunger=Math.max(0,Number((compGu.hunger - 0.35).toFixed(2)));
+if (compGu.noFoodNeeded||compGu.id==="xuan_thu_thien_gu") compGu.hunger=100;else compGu.hunger=Math.max(0,Number((compGu.hunger - 0.35).toFixed(2)));
 }
 }
 // Mastery Backlash check on Novice/Minor tiers (reduced by Grandmaster attainment!)
-const attLvl=(this.player.pathAttainment&&this.player.pathAttainment[move.path])||"Phàm Cấp";
-const isGm=(attLvl==="Đại Sư"||attLvl==="Tông Sư"||attLvl==="Đại Tông Sư"||attLvl==="Vô Thượng Đại Tông Sư");
-const effBacklash=isGm?Math.max(0,mInfo.backlashChance - 0.10) :mInfo.backlashChance;
+const attInfo=(this.player&&typeof this.player.getPathAttainmentProgress==="function")
+?this.player.getPathAttainmentProgress(move.path)
+:null;
+const _kmProf=move.combatProfile||{};
+const _kmBlDelta=_kmProf.backlashDelta||0;
+const blRed=attInfo?(attInfo.backlashReduce||0) :0;
+const effBacklash=(blRed>=1.0||_kmBlDelta<= -0.95)?0 :Math.max(0,Math.min(0.65,mInfo.backlashChance - blRed + _kmBlDelta));
+if (_kmProf.mentalCost>0&&this.player) {
+this.player.mental=Math.max(0,this.player.mental - _kmProf.mentalCost);
+}
+if (_kmProf.hpRecoilPct>0&&this.player&&this.player.hp>2) {
+const _kmRec=Math.max(1,Math.round(this.player.maxHp*_kmProf.hpRecoilPct));
+this.player.hp=Math.max(1,this.player.hp - _kmRec);
+this.spawnFloatingText(this.player.x,this.player.y - 48,`🩸 Huyết Lực Phản Phệ -${_kmRec} HP`,"#ff6b6b");
+}
+if (this.player&&typeof this.player.addPathAttainmentExp==="function") {
+const kmAttExp=Math.max(4,Math.round(3 + moveRank*1.8));
+if (move.path) this.player.addPathAttainmentExp(move.path,kmAttExp);
+const _seenSubPaths=new Set([move.path]);
+for (const reqId of (move.requiredGuIds||[])) {
+const gMeta=global.GuSystem&&global.GuSystem.GU_DATABASE&&global.GuSystem.GU_DATABASE[reqId];
+if (gMeta&&gMeta.path&& !_seenSubPaths.has(gMeta.path)) {
+_seenSubPaths.add(gMeta.path);
+this.player.addPathAttainmentExp(gMeta.path,Math.max(2,Math.round(kmAttExp*0.35)));
+}
+}
+}
 let backlashMult=1.0;
 if (effBacklash>0&&Math.random()<effBacklash) {
 backlashMult=0.80;
@@ -645,7 +717,9 @@ const pRankNow=this.aperture?(this.aperture.rank||1) :1;
 const venEssenceBoost=(pRankNow>=9&&moveRank>=6&&moveRank<9)
 ?({6:3.2,7:2.2,8:1.5}[moveRank]||1.0)
 :1.0;
-const totalPower=Math.max(20,Math.round(move.power*daoAmp.multiplier*venEssenceBoost*mInfo.dmgMult*backlashMult));
+const _kmRoleDmgM=1 + (_kmRoleB?(_kmRoleB.skillDmgPct||0) :0);
+const _kmPureAtkAdd=Math.round((this.player.atk||0)*0.90);
+const totalPower=Math.max(20,Math.round((move.power + _kmPureAtkAdd)*daoAmp.multiplier*venEssenceBoost*mInfo.dmgMult*backlashMult*_kmRoleDmgM));
 const aimX=typeof targetX==="number"
 ?targetX
 :(this.game&&this.game.input?this.game.input.mouseWorldX :this.player.x + Math.cos(this.player.aimAngle)*200);
@@ -680,6 +754,7 @@ if (this.ui) {
 this.ui.addLog(`⚡ Phát động Sát Chiêu 【${move.name} (${rankName})】 (Uy lực thực tế: ${totalPower})!`,"combat");
 }
 this._castingKillerMove=true;
+this._activeCastProfile=profile;
 const _kmCol=(move.combatProfile&&move.combatProfile.primaryColor)||"#ffd700";
 if (this.player) this.player.lastCastColor=_kmCol;
 if (typeof this.spawnCastSigil==="function") {
@@ -727,6 +802,7 @@ if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
 }
 } finally {
 this._castingKillerMove=false;
+this._activeCastProfile=null;
 }
 if (this.ui) this.ui.updateHUD();
 return true;
@@ -1007,7 +1083,7 @@ radius:95 + rank*18,
 damage:Math.round(totalPower*0.70),
 color:"#e03e3e",
 duration:0.45,
-lifesteal:Math.max(0.25,profile.lifesteal||0.25),
+lifesteal:Math.min(0.16,Math.max(0.12,profile.lifesteal||0.12)),
 statusEffect:"bleed"
 });
 const waveCount=1 + Math.min(6,rank);
@@ -1026,7 +1102,7 @@ maxRange:profile.range||340,
 radius:22 + rank*3,
 damage:Math.round(totalPower*0.55),
 color:"#e03e3e",
-lifesteal:Math.max(0.25,profile.lifesteal||0.25),
+lifesteal:Math.min(0.16,Math.max(0.12,profile.lifesteal||0.12)),
 pierce:2 + rank,
 statusEffect:"bleed"
 });
@@ -1146,7 +1222,7 @@ statusEffect:"chill"
 break;
 }
 case "vitality_domain":{
-const healVal=Math.max(45,Math.round(totalPower*0.45));
+const healVal=Math.min(Math.round(this.player.maxHp*0.20),Math.max(30,Math.round(totalPower*0.32)));
 const healed=this.player.heal(healVal);
 this.spawnFloatingText(this.player.x,this.player.y - 34,`🪷 Sinh Mệnh Lĩnh Vực (+${healed} HP)!`,"#5cc995");
 this.spawnAoEEffect({
@@ -1244,7 +1320,7 @@ const off=(i - (bCnt - 1)*0.5)*0.24;
 this.spawnProjectile({
 owner:"player",name:move.name,skillRank:rank,path:"Huyết Đạo",vfxShape:"blood_drop",
 x:this.player.x,y:this.player.y,angle:baseAngle + off,speed:490,maxRange:420,radius:20,
-damage:Math.round(totalPower*0.48),color:"#ff3b30",lifesteal:0.32,pierce:3,homing:true,statusEffect:"bleed"
+damage:Math.round(totalPower*0.48),color:"#ff3b30",lifesteal:0.15,pierce:3,homing:true,statusEffect:"bleed"
 });
 }
 this.spawnAoEEffect({owner:"player",name:move.name,skillRank:rank,path:"Huyết Đạo",vfxStyle:"blood_vortex",x:this.player.x,y:this.player.y,radius:155,damage:Math.round(totalPower*0.72),color:"#e03e3e",duration:0.55,lifesteal:0.32,statusEffect:"bleed"});
@@ -1339,7 +1415,7 @@ visualColor:mods.includes("water_barrier")?"#3b8beb" :"#f7c948"
 this.spawnFloatingText(this.player.x,this.player.y - 26,`🛡️ +${shieldHp} Hộ Thuẫn`,"#f7c948");
 }
 if (profile.healAmount>0||mods.includes("life_bloom")) {
-const healVal=Math.max(20,Math.round((profile.healAmount||rank*40)*daoMult));
+const healVal=Math.min(Math.round(this.player.maxHp*0.18),Math.max(18,Math.round((profile.healAmount||rank*35)*daoMult*0.65)));
 const healed=this.player.heal(healVal);
 this.spawnFloatingText(this.player.x,this.player.y - 22,`💚 +${healed} HP`,"#4cd964");
 }

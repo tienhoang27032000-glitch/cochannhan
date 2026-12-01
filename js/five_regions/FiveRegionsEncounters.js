@@ -46,6 +46,38 @@ h=(h ^ (h >>> 16)) >>> 0;
 return h / 4294967296;
 }
 
+// Sức mạnh chuẩn từng Chuyển (1 -> 7 Chuyển) đồng bộ 100% với Bản Đồ Lịch Luyện (GameEngine._createStageEnemy)
+const STAGE_EQUIVALENT_STATS={
+1:{hp:125,  atk:16,   def:10,   spd:112, stones:42,   immStones:0, name:"Nhất Chuyển"},
+2:{hp:245,  atk:29,   def:20,   spd:118, stones:92,   immStones:0, name:"Nhị Chuyển"},
+3:{hp:460,  atk:51,   def:40,   spd:124, stones:185,  immStones:0, name:"Tam Chuyển"},
+4:{hp:860,  atk:92,   def:76,   spd:130, stones:390,  immStones:0, name:"Tứ Chuyển"},
+5:{hp:1620, atk:165,  def:145,  spd:136, stones:850,  immStones:0, name:"Ngũ Chuyển"},
+6:{hp:7400, atk:1050, def:780,  spd:146, stones:2400, immStones:2, name:"Lục Chuyển Cổ Tiên"},
+7:{hp:21000,atk:2850, def:2350, spd:156, stones:6200, immStones:6, name:"Thất Chuyển Cổ Tiên"}
+};
+
+// Tỷ lệ spawn Cổ Sư Ngũ Vực từ 1 -> 7 Chuyển (tổng 100%):
+// Spawn nhiều nhất là 3 Chuyển (30%), càng lên chuyển cao tỷ lệ càng giảm mạnh (4C:15% -> 5C:8% -> 6C:3.8% -> 7C:1.2%)
+const CULTIVATOR_RANK_WEIGHTS=[
+{rank:1,weight:18.0},
+{rank:2,weight:24.0},
+{rank:3,weight:30.0},
+{rank:4,weight:15.0},
+{rank:5,weight:8.0},
+{rank:6,weight:3.8},
+{rank:7,weight:1.2}
+];
+
+function _rollCultivatorRank() {
+let r=Math.random()*100;
+for (let i=0;i<CULTIVATOR_RANK_WEIGHTS.length;i++) {
+r -=CULTIVATOR_RANK_WEIGHTS[i].weight;
+if (r<=0) return CULTIVATOR_RANK_WEIGHTS[i].rank;
+}
+return 3;
+}
+
 function _pickWildGuForRank(rank) {
 const db=(global.GuSystem&&global.GuSystem.GU_DATABASE)||{};
 const targetR=Math.max(1,Math.min(5,Number(rank)||1));
@@ -182,6 +214,12 @@ if (pl) {
 pl.primevalStones +=stones;
 pl.addItem(oreId,2);
 if (rank>=6&&Math.random()<0.45) pl.addItem("immortal_stone",1);
+if (rank>=6&&Math.random()<0.45) pl.addItem("aperture_shard",1);
+if (rank>=6&&Math.random()<0.18) pl.addItem("nine_heavens_fragment",1);
+if (Math.random()<0.35) {
+const _pElx=rank>=6?["immortal_marrow_elixir","blood_vitality_pill","tiger_strength_pill","iron_body_pill","wind_agility_pill"] :["blood_vitality_pill","tiger_strength_pill","iron_body_pill","wind_agility_pill"];
+pl.addItem(_pElx[Math.floor(Math.random()*_pElx.length)],1);
+}
 if (typeof pl.addPathAttainmentExp==="function") pl.addPathAttainmentExp(pl.mainPath||"Luyện Đạo",14 + rank*4);
 }
 ex.aoeRings.push({x:anom.x,y:anom.y,r:16,maxR:140,color:"#ffd700",life:0.55,maxLife:0.55});
@@ -198,14 +236,12 @@ return true;
 // ============================================================================
 // 2. DYNAMIC ROAMING CULTIVATORS (ROGUE, CARAVAN, PATROL)
 // ============================================================================
-_spawnRoamer(forceType=null,nearX=null,nearY=null) {
+_spawnRoamer(forceType=null,nearX=null,nearY=null,forcedRank=null) {
 const ex=this.ex;
 const wg=ex.worldGen;
 const g=ex.sys&&ex.sys.game;
 if (!wg|| !g|| !g.player) return null;
 
-const ap=g.aperture;
-const pRank=(ap&&ap.rank)?ap.rank :1;
 const notoriety=(ex.sys&&typeof ex.sys.getNotoriety==="function")?ex.sys.getNotoriety(ex.regionId) :0;
 
 const baseX=(typeof nearX==="number")?nearX :ex.pl.x;
@@ -223,11 +259,17 @@ sx=tx;sy=ty;foundDry=true;break;
 }
 if (!foundDry) return null;
 
+const cRank=(typeof forcedRank==="number"&&forcedRank>=1&&forcedRank<=7)
+?Math.floor(forcedRank)
+:_rollCultivatorRank();
+const rankStats=STAGE_EQUIVALENT_STATS[cRank]||STAGE_EQUIVALENT_STATS[3];
+
 const roll=Math.random();
 const kind=forceType||(roll<0.44?"demonic" :(roll<0.76?"caravan" :"patrol"));
 const titles=REGIONAL_TITLES[ex.regionId]||REGIONAL_TITLES.nam_cuong;
 const titlePool=titles[kind]||titles.demonic;
-const title=titlePool[Math.floor(Math.random()*titlePool.length)];
+const baseTitle=titlePool[Math.floor(Math.random()*titlePool.length)];
+const title=cRank>=6?(kind==="demonic"?`Ma Tiên • ${baseTitle}` :(kind==="caravan"?`Tiên Thương • ${baseTitle}` :`Cổ Tiên • ${baseTitle}`)) :baseTitle;
 const skinMap={
 demonic:["u_hon","hong_lien","hac_lau_lan"],
 caravan:["thuong_tam_tu","phuong_chinh"],
@@ -235,24 +277,34 @@ patrol:["phuong_chinh","bach_ngung_bang","phuong_cuu_ca"]
 };
 const sList=skinMap[kind]||skinMap.demonic;
 const skinKey=sList[Math.floor(Math.random()*sList.length)];
-const maxHp=Math.max(140,Math.round((g.player.maxHp||150)*(kind==="patrol"?1.15 :(kind==="demonic"?0.95 :0.85))));
-const atk=Math.max(14,Math.round((g.player.atk||18)*0.68));
+
+// Chỉ số ngang chuẩn từng Chuyển trên Bản Đồ Lịch Luyện (±6% biến thiên nhẹ theo tính chất)
+const variance=0.94 + Math.random()*0.12;
+const hpRoleMult=kind==="patrol"?1.06 :(kind==="demonic"?1.00 :0.92);
+const atkRoleMult=kind==="demonic"?1.05 :(kind==="patrol"?1.00 :0.92);
+const defRoleMult=kind==="patrol"?1.06 :(kind==="demonic"?0.98 :0.94);
+const maxHp=Math.max(80,Math.round(rankStats.hp*hpRoleMult*variance));
+const atk=Math.max(10,Math.round(rankStats.atk*atkRoleMult*variance));
+const def=Math.max(5,Math.round(rankStats.def*defRoleMult*variance));
+const spd=kind==="caravan"?Math.round(rankStats.spd*0.62) :rankStats.spd;
 const hostile=(kind==="demonic"&&notoriety>=15)||(kind==="patrol"&&notoriety>0);
 
 const regionDefaultPaths={nam_cuong:"Mộc Đạo",tay_mac:"Viêm Đạo",trung_chau:"Kiếm Đạo",bac_nguyen:"Băng Đạo",dong_hai:"Thủy Đạo"};
 const rPathPool=kind==="demonic"?["Huyết Đạo","Hồn Đạo","Độc Đạo","Ám Đạo"] :[regionDefaultPaths[ex.regionId]||"Lực Đạo","Kim Đạo","Phong Đạo","Quang Đạo"];
 const daoPath=rPathPool[Math.floor(Math.random()*rPathPool.length)];
+const rankTag=cRank>=6?`[${cRank}C Tiên]` :`[${cRank}C]`;
 const roamer={
 id:`roam_${Date.now()}_${Math.floor(Math.random()*9999)}`,
 kind,
 daoPath,
-name:`${kind==="demonic"?"😈" :(kind==="caravan"?"🐪" :"⚔️")} ${title} (${daoPath})`,
-rank:pRank,
+rankName:rankStats.name,
+name:`${kind==="demonic"?"😈" :(kind==="caravan"?"🐪" :"⚔️")} ${rankTag} ${title} (${daoPath})`,
+rank:cRank,
 skinKey,
 x:sx,y:sy,homeX:sx,homeY:sy,
-vx:0,vy:0,spd:kind==="caravan"?74 :128,
-r:16,
-hp:maxHp,maxHp,atk,
+vx:0,vy:0,spd,
+r:cRank>=6?18 :16,
+hp:maxHp,maxHp,atk,def,
 hostile,
 escortActive:false,
 isEscortTarget:false,
@@ -266,8 +318,8 @@ this.roamers.push(roamer);
 return roamer;
 }
 
-damageRoamer(rm,rawDmg,attackPath=null) {
-if (!rm||rm.hp<=0) return false;
+damageRoamer(rm,rawDmg,attackPath=null,ignoreFlatDef=false,suppressFloat=false) {
+if (!rm||rm.hp<=0) return 0;
 // Hitting any neutral/friendly roamer immediately turns them hostile!
 if (!rm.hostile) {
 rm.hostile=true;
@@ -280,18 +332,23 @@ this.ex.sys.addNotoriety(this.ex.regionId,15);
 }
 const M=global.VanCoDaoMatrix;
 const cMatch=(M&&attackPath)?M.evaluateCounterMatchup(attackPath,rm,this.ex.sys&&this.ex.sys.game&&this.ex.sys.game.player) :{relation:"neutral",multiplier:1.0};
-const dmg=Math.max(12,Math.round(rawDmg*cMatch.multiplier));
+const preDef=Math.max(1,rawDmg*cMatch.multiplier);
+const minPen=Math.max(1,Math.round(preDef*0.20));
+const dmg=ignoreFlatDef
+?Math.max(1,Math.round(preDef))
+:Math.max(minPen,Math.round(preDef - (rm.def||0)*0.72));
 if (cMatch.relation==="counter") {
 this.ex.floats.push({x:rm.x,y:rm.y - 42,text:cMatch.label,color:"#00e5ff",life:1.1,maxLife:1.1});
 }
-rm.hp -=dmg;
+rm.hp=Math.max(0,rm.hp - dmg);
 rm.hitFlash=0.14;
+if (!suppressFloat) {
 this.ex.floats.push({x:rm.x + (Math.random() - 0.5)*16,y:rm.y - 26,text:`-${dmg}`,color:"#ffd700",life:0.85,maxLife:0.85});
-
+}
 if (rm.hp<=0) {
 this._onRoamerDefeated(rm);
 }
-return true;
+return dmg;
 }
 
 _onRoamerDefeated(rm) {
@@ -300,14 +357,19 @@ const g=ex.sys&&ex.sys.game;
 const pl=g&&g.player;
 const ap=g&&g.aperture;
 const gs=g&&g.guSystem;
-const rank=(ap&&ap.rank)?ap.rank :1;
+const rank=Math.max(1,Math.min(7,Number(rm.rank)||1));
+const rSt=STAGE_EQUIVALENT_STATS[rank]||STAGE_EQUIVALENT_STATS[3];
 
-ex.aoeRings.push({x:rm.x,y:rm.y,r:14,maxR:95,color:"#ffd700",life:0.45,maxLife:0.45});
-const stones=Math.round((38 + rank*26)*(rm.kind==="caravan"?1.5 :1.0));
-if (pl) pl.primevalStones +=stones;
+ex.aoeRings.push({x:rm.x,y:rm.y,r:14,maxR:rank>=6?125 :95,color:rank>=6?"#7ef7f0" :"#ffd700",life:0.45,maxLife:0.45});
+const stones=Math.round(rSt.stones*(rm.kind==="caravan"?1.45 :1.0));
+const immGain=rSt.immStones||0;
+if (pl) {
+pl.primevalStones +=stones;
+if (immGain>0) pl.addItem("immortal_stone",immGain);
+}
 if (ex.sys&&typeof ex.sys.recordBrawlWin==="function") ex.sys.recordBrawlWin();
 
-let extraNote="";
+let extraNote=immGain>0?` + 🌟 ${immGain} Tiên Thạch` :"";
 if (rm.kind==="demonic") {
 if (g&&g.questManager) g.questManager.addReputation(ex.regionId,12);
 if (gs&&Math.random()<0.65) {
@@ -324,6 +386,17 @@ if (inst) extraNote=` + 🪲 ${inst.name}`;
 }
 }
 
+if (pl&&Math.random()<0.30) {
+const _rElx=["blood_vitality_pill","tiger_strength_pill","iron_body_pill","wind_agility_pill"];
+const _pickE=_rElx[Math.floor(Math.random()*_rElx.length)];
+pl.addItem(_pickE,1);
+const _eM=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE[_pickE])||{icon:"💊",name:"Đan Luyện Thể"};
+extraNote +=` + ${_eM.icon} ${_eM.name}`;
+}
+if (g&&g.aperture&&g.aperture.isImmortal&&pl&&Math.random()<0.42) {
+pl.addItem("aperture_shard",1);
+extraNote +=" + 🌌 Mảnh Vỡ Tiên Khiếu";
+}
 ex.floats.push({x:rm.x,y:rm.y - 38,text:`🏆 Hạ ${rm.name}! +${stones}💎${extraNote}`,color:"#7ef7c4",life:2.0,maxLife:2.0});
 if (global.vanCoSfx) global.vanCoSfx.play("victory");
 if (g&&g.ui) {
@@ -405,6 +478,7 @@ body.innerHTML=`
 <button id="fr-inh-1" class="btn-primary" style="text-align:left;padding:10px 12px;">📜 <strong>Lĩnh Ngộ Cổ Phương:</strong> Thu nhận 1x Cổ Phương Tàn Quyển + Lĩnh Ngộ Luyện Đạo</button>
 <button id="fr-inh-2" class="btn-accent" style="text-align:left;padding:10px 12px;">☯️ <strong>Hấp Thu Nhân Khí:</strong> Cộng hưởng thiên địa nhận +12 Nhân Khí &amp; +35 Lĩnh Ngộ Lưu Phái</button>
 <button id="fr-inh-3" class="btn-secondary" style="text-align:left;padding:10px 12px;">💎 <strong>Khai Mở Bảo Tàng:</strong> Thu lấy túi di sản Nguyên Thạch &amp; Đãng Hồn Thạch</button>
+${(ap&&ap.isImmortal)?`<button id="fr-inh-4" class="btn-primary" style="text-align:left;padding:10px 12px;border-color:#c278ff;color:#e0aaff;">🌌 <strong>Thôn Tính Mảnh Tiên Khiếu:</strong> Mở rộng ngay +${(450 + Math.max(0,(ap.rank||6) - 6)*320).toLocaleString("vi-VN")} mẫu Phúc Địa &amp; nhận 1x 🌌 Mảnh Vỡ Tiên Khiếu!</button>` :""}
 </div>`;
 
 const claim=(mode)=>{
@@ -421,6 +495,12 @@ msg="📜 Nhận 1x Cổ Phương Tàn Quyển & +Lĩnh Ngộ Luyện Đạo!";
 ap.humanQi +=12;
 if (typeof pl.addPathAttainmentExp==="function") pl.addPathAttainmentExp(pl.mainPath||"Lực Đạo",35 + rank*8);
 msg="☯️ Nhận +12 Nhân Khí & +Lĩnh Ngộ Lưu Phái!";
+} else if (mode===4&&ap&&ap.isImmortal&&ap.immortalAperture) {
+const acGain=450 + Math.max(0,(ap.rank||6) - 6)*320;
+ap.immortalAperture.spaceAcres=(ap.immortalAperture.spaceAcres||2500) + acGain;
+pl.addItem("aperture_shard",1);
+pl.addDaoMarks(pl.mainPath||"Không Gian Đạo",120);
+msg=`🌌 Thôn tính mảnh truyền thừa! +${acGain.toLocaleString("vi-VN")} mẫu Phúc Địa & 1x 🌌 Mảnh Vỡ Tiên Khiếu!`;
 } else {
 const stGain=Math.round(85 + rank*45);
 pl.primevalStones +=stGain;
@@ -436,6 +516,7 @@ modal.classList.add("hidden");
 body.querySelector("#fr-inh-1").addEventListener("click",()=>claim(1));
 body.querySelector("#fr-inh-2").addEventListener("click",()=>claim(2));
 body.querySelector("#fr-inh-3").addEventListener("click",()=>claim(3));
+const b4=body.querySelector("#fr-inh-4");if (b4) b4.addEventListener("click",()=>claim(4));
 modal.classList.remove("hidden");
 }
 
@@ -466,13 +547,17 @@ modal.querySelector("#fr-em-close").addEventListener("click",()=>modal.classList
 modal.addEventListener("click",(e)=>{if (e.target===modal) modal.classList.add("hidden");});
 }
 
-modal.querySelector("#fr-em-title").textContent=`${rm.name} (${rm.rank} Chuyển • ${ex.regionCfg.name})`;
+modal.querySelector("#fr-em-title").textContent=`${rm.name} (${rm.rankName||`${rm.rank} Chuyển`} • ${ex.regionCfg.name})`;
 const body=modal.querySelector("#fr-em-body");
+const statBanner=`<div class="sim-box" style="border-color:${rm.rank>=6?"#7ef7f0" :"#b89758"};margin-bottom:8px;padding:7px 10px;font-size:12px;">
+<strong>${rm.rank>=6?"🌟 Cổ Tiên" :"☯️ Cổ Sư"} ${rm.rankName||`${rm.rank} Chuyển`}</strong> • Lưu phái: <strong style="color:#ffd700;">${rm.daoPath}</strong><br>
+❤️ Sinh Mệnh: <strong>${Math.ceil(rm.hp).toLocaleString("vi-VN")}/${Math.ceil(rm.maxHp).toLocaleString("vi-VN")}</strong> • ⚔️ Công: <strong>${rm.atk.toLocaleString("vi-VN")}</strong> • 🛡️ Thủ: <strong>${(rm.def||0).toLocaleString("vi-VN")}</strong>
+</div>`;
 
 if (rm.kind==="demonic") {
 const toll=Math.max(15,rm.rank*18);
 body.innerHTML=`
-<p class="sim-desc">Tên Ma Đạo Tán Tu này đang lùng sục cổ tài hoang dã, ánh mắt đầy sát ý nhìn chằm chằm vào túi hành trang của ngươi!</p>
+${statBanner}<p class="sim-desc">Tên Ma Đạo Tán Tu này đang lùng sục cổ tài hoang dã, ánh mắt đầy sát ý nhìn chằm chằm vào túi hành trang của ngươi!</p>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
 <button id="fr-rm-fight" class="btn-danger" style="padding:10px;">⚔️ Khai Chiến Đoạt Cổ (Hạ gục đoạt Cổ Trùng hoang dã &amp; +12 Danh Vọng)</button>
 <button id="fr-rm-pay" class="btn-secondary" style="padding:10px;" ${pl.primevalStones<toll?"disabled" :""}>💰 Nộp ${toll}💎 Lộ Phí Mua Bình An</button>
@@ -492,7 +577,7 @@ modal.classList.add("hidden");
 });
 } else if (rm.kind==="caravan") {
 body.innerHTML=`
-<p class="sim-desc">Thương đội ${ex.regionCfg.name} đang vận chuyển hàng hóa qua vùng hoang dã. Ngươi muốn hành xử theo Chính Đạo hay Ma Đạo?</p>
+${statBanner}<p class="sim-desc">Thương đội ${ex.regionCfg.name} đang vận chuyển hàng hóa qua vùng hoang dã. Ngươi muốn hành xử theo Chính Đạo hay Ma Đạo?</p>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
 <button id="fr-rm-escort" class="btn-primary" style="padding:10px;" ${rm.escortActive?"disabled" :""}>🛡️ Hộ Tống Thương Đội (Diệt 2 Ma Tu phục kích → +25 Danh Vọng &amp; Thưởng Lớn)</button>
 <button id="fr-rm-trade" class="btn-accent" style="padding:10px;">⚖️ Mua Nhanh 2x Linh Thảo + 1x Nhân Sâm Trăm Năm (45💎)</button>
@@ -500,8 +585,8 @@ body.innerHTML=`
 </div>`;
 body.querySelector("#fr-rm-escort").addEventListener("click",()=>{
 rm.escortActive=true;
-this._spawnRoamer("demonic",rm.x + 180,rm.y - 120);
-this._spawnRoamer("demonic",rm.x - 180,rm.y + 120);
+this._spawnRoamer("demonic",rm.x + 180,rm.y - 120,rm.rank);
+this._spawnRoamer("demonic",rm.x - 180,rm.y + 120,rm.rank);
 this.roamers.forEach(x=>{if (x.kind==="demonic") x.hostile=true;});
 modal.classList.add("hidden");
 ex.floats.push({x:rm.x,y:rm.y - 38,text:"🚨 Ma Tu tập kích thương đội! Hãy tiêu diệt chúng!",color:"#ffd700",life:1.8,maxLife:1.8});
@@ -524,7 +609,7 @@ ex.floats.push({x:rm.x,y:rm.y - 38,text:"😈 Tập kích thương đội! (+25 
 } else {
 // Righteous Patrol Envoy
 body.innerHTML=`
-<p class="sim-desc">Chấp pháp tuần tra sứ của ${ex.regionCfg.name} chắp tay hành lễ: <em>"Đạo hữu du ngoạn vất vả, có cần chỉ điểm kỳ ngộ quanh đây không?"</em></p>
+${statBanner}<p class="sim-desc">Chấp pháp tuần tra sứ của ${ex.regionCfg.name} chắp tay hành lễ: <em>"Đạo hữu du ngoạn vất vả, có cần chỉ điểm kỳ ngộ quanh đây không?"</em></p>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;">
 <button id="fr-rm-guide" class="btn-primary" style="padding:10px;">🧭 Xin Chỉ Điểm Thiên Địa Dị Tượng Gần Nhất + Nhận 1x Linh Thảo</button>
 <button id="fr-rm-spar" class="btn-accent" style="padding:10px;">⚔️ Luận Võ Cắt Nghĩa (Đấu Pháp Giao Hữu)</button>
@@ -599,7 +684,8 @@ continue;
 }
 
 if (rm.kind==="patrol"&&notoriety>0&&dist<340) rm.hostile=true;
-if (rm.kind==="demonic"&&dist<185) rm.hostile=true;
+const _pRankNow=(ap&&ap.rank)?ap.rank :1;
+if (rm.kind==="demonic"&&dist<185&&(rm.rank<=_pRankNow + 1||notoriety>=15)) rm.hostile=true;
 
 if (rm.hostile) {
 // Real-time Cultivator Duel AI!
@@ -622,14 +708,15 @@ const col=rm.kind==="demonic"?"#ff4d4d" :(rm.kind==="patrol"?"#7ef7f0" :"#ffd700
 this.enemyProjectiles.push({
 x:rm.x + Math.cos(ang)*16,y:rm.y + Math.sin(ang)*16,
 vx:Math.cos(ang)*370,vy:Math.sin(ang)*370,
-r:10,dmg:rm.atk,color:col,life:1.45,maxLife:1.45
+r:rm.rank>=6?13 :10,dmg:rm.atk,rank:rm.rank,attackerRef:rm,color:col,life:1.45,maxLife:1.45
 });
 }
 rm.telegraphCd -=dt;
 if (rm.telegraphCd<=0&&dist<420) {
 rm.telegraphCd=5.2;
 this.enemyTelegraphs.push({
-x:pl.x,y:pl.y,radius:86,dmg:Math.round(rm.atk*1.55),
+x:pl.x,y:pl.y,radius:rm.rank>=6?105 :86,dmg:Math.round(rm.atk*1.45),
+rank:rm.rank,attackerRef:rm,
 timer:0.85,maxTimer:0.85,color:rm.kind==="demonic"?"#ff5252" :"#ffd700"
 });
 }
@@ -658,7 +745,7 @@ ep.x +=ep.vx*dt;ep.y +=ep.vy*dt;ep.life -=dt;
 if (ep.life<=0) {this.enemyProjectiles.splice(i,1);continue;}
 if (pl.z<18&&Math.hypot(ep.x - pl.x,ep.y - pl.y)<=pl.r + ep.r) {
 this.enemyProjectiles.splice(i,1);
-this._hurtPlayerInOpenWorld(ep.dmg);
+this._hurtPlayerInOpenWorld(ep.dmg,ep.rank||null,ep.attackerRef||null);
 }
 }
 for (let i=this.enemyTelegraphs.length - 1;i>=0;i--) {
@@ -668,26 +755,27 @@ if (tg.timer<=0) {
 this.enemyTelegraphs.splice(i,1);
 ex.aoeRings.push({x:tg.x,y:tg.y,r:14,maxR:tg.radius,color:tg.color,life:0.38,maxLife:0.38});
 if (pl.z<22&&Math.hypot(pl.x - tg.x,pl.y - tg.y)<=tg.radius + pl.r) {
-this._hurtPlayerInOpenWorld(tg.dmg);
+this._hurtPlayerInOpenWorld(tg.dmg,tg.rank||null,tg.attackerRef||null);
 }
 }
 }
 }
 
-_hurtPlayerInOpenWorld(rawDmg) {
+_hurtPlayerInOpenWorld(rawDmg,attackerRank=null,attackerRef=null) {
 const ex=this.ex;
 const g=ex.sys&&ex.sys.game;
 const plObj=g&&g.player;
 if (!plObj) return;
+const srcLabel=(attackerRef&&attackerRef.name)?attackerRef.name :"Cổ Sư Ngũ Vực";
 if (g.guHouse&&g.guHouse.isBoarded&&g.guHouse.shieldHp>0) {
-const abs=g.guHouse.absorbIncomingDamage(rawDmg,"Tán Tu Ngũ Vực");
+const abs=g.guHouse.absorbIncomingDamage(rawDmg,srcLabel);
 if (abs.remaining<=0) {
 ex.floats.push({x:ex.pl.x,y:ex.pl.y - 32,text:`🛡️ Cổ Ốc đỡ -${abs.absorbed}`,color:"#7ef7f0",life:0.9,maxLife:0.9});
 return;
 }
 rawDmg=abs.remaining;
 }
-const dmgRes=plObj.takeDamage(rawDmg,"Tán Tu Ngũ Vực");
+const dmgRes=plObj.takeDamage(rawDmg,srcLabel,attackerRank,attackerRef);
 const taken=(dmgRes&&typeof dmgRes.damageTaken==="number")?dmgRes.damageTaken :rawDmg;
 ex.floats.push({x:ex.pl.x,y:ex.pl.y - 30,text:`💥 -${Math.round(taken)} HP`,color:"#ff5252",life:0.95,maxLife:0.95});
 if (global.vanCoSfx) global.vanCoSfx.play("hit");
@@ -749,6 +837,10 @@ for (const rm of this.roamers) {
 if (rm.x<camX - 60||rm.x>camX + viewW + 60||rm.y<camY - 60||rm.y>camY + viewH + 60) continue;
 ctx.save();ctx.translate(rm.x - ox,rm.y - oy);
 ctx.fillStyle="rgba(0,0,0,0.38)";ctx.beginPath();ctx.ellipse(0,13,12,4.5,0,0,Math.PI*2);ctx.fill();
+if (rm.rank>=6) {
+ctx.strokeStyle=rm.rank>=7?"#ffd700" :"#7ef7f0";ctx.lineWidth=2.0;
+ctx.beginPath();ctx.ellipse(0,12,21,8,0,0,Math.PI*2);ctx.stroke();
+}
 if (rm.hostile) {
 ctx.strokeStyle="#ff5252";ctx.lineWidth=1.8;
 ctx.beginPath();ctx.ellipse(0,12,17,6.5,0,0,Math.PI*2);ctx.stroke();
@@ -772,7 +864,7 @@ ctx.fillStyle="#070a10";ctx.fillRect(-24,-34,48,4.5);
 ctx.fillStyle=rm.hostile?"#ff4d4d" :"#5cc995";ctx.fillRect(-24,-34,48*hpPct,4.5);
 }
 ctx.font="bold 10px Georgia";ctx.textAlign="center";
-ctx.fillStyle=rm.hostile?"#ff8a8a" :(rm.kind==="caravan"?"#ffd700" :"#7ef7c4");
+ctx.fillStyle=rm.rank>=7?"#ffd700" :(rm.rank===6?"#7ef7f0" :(rm.hostile?"#ff8a8a" :(rm.kind==="caravan"?"#ffd700" :"#7ef7c4")));
 ctx.fillText(rm.name,0,-40);
 ctx.restore();
 }
@@ -795,5 +887,8 @@ ctx.restore();
 }
 }
 
+FiveRegionsEncounters.STAGE_EQUIVALENT_STATS=STAGE_EQUIVALENT_STATS;
+FiveRegionsEncounters.CULTIVATOR_RANK_WEIGHTS=CULTIVATOR_RANK_WEIGHTS;
+FiveRegionsEncounters.rollCultivatorRank=_rollCultivatorRank;
 global.FiveRegionsEncounters=FiveRegionsEncounters;
 })(window);

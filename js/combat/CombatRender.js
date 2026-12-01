@@ -339,6 +339,26 @@ ctx.arc(x,y,r,a,a + span);
 }
 ctx.stroke();
 },
+renderExplorerVfx(ctx,camX,camY,viewW,viewH,zoom=1.0,dpr=1.0,screenW=null) {
+if (!ctx) return;
+const fakeCam={x:camX,y:camY,width:viewW,height:viewH,zoom:zoom};
+const prevDpr=this.game?this.game.renderDpr :1;
+const prevVw=this.game?this.game.viewWidth :viewW;
+if (this.game) {
+this.game.renderDpr=dpr;
+if (screenW) this.game.viewWidth=screenW;
+}
+ctx.save();
+try {
+this.render(ctx,fakeCam);
+} finally {
+ctx.restore();
+if (this.game) {
+this.game.renderDpr=prevDpr;
+this.game.viewWidth=prevVw;
+}
+}
+},
 render(ctx,camera) {
 if (!ctx) return;
 const _shOn=global.vanCoSettings?global.vanCoSettings.get("screenShakeEnabled") :true;
@@ -616,7 +636,7 @@ ctx.font=isMobile?"10px Georgia" :"12px Georgia";
 ctx.fillText(`Khuếch đại: +${bonusPct}%`,boxX + 8,boxY + (isMobile?31 :43));
 ctx.restore();
 }
-if (!isMobile) {
+if (!isMobile&& !this._explorerRef) {
 const _stUi=global.vanCoSettings;
 const _jKey=_stUi?_stUi.getKeyLabel("jump") :"SPACE";
 const _dKey=_stUi?_stUi.getKeyLabel("dash") :"G";

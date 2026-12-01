@@ -105,8 +105,10 @@ label:`💥 PHÁ KHÍ (+35% • ${attackerPath} khắc ${targetPath})`
 }
 const targetRule=PATH_COUNTER_RULES[targetPath];
 if (targetRule&&targetRule.counters.includes(attackerPath)) {
-const attLvl=(attackerPlayer&&attackerPlayer.pathAttainment&&attackerPlayer.pathAttainment[attackerPath])||"Phàm Cấp";
-const isGrandmaster=(attLvl==="Đại Sư"||attLvl==="Tông Sư"||attLvl==="Đại Tông Sư"||attLvl==="Vô Thượng Đại Tông Sư");
+const attInfo=(attackerPlayer&&typeof attackerPlayer.getPathAttainmentProgress==="function")
+?attackerPlayer.getPathAttainmentProgress(attackerPath)
+:null;
+const isGrandmaster=Boolean(attInfo&&attInfo.index>=2);
 if (isGrandmaster) {
 return {relation:"neutral",multiplier:1.0,attackerPath,targetPath};
 }

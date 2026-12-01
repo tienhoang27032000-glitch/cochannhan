@@ -1,6 +1,50 @@
 (function (global) {
 "use strict";
 const {CHARACTER_SKINS,FIVE_REGIONS,FACTION_ORIGINS,DAO_PATHS,DAO_PATH_PASSIVES,ITEM_DATABASE,DREAM_REALMS}=global.VanCoPlayerData;
+const PATH_ATTAINMENT_TIERS=[
+{index:0,name:"Phàm Cấp",                    minExp:0,     color:"#9e988c",ampBonus:0.00,conflictPenalty:0.25,backlashReduce:0.00,perk:"Cơ bản"},
+{index:1,name:"Chuẩn Đại Sư",                minExp:100,   color:"#a3d9a5",ampBonus:0.04,conflictPenalty:0.22,backlashReduce:0.04,perk:"+4% Uy lực • -4% Phản phệ"},
+{index:2,name:"Đại Sư",                      minExp:350,   color:"#5cc995",ampBonus:0.08,conflictPenalty:0.18,backlashReduce:0.10,perk:"+8% Uy lực • Miễn Nghịch Khắc • -10% Phản phệ"},
+{index:3,name:"Chuẩn Tông Sư",               minExp:900,   color:"#4ce6ff",ampBonus:0.13,conflictPenalty:0.13,backlashReduce:0.14,perk:"+13% Uy lực • Giảm 48% xung đột Đạo Ngân"},
+{index:4,name:"Tông Sư",                     minExp:2200,  color:"#3b9eff",ampBonus:0.19,conflictPenalty:0.08,backlashReduce:1.00,perk:"+19% Uy lực • 0% Phản phệ • Giảm 68% xung đột"},
+{index:5,name:"Chuẩn Đại Tông Sư",           minExp:5500,  color:"#b77cff",ampBonus:0.26,conflictPenalty:0.04,backlashReduce:1.00,perk:"+26% Uy lực • Giảm 84% xung đột Đạo Ngân"},
+{index:6,name:"Đại Tông Sư",                 minExp:14000, color:"#e056fd",ampBonus:0.34,conflictPenalty:0.00,backlashReduce:1.00,perk:"+34% Uy lực • Xóa bỏ 100% xung đột đa hệ"},
+{index:7,name:"Chuẩn Vô Thượng Đại Tông Sư", minExp:36000, color:"#ff9f43",ampBonus:0.44,conflictPenalty:0.00,backlashReduce:1.00,perk:"+44% Uy lực • Xóa xung đột • Chạm ngưỡng Vô Thượng"},
+{index:8,name:"Vô Thượng Đại Tông Sư",       minExp:90000, color:"#ffd700",ampBonus:0.58,conflictPenalty:0.00,backlashReduce:1.00,perk:"+58% Uy lực • Đỉnh phong vạn cổ lưu phái"}
+];
+
+function _getPathAttainmentInfo(expVal) {
+const exp=Math.max(0,Math.floor(Number(expVal)||0));
+let cur=PATH_ATTAINMENT_TIERS[0];
+let next=PATH_ATTAINMENT_TIERS[1]||null;
+for (let i=0;i<PATH_ATTAINMENT_TIERS.length;i++) {
+if (exp>=PATH_ATTAINMENT_TIERS[i].minExp) {
+cur=PATH_ATTAINMENT_TIERS[i];
+next=PATH_ATTAINMENT_TIERS[i + 1]||null;
+} else {
+break;
+}
+}
+const isMax= !next;
+const span=next?Math.max(1,next.minExp - cur.minExp) :1;
+const pct=isMax?100 :Math.max(0,Math.min(100,((exp - cur.minExp) / span)*100));
+return {
+index:cur.index,
+name:cur.name,
+color:cur.color,
+ampBonus:cur.ampBonus,
+conflictPenalty:cur.conflictPenalty,
+backlashReduce:cur.backlashReduce,
+perk:cur.perk,
+exp:exp,
+curMin:cur.minExp,
+nextMin:next?next.minExp :cur.minExp,
+nextName:next?next.name :null,
+remaining:next?Math.max(0,next.minExp - exp) :0,
+pct:Number(pct.toFixed(1)),
+isMax:isMax
+};
+}
 class PlayerManager {
 constructor(apertureSystem) {
 this.aperture=apertureSystem||null;
@@ -69,6 +113,7 @@ this.pathAttainment[pathName]="Phàm Cấp";
 this.pathAttainmentExp[pathName]=0;
 }
 this.dreamClears={};
+this.bodyTrainLevels={hp:0,atk:0,def:0,spd:0,mental:0,balanced:0,immortal:0};
 this.inventory=[];
 this.unlockedTitles=["so_nhap_co_do"];
 this.equippedTitleId="so_nhap_co_do";
@@ -312,11 +357,11 @@ if (pf.def) bonusDef +=cm*pf.def;
 if (pf.spd) bonusSpd +=cm*pf.spd;
 if (pf.mental) bonusMental +=cm*pf.mental;
 if (pf.crit) bonusCrit +=Math.min(0.18,cm*pf.crit*0.18);
-if (pf.lifesteal) bonusLifesteal +=Math.min(0.12,cm*pf.lifesteal*0.15);
+if (pf.lifesteal) bonusLifesteal +=Math.min(0.05,cm*pf.lifesteal*0.07);
 if (pf.cdRed) bonusCdRed +=Math.min(0.25,cm*pf.cdRed*0.15);
 }
 this.daoPassiveCrit=Math.min(0.30,bonusCrit);
-this.daoPassiveLifesteal=Math.min(0.18,bonusLifesteal);
+this.daoPassiveLifesteal=Math.min(0.06,bonusLifesteal);
 this.daoPassiveCdRed=Math.min(0.32,bonusCdRed);
 let calcMaxHp=Math.round(this.baseMaxHp*totalRealmMult + bonusHp);
 let calcAtk=Math.round(this.baseAtk*totalRealmMult + bonusAtk);
@@ -364,6 +409,29 @@ if (pb.atkPct) calcAtk=Math.round(calcAtk*(1 + pb.atkPct));
 if (pb.defPct) calcDef=Math.round(calcDef*(1 + pb.defPct));
 if (pb.mentalPct) calcMaxMental=Math.round(calcMaxMental*(1 + pb.mentalPct));
 }
+const gsRoleRef=gRef&&gRef.guSystem;
+if (gsRoleRef&&typeof gsRoleRef.getRolePassiveBonuses==="function") {
+const rb=gsRoleRef.getRolePassiveBonuses();
+if (rb.hpPct) calcMaxHp=Math.round(calcMaxHp*(1 + rb.hpPct));
+if (rb.atkPct) calcAtk=Math.round(calcAtk*(1 + rb.atkPct));
+if (rb.defPct) calcDef=Math.round(calcDef*(1 + rb.defPct));
+if (rb.spdPct) calcSpd=Math.round(calcSpd*(1 + rb.spdPct));
+if (rb.visionAdd) calcVision +=rb.visionAdd;
+if (rb.critAdd) this.daoPassiveCrit=Math.min(0.65,(this.daoPassiveCrit||0) + rb.critAdd);
+if (rb.lifestealAdd) this.daoPassiveLifesteal=Math.min(0.10,(this.daoPassiveLifesteal||0) + rb.lifestealAdd);
+}
+const GP=global.VanCoGuProfileSystem;
+if (GP&&gsRoleRef&&typeof GP.computeEquippedLoadoutSummary==="function") {
+const eqB=GP.computeEquippedLoadoutSummary(gsRoleRef);
+if (eqB.hpPct) calcMaxHp=Math.round(calcMaxHp*(1 + eqB.hpPct));
+if (eqB.atkPct) calcAtk=Math.round(calcAtk*(1 + eqB.atkPct));
+if (eqB.defPct) calcDef=Math.round(calcDef*(1 + eqB.defPct));
+if (eqB.spdAdd) calcSpd +=eqB.spdAdd;
+if (eqB.mentalPct) calcMaxMental=Math.round(calcMaxMental*(1 + eqB.mentalPct));
+if (eqB.critAdd) this.daoPassiveCrit=Math.min(0.70,(this.daoPassiveCrit||0) + eqB.critAdd);
+if (eqB.lifestealAdd) this.daoPassiveLifesteal=Math.min(0.14,(this.daoPassiveLifesteal||0) + eqB.lifestealAdd);
+if (eqB.cdRedPct) this.daoPassiveCdRed=Math.min(0.45,(this.daoPassiveCdRed||0) + eqB.cdRedPct);
+}
 if (this.isSprinting&&this.stamina>5) {
 calcSpd=Math.round(calcSpd*1.42);
 }
@@ -376,6 +444,223 @@ this.vision=Math.max(120,calcVision);
 this.maxMental=Math.max(20,calcMaxMental);
 this.mental=Math.min(this.mental,this.maxMental);
 }
+
+grantPermanentPureStats(deltas={},opts={}) {
+if (!deltas||typeof deltas!=="object") return {changed:false,parts:[]};
+const parts=[];
+let changed=false;
+const prevMaxHp=this.maxHp||100;
+const prevMaxMental=this.maxMental||100;
+if (deltas.hp>0) {
+const add=Math.round(deltas.hp);
+this.baseMaxHp=Math.min(50000,(this.baseMaxHp||110) + add);
+parts.push(`+${add} HP Thuần`);
+changed=true;
+}
+if (deltas.atk>0) {
+const add=Math.round(deltas.atk);
+this.baseAtk=Math.min(10000,(this.baseAtk||14) + add);
+parts.push(`+${add} ST Thuần`);
+changed=true;
+}
+if (deltas.def>0) {
+const add=Math.round(deltas.def);
+this.baseDef=Math.min(10000,(this.baseDef||6) + add);
+parts.push(`+${add} DEF Thuần`);
+changed=true;
+}
+if (deltas.spd>0) {
+const add=Math.round(deltas.spd);
+const nextSpd=Math.min(480,(this.baseSpd||140) + add);
+const actualAdd=nextSpd - (this.baseSpd||140);
+if (actualAdd>0) {
+this.baseSpd=nextSpd;
+parts.push(`+${actualAdd} SPD Thuần`);
+changed=true;
+}
+}
+if (deltas.mental>0) {
+const add=Math.round(deltas.mental);
+this.baseMaxMental=Math.min(20000,(this.baseMaxMental||100) + add);
+parts.push(`+${add} Tinh Thần Thuần`);
+changed=true;
+}
+if (changed) {
+this.recalculateStats();
+const hpGain=Math.max(0,this.maxHp - prevMaxHp);
+const mGain=Math.max(0,this.maxMental - prevMaxMental);
+if (opts.fullHeal) this.hp=this.maxHp;
+else if (hpGain>0&&this.hp>0) this.hp=Math.min(this.maxHp,this.hp + hpGain);
+if (mGain>0) this.mental=Math.min(this.maxMental,this.mental + mGain);
+}
+return {changed,parts,hpGain:Math.max(0,this.maxHp - prevMaxHp),atkNow:this.atk,defNow:this.def};
+}
+getBodyTrainingOptions() {
+if (!this.bodyTrainLevels||typeof this.bodyTrainLevels!=="object") {
+this.bodyTrainLevels={hp:0,atk:0,def:0,spd:0,mental:0,balanced:0,immortal:0};
+}
+const lv=this.bodyTrainLevels;
+const ap=this.aperture;
+const rank=(ap&&ap.rank)?ap.rank :1;
+const isImm=Boolean(ap&&ap.isImmortal);
+const multMap={1:1.0,2:1.85,3:3.4,4:6.2,5:11.2,6:48.0,7:120.0,8:295.0,9:1450.0};
+const rM=multMap[rank]||1.0;
+const sM=isImm?((typeof ap.isPseudoVenerable==="function"&&ap.isPseudoVenerable())?1.56 :(1 + (ap.subStage||0)*0.12)) :(1 + (ap.subStage||0)*0.16);
+const realmMult=rM*sM;
+const mMult=1 + (rank - 1)*0.38;
+const itemCount=(ids)=>{
+let total=0;
+for (const id of ids) total +=this.getItemCount(id);
+return total;
+};
+return [
+{
+id:"hp",icon:"❤️",name:"Rèn Khí Huyết (+HP Thuần)",color:"#ff6b6b",
+level:lv.hp||0,
+gains:{hp:15},
+previewText:`+15 HP Thuần (≈ +${Math.round(15*realmMult).toLocaleString("vi-VN")} HP thực tế)`,
+costStones:Math.round(90 + (lv.hp||0)*45),
+matIds:["beast_blood_core","ration_meat","desolate_beast_meat"],
+matLabel:"Tinh Huyết / Thịt Thú",
+matCount:1,
+hasMat:itemCount(["beast_blood_core","ration_meat","desolate_beast_meat"])>=1,
+fallbackExtraStones:60
+},
+{
+id:"atk",icon:"⚔️",name:"Rèn Sát Lực (+ST Thuần / ATK)",color:"#ff9f43",
+level:lv.atk||0,
+gains:{atk:3},
+previewText:`+3 ST Thuần (≈ +${Math.round(3*realmMult).toLocaleString("vi-VN")} ATK thực tế & cộng thẳng vào chiêu!)`,
+costStones:Math.round(110 + (lv.atk||0)*55),
+matIds:["red_iron_ore","bronze_ore","earth_fire_core","thunder_crystal"],
+matLabel:"Khoáng Thạch / Tinh Hạch",
+matCount:1,
+hasMat:itemCount(["red_iron_ore","bronze_ore","earth_fire_core","thunder_crystal"])>=1,
+fallbackExtraStones:75
+},
+{
+id:"def",icon:"🛡️",name:"Tôi Luyện Thiết Cốt (+DEF Thuần)",color:"#ffd700",
+level:lv.def||0,
+gains:{def:2},
+previewText:`+2 DEF Thuần (≈ +${Math.round(2*realmMult).toLocaleString("vi-VN")} DEF thực tế)`,
+costStones:Math.round(100 + (lv.def||0)*50),
+matIds:["jade_bone","yellow_earth_sand","bronze_ore","ice_essence_shard"],
+matLabel:"Cốt Tủy / Tinh Sa / Khoáng",
+matCount:1,
+hasMat:itemCount(["jade_bone","yellow_earth_sand","bronze_ore","ice_essence_shard"])>=1,
+fallbackExtraStones:65
+},
+{
+id:"spd",icon:"💨",name:"Rèn Thân Pháp (+SPD Thuần)",color:"#4ce6ff",
+level:lv.spd||0,
+maxLevel:85,
+gains:{spd:4},
+previewText:`+4 Tốc Độ Thuần (Gốc hiện tại: ${this.baseSpd}/480)`,
+costStones:Math.round(105 + (lv.spd||0)*52),
+matIds:["wind_essence_crystal","spirit_herb","spring_water_pearl"],
+matLabel:"Phong Tinh / Linh Thảo",
+matCount:1,
+hasMat:itemCount(["wind_essence_crystal","spirit_herb","spring_water_pearl"])>=1,
+fallbackExtraStones:65
+},
+{
+id:"mental",icon:"🧠",name:"Ôn Dưỡng Thần Hồn (+Tinh Thần)",color:"#c278ff",
+level:lv.mental||0,
+gains:{mental:10},
+previewText:`+10 Tinh Thần Thuần (≈ +${Math.round(10*mMult).toLocaleString("vi-VN")} Tinh Thần thực tế)`,
+costStones:Math.round(95 + (lv.mental||0)*48),
+matIds:["soul_crystal","moon_orchid","spirit_liquor","star_wisdom_fruit"],
+matLabel:"Đãng Hồn / Nguyệt Lan / Linh Tửu",
+matCount:1,
+hasMat:itemCount(["soul_crystal","moon_orchid","spirit_liquor","star_wisdom_fruit"])>=1,
+fallbackExtraStones:70
+},
+{
+id:"balanced",icon:"🔥",name:"Bồi Nguyên Toàn Thân (Cống Hiến + Nhân Khí)",color:"#7ef7c4",
+level:lv.balanced||0,
+gains:{hp:14,atk:3,def:2,spd:2,mental:8},
+previewText:`+14 HP, +3 ST, +2 DEF, +2 SPD, +8 Tinh Thần thuần!`,
+costMerit:Math.round(120 + (lv.balanced||0)*60),
+costHumanQi:Math.round(8 + Math.min(40,(lv.balanced||0)*2))
+},
+{
+id:"immortal",icon:"🌟",name:"Tẩy Tủy Tiên Thai (Cổ Tiên • Tiên Thạch)",color:"#ffd700",
+level:lv.immortal||0,
+reqImmortal:true,
+gains:{hp:50,atk:10,def:7,spd:5,mental:28},
+previewText:`+50 HP, +10 ST, +7 DEF, +5 SPD, +28 Tinh Thần thuần (≈ +${Math.round(50*realmMult).toLocaleString("vi-VN")} HP & +${Math.round(10*realmMult).toLocaleString("vi-VN")} ATK)!`,
+costImmortal:Math.max(2,2 + Math.floor((lv.immortal||0)/2))
+}
+];
+}
+trainBodyStat(kind,times=1) {
+const count=Math.max(1,Math.min(10,Math.floor(Number(times)||1)));
+let done=0;
+let lastErr="";
+const totGains={hp:0,atk:0,def:0,spd:0,mental:0};
+for (let t=0;t<count;t++) {
+const opts=this.getBodyTrainingOptions();
+const opt=opts.find(o=>o.id===kind);
+if (!opt) {lastErr="Hạng mục rèn luyện không tồn tại.";break;}
+if (opt.reqImmortal&&(!this.aperture|| !this.aperture.isImmortal)) {
+lastErr="Chỉ Cổ Tiên (Lục Chuyển trở lên) mới có thể Tẩy Tủy Tiên Thai!";
+break;
+}
+if (opt.maxLevel&&opt.level>=opt.maxLevel) {
+lastErr=`【${opt.name}】 đã đạt giới hạn tối đa (Lv.${opt.maxLevel})!`;
+break;
+}
+if (opt.id==="spd"&&(this.baseSpd||140)>=480) {
+lastErr="Tốc Độ Thuần (SPD gốc) đã đạt cực hạn 480!";
+break;
+}
+if (opt.costImmortal>0) {
+if ((this.immortalStones||0)<opt.costImmortal) {
+lastErr=`Thiếu Tiên Nguyên Thạch (Cần 🌟 ${opt.costImmortal})!`;
+break;
+}
+this.consumeItem("immortal_stone",opt.costImmortal);
+} else if (opt.costMerit>0||opt.costHumanQi>0) {
+if ((this.meritPoints||0)<(opt.costMerit||0)) {
+lastErr=`Thiếu Điểm Cống Hiến (Cần 🏅 ${opt.costMerit})!`;
+break;
+}
+if (!this.aperture||(this.aperture.humanQi||0)<(opt.costHumanQi||0)) {
+lastErr=`Thiếu Nhân Khí (Cần ☯ ${opt.costHumanQi})!`;
+break;
+}
+this.meritPoints -=opt.costMerit;
+this.aperture.humanQi -=opt.costHumanQi;
+} else {
+const useMat=opt.hasMat;
+const needStones=useMat?opt.costStones :(opt.costStones + (opt.fallbackExtraStones||0));
+if (this.primevalStones<needStones) {
+lastErr=`Thiếu Nguyên Thạch (Cần 💎 ${needStones.toLocaleString("vi-VN")}${!useMat?` — có ${opt.matLabel} sẽ rẻ hơn` :""})!`;
+break;
+}
+this.primevalStones -=needStones;
+if (useMat&&Array.isArray(opt.matIds)) {
+for (const mid of opt.matIds) {
+if (this.getItemCount(mid)>=1) {this.consumeItem(mid,1);break;}
+}
+}
+}
+this.bodyTrainLevels[opt.id]=(this.bodyTrainLevels[opt.id]||0) + 1;
+for (const k of Object.keys(opt.gains)) {
+totGains[k]=(totGains[k]||0) + opt.gains[k];
+}
+done +=1;
+}
+if (done===0) return {success:false,message:lastErr||"Không đủ tài nguyên rèn luyện."};
+const res=this.grantPermanentPureStats(totGains);
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+return {
+success:true,
+done,
+message:`💪 [Luyện Thể x${done}] Thành công! Nhận vĩnh viễn: ${res.parts.join(", ")} (HP tối đa: ${this.maxHp.toLocaleString("vi-VN")} • ATK: ${this.atk.toLocaleString("vi-VN")} • DEF: ${this.def.toLocaleString("vi-VN")})!`
+};
+}
+
 isImmortalCultivator() {
 return Boolean(this.aperture&&this.aperture.isImmortal);
 }
@@ -383,22 +668,21 @@ getEffectiveDaoMarks(pathName) {
 if (!this.isImmortalCultivator()) return 0;
 return Math.max(0,this.daoMarks[pathName]||0);
 }
-_updatePathAttainmentLabel(pathName) {
-const score=Math.max(
-this.pathAttainmentExp[pathName]||0,
-this.isImmortalCultivator()?(this.daoMarks[pathName]||0) :0
-);
-if (score>=10000) this.pathAttainment[pathName]="Vô Thượng Đại Tông Sư";
-else if (score>=2000) this.pathAttainment[pathName]="Đại Tông Sư";
-else if (score>=400) this.pathAttainment[pathName]="Tông Sư";
-else if (score>=100) this.pathAttainment[pathName]="Đại Sư";
-else if (score>=25) this.pathAttainment[pathName]="Chuẩn Đại Sư";
-else this.pathAttainment[pathName]="Phàm Cấp";
+getPathAttainmentProgress(pathName) {
+const exp=(this.pathAttainmentExp&&this.pathAttainmentExp[pathName])||0;
+return _getPathAttainmentInfo(exp);
 }
-addPathAttainmentExp(pathName,amount=1) {
-if (!DAO_PATHS[pathName]||amount<=0) return false;
-this.pathAttainmentExp[pathName]=Math.max(0,(this.pathAttainmentExp[pathName]||0) + amount);
-this._updatePathAttainmentLabel(pathName);
+_updatePathAttainmentLabel(pathName) {
+const info=this.getPathAttainmentProgress(pathName);
+this.pathAttainment[pathName]=info.name;
+return info;
+}
+addPathAttainmentExp(pathName,amount=1,opts={}) {
+if (!DAO_PATHS[pathName]|| !Number.isFinite(Number(amount))||Number(amount)<=0) return false;
+const gain=Math.max(1,Math.round(Number(amount)));
+const prevInfo=this.getPathAttainmentProgress(pathName);
+this.pathAttainmentExp[pathName]=Math.max(0,(this.pathAttainmentExp[pathName]||0) + gain);
+const nextInfo=this._updatePathAttainmentLabel(pathName);
 if (!this.isImmortalCultivator()) {
 let highestPath=this.mainPath;
 let highestVal=this.pathAttainmentExp[highestPath]||0;
@@ -409,6 +693,20 @@ highestPath=p;
 }
 }
 this.mainPath=highestPath;
+}
+if (nextInfo.index>prevInfo.index) {
+this.recalculateStats();
+if (!opts||opts.silent!==true) {
+const gRef=global.vanCoTienDoGame;
+const msg=`✨ [ĐỐN NGỘ LƯU PHÁI] 【${pathName}】 đột phá cảnh giới: ${prevInfo.name} → 【${nextInfo.name}】 (${nextInfo.perk})!`;
+if (gRef&&gRef.ui&&typeof gRef.ui.addLog==="function") {
+gRef.ui.addLog(msg,"cultivation");
+}
+if (gRef&&gRef.currentScreen==="battle"&&gRef.combat&&typeof gRef.combat.spawnFloatingText==="function") {
+gRef.combat.spawnFloatingText(this.x,this.y - 52,`✨ ${pathName} → ${nextInfo.name}!`,nextInfo.color||"#ffd700");
+}
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+}
 }
 return true;
 }
@@ -453,15 +751,21 @@ this._updatePathAttainmentLabel(pathName);
 this.recalculateStats();
 return true;
 }
-addDaoMarksFromTribulation(totalMarks,mainRatio=0.80) {
+addDaoMarksFromTribulation(totalMarks,mainRatio=0.80,attainmentExpTotal=0) {
 if (!this.isImmortalCultivator()) return false;
 const mainShare=Math.floor(totalMarks*mainRatio);
 const rest=Math.max(0,totalMarks - mainShare);
-this.addDaoMarks(this.mainPath,mainShare);
-if (rest>0) {
 const pathInfo=DAO_PATHS[this.mainPath];
 const secondary=(pathInfo&&pathInfo.synergyWith&&pathInfo.synergyWith[0])||"Luyện Đạo";
+this.addDaoMarks(this.mainPath,mainShare);
+if (rest>0) {
 this.addDaoMarks(secondary,rest);
+}
+if (attainmentExpTotal>0) {
+const expMain=Math.max(1,Math.floor(attainmentExpTotal*mainRatio));
+const expRest=Math.max(0,Math.floor(attainmentExpTotal) - expMain);
+this.addPathAttainmentExp(this.mainPath,expMain);
+if (expRest>0) this.addPathAttainmentExp(secondary,expRest);
 }
 return true;
 }
@@ -482,14 +786,16 @@ this.aperture.aptitude.physique.favoredPaths.includes(primaryPath)
 ) {
 amplification +=this.aperture.aptitude.physique.guPowerBonus;
 }
-const attainment=this.pathAttainment[primaryPath]||"Phàm Cấp";
-const isGrandmaster=attainment.includes("Tông Sư");
+const attInfo=this.getPathAttainmentProgress(primaryPath);
+if (attInfo&&attInfo.ampBonus>0) {
+amplification +=attInfo.ampBonus;
+}
 const pathInfo=DAO_PATHS[primaryPath];
 let conflictPenalty=0;
 if (pathInfo) {
 for (const secPath of secondaryPaths) {
 if (pathInfo.conflictWith.includes(secPath)) {
-conflictPenalty +=isGrandmaster?0.08 :0.25;
+conflictPenalty +=attInfo?attInfo.conflictPenalty :0.25;
 } else if (pathInfo.synergyWith.includes(secPath)) {
 amplification +=0.14;
 }
@@ -523,8 +829,9 @@ if (this.mental<this.maxMental) {
 const mentalRegen=Math.max(1.5,this.maxMental*0.015);
 this.mental=Math.min(this.maxMental,this.mental + mentalRegen*dt);
 }
-if (this.hp<this.maxHp) {
-const hpRegen=Math.max(0.6,this.maxHp*0.003);
+const _sinceDmgMs=performance.now() - (this.lastDamagedAt||0);
+if (this.hp>0&&this.hp<this.maxHp&& !this.postDeathWounded&&_sinceDmgMs>=4000) {
+const hpRegen=Math.max(0.25,this.maxHp*0.0006);
 this.hp=Math.min(this.maxHp,this.hp + hpRegen*dt);
 }
 if (input&&typeof input.mouseWorldX==="number"&&typeof input.mouseWorldY==="number") {
@@ -651,6 +958,15 @@ this.animState=this.isSprinting?"run" :"walk";
 } else {
 this.animState="idle";
 }
+const _gReg=global.vanCoTienDoGame;
+if (this.hp>0&&this.hp<this.maxHp&& !this.postDeathWounded&&_gReg&&_gReg.guSystem&&typeof _gReg.guSystem.getRolePassiveBonuses==="function") {
+const _rbU=_gReg.guSystem.getRolePassiveBonuses();
+if (_rbU.hpRegenPctPerSec>0) {
+const _inHitDelay=(performance.now() - (this.lastDamagedAt||0))<4000;
+const _regEff=_inHitDelay?0.45 :1.0;
+this.hp=Math.min(this.maxHp,this.hp + this.maxHp*_rbU.hpRegenPctPerSec*_regEff*dt);
+}
+}
 this.animTimer +=dt*(this.isSprinting?10 :6);
 this.animFrame=Math.floor(this.animTimer) % 4;
 }
@@ -719,6 +1035,7 @@ if (buff.shieldHp<=0) buff.duration=0;
 if (actualDamage<=0) break;
 }
 }
+if (actualDamage>0) this.lastDamagedAt=performance.now();
 this.hp=Math.max(0,Number((this.hp - actualDamage).toFixed(1)));
 const diedNow=(this.hp<=0);
 if (diedNow) {
@@ -851,6 +1168,46 @@ const gainBeads=5;
 this.aperture.immortalEssence[curRank]=Number(((this.aperture.immortalEssence[curRank]||0) + gainBeads).toFixed(2));
 const essName=this.aperture.getEssenceQualityName?this.aperture.getEssenceQualityName() :"Tiên Nguyên";
 return {success:true,message:`🌟 Đã luyện hóa 1 Tiên Nguyên Thạch thành +${gainBeads} viên ${essName}!`};
+}
+if (itemId==="aperture_shard") {
+if (!this.aperture|| !this.aperture.isImmortal|| !this.aperture.immortalAperture) {
+return {success:false,message:"Chỉ Cổ Tiên Lục Chuyển trở lên (đã có Tiên Khiếu) mới có thể dung hợp Mảnh Vỡ Tiên Khiếu!"};
+}
+this.removeItem(itemId,1);
+const acreGain=750;
+const daoGain=150;
+this.aperture.immortalAperture.spaceAcres=(this.aperture.immortalAperture.spaceAcres||2500) + acreGain;
+this.addDaoMarks(this.mainPath||"Không Gian Đạo",daoGain);
+this.addPathAttainmentExp(this.mainPath||"Không Gian Đạo",90);
+return {success:true,message:`🌌 Đã dung hợp 1x Mảnh Vỡ Tiên Khiếu! Tiên Khiếu mở rộng +${acreGain.toLocaleString("vi-VN")} mẫu (Tổng: ${this.aperture.immortalAperture.spaceAcres.toLocaleString("vi-VN")} mẫu), +${daoGain} Đạo Ngân ${this.mainPath} & +90 EXP Lĩnh Ngộ!`};
+}
+if (itemId==="nine_heavens_fragment") {
+if (!this.aperture|| !this.aperture.isImmortal|| !this.aperture.immortalAperture) {
+return {success:false,message:"Chỉ Cổ Tiên Lục Chuyển trở lên (đã có Tiên Khiếu) mới có thể ghép Mảnh Vỡ Thái Cổ Cửu Thiên!"};
+}
+this.removeItem(itemId,1);
+const acreGain=2200;
+const spaceGain=400;
+this.aperture.immortalAperture.spaceAcres=(this.aperture.immortalAperture.spaceAcres||2500) + acreGain;
+this.aperture.immortalAperture.timeRatio=Math.min(120,Number(((this.aperture.immortalAperture.timeRatio||12) + 2).toFixed(1)));
+this.addDaoMarks("Không Gian Đạo",spaceGain);
+this.addPathAttainmentExp("Không Gian Đạo",260);
+return {success:true,message:`✨ Đã dung hợp 1x Mảnh Vỡ Thái Cổ Cửu Thiên! Tiên Khiếu mở rộng +${acreGain.toLocaleString("vi-VN")} mẫu (Tổng: ${this.aperture.immortalAperture.spaceAcres.toLocaleString("vi-VN")} mẫu), +${spaceGain} ĐN Không Gian Đạo & +2 tỷ lệ dòng chảy thời gian!`};
+}
+if (meta.category==="stat_elixir") {
+this.removeItem(itemId,1);
+const gRes=this.grantPermanentPureStats({
+hp:meta.permBaseHp||0,
+atk:meta.permBaseAtk||0,
+def:meta.permBaseDef||0,
+spd:meta.permBaseSpd||0,
+mental:meta.permBaseMental||0
+},{fullHeal:itemId==="blood_vitality_pill"||itemId==="immortal_marrow_elixir"});
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+return {
+success:true,
+message:`✨ Đã phục dụng 【${meta.name}】! Dược lực dung nhập cân cốt tăng vĩnh viễn: ${gRes.parts.join(", ")} (HP: ${this.maxHp.toLocaleString("vi-VN")} • ATK: ${this.atk.toLocaleString("vi-VN")} • DEF: ${this.def.toLocaleString("vi-VN")})!`
+};
 }
 if (itemId==="remnant_recipe") {
 return {
@@ -1182,7 +1539,8 @@ pathAttainmentExp:this.pathAttainmentExp,
 dreamClears:this.dreamClears,
 inventory:this.inventory,
 unlockedTitles:Array.isArray(this.unlockedTitles)?[...this.unlockedTitles] :["so_nhap_co_do"],
-equippedTitleId:this.equippedTitleId||"so_nhap_co_do"
+equippedTitleId:this.equippedTitleId||"so_nhap_co_do",
+bodyTrainLevels:{...(this.bodyTrainLevels||{hp:0,atk:0,def:0,spd:0,mental:0,balanced:0,immortal:0})}
 };
 }
 fromSaveData(data) {
@@ -1200,12 +1558,18 @@ this.origin=FACTION_ORIGINS[data.origin]?data.origin :"righteous_clan";
 this.alignment=Math.round(safeNum(data.alignment,20,-1000,1000));
 this.fame=Math.floor(safeNum(data.fame,0,0,99999999));
 this.kills=Math.floor(safeNum(data.kills,0,0,99999999));
-this.baseMaxHp=Math.round(safeNum(data.baseMaxHp,110,50,5000));
-this.baseAtk=Math.round(safeNum(data.baseAtk,14,5,1000));
-this.baseDef=Math.round(safeNum(data.baseDef,6,1,1000));
-this.baseSpd=Math.round(safeNum(data.baseSpd,140,60,500));
-this.baseVision=Math.round(safeNum(data.baseVision,260,120,1000));
-this.baseMaxMental=Math.round(safeNum(data.baseMaxMental,100,40,5000));
+this.baseMaxHp=Math.round(safeNum(data.baseMaxHp,110,50,50000));
+this.baseAtk=Math.round(safeNum(data.baseAtk,14,5,10000));
+this.baseDef=Math.round(safeNum(data.baseDef,6,1,10000));
+this.baseSpd=Math.round(safeNum(data.baseSpd,140,60,800));
+this.baseVision=Math.round(safeNum(data.baseVision,260,120,1500));
+this.baseMaxMental=Math.round(safeNum(data.baseMaxMental,100,40,20000));
+this.bodyTrainLevels={hp:0,atk:0,def:0,spd:0,mental:0,balanced:0,immortal:0};
+if (data.bodyTrainLevels&&typeof data.bodyTrainLevels==="object") {
+for (const bk of Object.keys(this.bodyTrainLevels)) {
+this.bodyTrainLevels[bk]=Math.floor(safeNum(data.bodyTrainLevels[bk],0,0,9999));
+}
+}
 this.primevalStones=Math.floor(safeNum(data.primevalStones,60,0,999999999));
 this.meritPoints=Math.floor(safeNum(data.meritPoints,100,0,999999999));
 this.immortalStones=Math.floor(safeNum(data.immortalStones,0,0,999999999));
@@ -1267,5 +1631,7 @@ PlayerManager.DAO_PATHS=DAO_PATHS;
 PlayerManager.DAO_PATH_PASSIVES=DAO_PATH_PASSIVES;
 PlayerManager.ITEM_DATABASE=ITEM_DATABASE;
 PlayerManager.DREAM_REALMS=DREAM_REALMS;
+PlayerManager.PATH_ATTAINMENT_TIERS=PATH_ATTAINMENT_TIERS;
+PlayerManager.getPathAttainmentInfo=_getPathAttainmentInfo;
 global.PlayerManager=PlayerManager;
 })(window);

@@ -604,6 +604,12 @@ scr.innerHTML=`
 </div>
 </div>
 <div class="dream-stage-wrap">
+<div class="exp-hp-hud" id="ble-hp-hud">
+<div class="exp-hp-row"><span id="ble-hp-realm" class="exp-hp-realm">6C</span><span id="ble-hp-txt" class="exp-hp-txt">❤️ 100/100</span></div>
+<div class="exp-bar-track"><div id="ble-hp-fill" class="exp-bar-fill hp" style="width:100%;"></div><div id="ble-sh-fill" class="exp-bar-fill sh" style="width:0%;"></div></div>
+<div class="exp-bar-track ess-track"><div id="ble-ess-fill" class="exp-bar-fill ess" style="width:100%;"></div></div>
+<div id="ble-ess-sub" class="exp-ess-sub">🌟 0.0</div>
+</div>
 <div class="m-quick-zoom-pill" id="ble-quick-zoom-pill">
 <button id="ble-qz-out" title="Thu nhỏ">➖</button>
 <button id="ble-qz-lbl" class="mqz-lbl" title="Chạm đổi nhanh tầm nhìn">100%</button>
@@ -679,10 +685,12 @@ if (!mMenu) return;
 if (mZLbl) mZLbl.textContent=`${Math.round((this.cam.zoom||1)*100)}%`;
 mMenu.classList.remove("hidden");
 });
-scr.querySelector("#ble-btn-m-gu").addEventListener("click",()=>{
-const hb=scr.querySelector("#ble-gu-hotbar");
-if (hb) hb.classList.toggle("m-hb-open");
-});
+const _bleMGu=scr.querySelector("#ble-btn-m-gu");
+if (_bleMGu) {
+const _togBleHb=()=>{const hb=scr.querySelector("#ble-gu-hotbar");if (hb) hb.classList.toggle("m-hb-open");};
+if (global.vanCoBindInstantTap) global.vanCoBindInstantTap(_bleMGu,_togBleHb);
+else _bleMGu.addEventListener("click",_togBleHb);
+}
 mMenu.querySelector("#ble-mm-close").addEventListener("click",closeMMenu);
 mMenu.addEventListener("click",(e)=>{if (e.target===mMenu) closeMMenu();});
 mMenu.querySelector("#ble-mm-zout").addEventListener("click",()=>{const z=this._adjustZoom(-0.15);if (mZLbl) mZLbl.textContent=`${Math.round(z*100)}%`;});
@@ -705,16 +713,43 @@ this._syncGuHotbar(true);});
 scr.querySelector("#ble-zoom-in").addEventListener("click",()=>{this._adjustZoom(0.15);});
 scr.querySelector("#ble-btn-bag").addEventListener("click",()=>{if (global.vanCoQuickBag) global.vanCoQuickBag.open("bag");});
 scr.querySelector("#ble-btn-aperture").addEventListener("click",()=>{if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu");});
-scr.querySelector("#ble-btn-collect").addEventListener("click",()=>this._interactOrHarvest());
-scr.querySelector("#ble-act-speed").addEventListener("click",()=>this._cycleSpeedMode());
-const bTp=scr.querySelector("#ble-act-teleport");
-if (bTp) bTp.addEventListener("click",()=>this._openFreeBlessedLandTeleport());
-scr.querySelector("#ble-act-hit").addEventListener("click",()=>this._strikeNearbyRocks());
-scr.querySelector("#ble-act-jump").addEventListener("click",()=>this._triggerJump());
-scr.querySelector("#ble-act-dash").addEventListener("click",()=>this._triggerDash());
-scr.querySelector("#ble-act-bestiary").addEventListener("click",()=>this._openBestiaryModal());
-const bCal=scr.querySelector("#ble-act-calamity");
-if (bCal) bCal.addEventListener("click",()=>{if (this.calamity) this.calamity.startDynamicCalamity();});
+const tap=(sel,fn)=>{
+const el=scr.querySelector(sel);
+if (!el) return;
+if (global.vanCoBindInstantTap) global.vanCoBindInstantTap(el,fn);
+else el.addEventListener("click",fn);
+};
+tap("#ble-btn-collect",()=>this._interactOrHarvest());
+tap("#ble-act-speed",()=>this._cycleSpeedMode());
+tap("#ble-act-teleport",()=>this._openFreeBlessedLandTeleport());
+tap("#ble-act-hit",()=>this._strikeNearbyRocks());
+tap("#ble-act-jump",()=>this._triggerJump());
+tap("#ble-act-dash",()=>this._triggerDash());
+tap("#ble-act-bestiary",()=>this._openBestiaryModal());
+tap("#ble-act-calamity",()=>{if (this.calamity) this.calamity.startDynamicCalamity();});
+const bleHb=scr.querySelector("#ble-gu-hotbar");
+if (bleHb) {
+let lastBleHbTap=0;
+const handleBleHbTap=(e)=>{
+const btn=e.target&&e.target.closest?e.target.closest("button[data-gslot],button[data-kslot],button[data-ghslot]") :null;
+if (!btn) return;
+e.preventDefault();e.stopPropagation();
+lastBleHbTap=performance.now();
+const gSlot=btn.getAttribute("data-gslot");
+const kSlot=btn.getAttribute("data-kslot");
+const ghSlot=btn.getAttribute("data-ghslot");
+if (gSlot!==null) this._castEquippedGuSlot(parseInt(gSlot,10));
+else if (kSlot!==null) this._castEquippedKillerSlot(parseInt(kSlot,10));
+else if (ghSlot!==null) {
+const gh=this.sys&&this.sys.game&&this.sys.game.guHouse;
+const idx=parseInt(ghSlot,10);
+if (gh&&gh.getSlotConfig(idx)) gh.activateHouseSlot(idx,true);
+else if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");
+}
+};
+bleHb.addEventListener("pointerdown",(e)=>{if (e.pointerType==="mouse"&&e.button!==0) return;handleBleHbTap(e);},{passive:false});
+bleHb.addEventListener("click",(e)=>{if (performance.now() - lastBleHbTap<420) {e.preventDefault();e.stopPropagation();return;}handleBleHbTap(e);});
+}
 scr.querySelector("#ble-act-reroll").addEventListener("click",()=>{
 if (!this.sys) return;
 this.sys.regenerateWorldSeed();
@@ -789,6 +824,7 @@ if (!e.touches||e.touches.length<2) this._blePinchDist=0;
 
 this._canvas.addEventListener("pointerdown",(e)=>{
 if (!this.active) return;
+this._blurActiveControl();
 e.preventDefault();
 if (this._blePinchGrace&&performance.now()<this._blePinchGrace) return;
 this._blePtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -832,8 +868,8 @@ const code=e.code;
 const isK=(act,fb)=>st?st.isActionKey(act,code) :(code===fb);
 this.keys[code]=true;
 if (code==="Escape") {e.preventDefault();this.close();return;}
-if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(code)) e.preventDefault();
-if (isK("jump","Space")) this._triggerJump();
+if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(code)) {this._blurActiveControl();e.preventDefault();}
+if (isK("jump","Space")) {this._blurActiveControl();e.preventDefault();this._triggerJump();}
 else if (isK("dash","KeyG")||code==="ShiftLeft") this._triggerDash();
 else if (isK("interact","KeyE")) this._interactOrHarvest();
 else if (code==="KeyJ") this._strikeNearbyRocks();
@@ -854,7 +890,19 @@ if (isK(`killer${k}`,kDefs[k])) {e.preventDefault();this._castEquippedKillerSlot
 }
 }
 });
-window.addEventListener("keyup",(e)=>{this.keys[e.code]=false;});
+scr.addEventListener("click",(e)=>{
+const btn=e.target&&e.target.closest?e.target.closest("button") :null;
+if (btn&&typeof btn.blur==="function") btn.blur();
+});
+window.addEventListener("keyup",(e)=>{
+this.keys[e.code]=false;
+if (!this.active) return;
+if (e.code==="Space") {
+const ae=document.activeElement;
+const aeTag=ae&&ae.tagName?ae.tagName.toLowerCase() :"";
+if (aeTag!=="input"&&aeTag!=="textarea") {this._blurActiveControl();e.preventDefault();}
+}
+});
 window.addEventListener("resize",()=>{if (this.active) this._handleResize();});
 }
 return scr;
@@ -1073,12 +1121,24 @@ if (global.vanCoSfx) global.vanCoSfx.play("click");
 
 _getBuildingWorldPos(idx) {
 const D=global.VanCoBlessedLandData;
-const r=Math.floor(idx / D.GRID_COLS);
-const c=idx % D.GRID_COLS;
-return {x:(c - 2)*145,y:(r - 1.5)*135};
+const dims=(this.sys&&typeof this.sys.getGridDims==="function")?this.sys.getGridDims() :{cols:D.GRID_COLS,rows:D.GRID_ROWS};
+const r=Math.floor(idx / dims.cols);
+const c=idx % dims.cols;
+return {x:(c - (dims.cols - 1)*0.5)*145,y:(r - (dims.rows - 1)*0.5)*135};
+}
+
+_blurActiveControl() {
+try {
+const ae=document.activeElement;
+if (!ae||ae===document.body||typeof ae.blur!=="function") return;
+const tag=ae.tagName?ae.tagName.toLowerCase() :"";
+if (tag==="input"||tag==="textarea") return;
+ae.blur();
+} catch (err) {}
 }
 
 open() {
+this._blurActiveControl();
 if (this.sys&&typeof this.sys.isUnlocked==="function"&&!this.sys.isUnlocked()) {
 const gg=this.sys.game;
 if (gg&&gg.ui&&gg.ui.addLog) gg.ui.addLog(this.sys.getLockedMessage(),"warning");
@@ -1132,6 +1192,10 @@ this._handleResize();
 
 if (global.vanCoSettings&&typeof global.vanCoSettings.syncBgmForScreen==="function") {
 global.vanCoSettings.syncBgmForScreen("hub");
+}
+const _gBleOpen=this.sys&&this.sys.game;
+if (_gBleOpen&&_gBleOpen.combat&&typeof _gBleOpen.combat.attachExplorerBridge==="function") {
+_gBleOpen.combat.attachExplorerBridge(this,"blessed_land");
 }
 this._lastTs=performance.now();
 if (this._rafId) cancelAnimationFrame(this._rafId);
@@ -1276,155 +1340,64 @@ return this._executeFreeBlessedTeleport(tx,ty,marker);
 castGuInstanceDirect(gu) {
 const g=this.sys&&this.sys.game;
 if (!g|| !g.player|| !g.aperture|| !gu) return false;
-const plObj=g.player;
-const ap=g.aperture;
 const fullName=(global.GuSystem&&global.GuSystem.formatGuNameWithRank)?global.GuSystem.formatGuNameWithRank(gu) :gu.name;
-if (!gu.isRefined) {
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`[${gu.name}] chưa luyện hóa!`,color:"#ff9f43",life:1.2,maxLife:1.2});
-return false;
+if (gu.id==="dinh_tien_du_gu"&&global.vanCoTeleportMap) {
+if (!gu.isRefined) {this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`[${gu.name}] chưa luyện hóa!`,color:"#ff9f43",life:1.2,maxLife:1.2});return false;}
+if ((gu.hunger||0)<=0) {this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`[${gu.name}] đói (0%) — Cho ăn trong [O]!`,color:"#ff6b6b",life:1.3,maxLife:1.3});return false;}
+return this._openTeleportMap(gu,fullName);
 }
-if ((gu.hunger||0)<=0) {
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`[${gu.name}] đói (0%) — Cho ăn trong [O]!`,color:"#ff6b6b",life:1.3,maxLife:1.3});
-return false;
-}
-if ((this.guCooldowns[gu.instanceId]||0)>0) return false;
-if (!ap.hasEnoughEssence(gu.essenceCost,gu.rank,gu.path)) {
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"Thiếu Chân/Tiên Nguyên! Bấm [I] nạp thạch!",color:"#ff6b6b",life:1.3,maxLife:1.3});
-return false;
-}
-if (gu.id==="dinh_tien_du_gu"&&global.vanCoTeleportMap) return this._openTeleportMap(gu,fullName);
-const cRes=ap.consumeEssence(gu.essenceCost,gu.rank,gu.path);
-if (!cRes.success) return false;
-this.guCooldowns[gu.instanceId]=Math.max(0.35,Number(gu.cooldown||1.2));
-gu.hunger=Math.max(0,Number(((gu.hunger||100) - 0.15).toFixed(2)));
-
+if (g.combat&&typeof g.combat.activateGuInstanceDirect==="function") {
+if (!g.combat._explorerRef) g.combat.attachExplorerBridge(this,"blessed_land");
+g.player.x=this.pl.x;g.player.y=this.pl.y;
 const aim=this._getAimWorldPoint();
-const ang=Math.atan2(aim.y - this.pl.y,aim.x - this.pl.x);
-const col=gu.projectileColor||gu.visualColor||"#7ef7f0";
-const px=this.pl.x;const py=this.pl.y;
-
-// 1. Định Tiên Du — Spatial Teleport inside Blessed Land!
-if (gu.id==="dinh_tien_du_gu") {
-const dist=Math.min(680,Math.max(180,Math.hypot(aim.x - px,aim.y - py)));
-const nx=Math.max(-this.halfExtent + 30,Math.min(this.halfExtent - 30,px + Math.cos(ang)*dist));
-const ny=Math.max(-this.halfExtent + 30,Math.min(this.halfExtent - 30,py + Math.sin(ang)*dist));
-this.aoeRings.push({x:px,y:py,r:10,maxR:85,color:"#5cc995",life:0.45,maxLife:0.45});
-this.pl.x=nx;this.pl.y=ny;
-this.aoeRings.push({x:nx,y:ny,r:12,maxR:110,color:"#7ef7c4",life:0.5,maxLife:0.5});
-this.floats.push({x:nx,y:ny - 36,text:`🦋 ${fullName}!`,color:"#7ef7c4",life:1.3,maxLife:1.3});
-if (global.vanCoSfx) global.vanCoSfx.play("dash");
+const ok=g.combat.activateGuInstanceDirect(gu,aim.x,aim.y);
+if (ok) {
+const lim=Math.max(28,(this.halfExtent||2000) - 28);
+this.pl.x=Math.max(-lim,Math.min(lim,g.player.x));
+this.pl.y=Math.max(-lim,Math.min(lim,g.player.y));
+if (gu.type==="movement") this.speedBuffTimer=Math.max(this.speedBuffTimer,6.0);
+if (global.vanCoSfx) global.vanCoSfx.play(gu.type==="movement"?"dash" :"reaction");
 this._syncGuHotbar(true);
-return true;
+}
+return ok;
+}
+return false;
 }
 
-// 2. Healing Gu
-if (gu.castType==="heal") {
-const healed=plObj.heal(Math.max(25,Math.round(gu.power||50)));
-this.aoeRings.push({x:px,y:py,r:10,maxR:72,color:"#5cc995",life:0.48,maxLife:0.48});
-this.floats.push({x:px,y:py - 36,text:`💚 ${fullName} (+${healed} HP)`,color:"#5cc995",life:1.3,maxLife:1.3});
-if (global.vanCoSfx) global.vanCoSfx.play("refine_ok");
+castKillerMoveDirect(move) {
+const g=this.sys&&this.sys.game;
+if (!g|| !g.player|| !g.aperture|| !move) return false;
+if (g.combat&&typeof g.combat.activateKillerMoveDirect==="function") {
+if (!g.combat._explorerRef) g.combat.attachExplorerBridge(this,"blessed_land");
+g.player.x=this.pl.x;g.player.y=this.pl.y;
+const aim=this._getAimWorldPoint();
+const ok=g.combat.activateKillerMoveDirect(move,aim.x,aim.y);
+if (ok) {
+const lim=Math.max(28,(this.halfExtent||2000) - 28);
+this.pl.x=Math.max(-lim,Math.min(lim,g.player.x));
+this.pl.y=Math.max(-lim,Math.min(lim,g.player.y));
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
 this._syncGuHotbar(true);
-return true;
 }
-
-// 3. Defensive Shield Gu
-if (gu.type==="defensive") {
-const shHp=Math.max(40,Math.round((gu.shieldAmount||gu.power||60)*1.2));
-plObj.addBuff({id:`buff_${gu.id}`,name:fullName,icon:gu.icon||"🛡️",duration:gu.buffDuration||10,shieldHp:shHp,statMods:{def:Math.round((gu.power||20)*0.4)},visualColor:col});
-this.aoeRings.push({x:px,y:py,r:14,maxR:68,color:col,life:0.45,maxLife:0.45});
-this.floats.push({x:px,y:py - 36,text:`🛡️ ${fullName} (+${shHp} Khiên)`,color:col,life:1.3,maxLife:1.3});
-if (global.vanCoSfx) global.vanCoSfx.play("click");
-this._syncGuHotbar(true);
-return true;
+return ok;
 }
-
-// 4. Movement Gu (Dash + Speed Boost!)
-if (gu.type==="movement") {
-const dashDist=185 + (gu.rank||1)*24;
-this.aoeRings.push({x:px,y:py,r:10,maxR:58,color:col,life:0.35,maxLife:0.35});
-this.pl.x=Math.max(-this.halfExtent + 28,Math.min(this.halfExtent - 28,px + Math.cos(ang)*dashDist));
-this.pl.y=Math.max(-this.halfExtent + 28,Math.min(this.halfExtent - 28,py + Math.sin(ang)*dashDist));
-this.speedBuffTimer=Math.max(this.speedBuffTimer,6.0);
-this.aoeRings.push({x:this.pl.x,y:this.pl.y,r:10,maxR:65,color:col,life:0.4,maxLife:0.4});
-this.floats.push({x:this.pl.x,y:this.pl.y - 36,text:`💨 ${fullName}!`,color:col,life:1.2,maxLife:1.2});
-if (global.vanCoSfx) global.vanCoSfx.play("dash");
-this._syncGuHotbar(true);
-return true;
-}
-
-// 5. AoE / Offensive / Projectile Gu — Fires visual energy into Blessed Land & shatters rocks / rustles trees!
-if (gu.castType==="aoe_cursor"||gu.castType==="aoe_self") {
-const dist=gu.castType==="aoe_self"?0 :Math.min(gu.range||340,Math.hypot(aim.x - px,aim.y - py));
-const tx=px + Math.cos(ang)*dist;
-const ty=py + Math.sin(ang)*dist;
-const rad=Math.max(68,gu.radius||90);
-const _gVfx=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveGuProfile(gu) :null;
-this.aoeRings.push({x:tx,y:ty,r:12,maxR:rad,color:col,path:gu.path,vfxStyle:_gVfx?_gVfx.aoeStyle :null,life:0.5,maxLife:0.5});
-this._damageBlessedPropsInRadius(tx,ty,rad,gu.power||60);
-this.floats.push({x:tx,y:ty - 30,text:`✨ ${fullName}`,color:col,life:1.1,maxLife:1.1});
-} else {
-const shots=Math.min(5,1 + Math.floor((gu.rank||1)/3));
-const spread=(shots - 1)*0.16;
-for (let i=0;i<shots;i++) {
-const off=shots===1?0 : -spread*0.5 + (spread / (shots - 1))*i;
-const a=ang + off;
-this.projectiles.push({
-x:px + Math.cos(a)*18,y:py - (this.pl.z||0) + Math.sin(a)*18,
-vx:Math.cos(a)*(gu.projectileSpeed||520),vy:Math.sin(a)*(gu.projectileSpeed||520),
-r:Math.min(20,Math.max(8,(gu.radius||12)*0.75)),
-color:col,power:gu.power||45,life:Math.min(1.4,(gu.range||360)/480 + 0.35),maxLife:1.4
-});
-}
-this.floats.push({x:px,y:py - 34,text:`⚡ ${fullName}`,color:col,life:0.95,maxLife:0.95});
-}
-if (global.vanCoSfx) global.vanCoSfx.play("reaction");
-this._syncGuHotbar(true);
-return true;
+return false;
 }
 
 _castEquippedKillerSlot(kIdx) {
 const g=this.sys&&this.sys.game;
 const gs=g&&g.guSystem;
-const ap=g&&g.aperture;
-if (!gs|| !ap) return false;
+if (!gs) return false;
 const move=gs.getEquippedKillerMoveAt(kIdx);
 if (!move) {
 this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:`Ô Sát Chiêu ${["Z","X","C","V"][kIdx]} chưa gán!`,color:"#ff9f43",life:1.1,maxLife:1.1});
 return false;
 }
-if ((this.killerCooldowns[move.id]||0)>0) return false;
-const mRank=move.moveRank||(move.isImmortal?6 :1);
-if (!ap.hasEnoughEssence(move.essenceCost,mRank,move.path)) {
-this.floats.push({x:this.pl.x,y:this.pl.y - 34,text:"Thiếu Chân/Tiên Nguyên! Bấm [I] nạp thạch!",color:"#ff6b6b",life:1.3,maxLife:1.3});
-return false;
-}
-ap.consumeEssence(move.essenceCost,mRank,move.path);
-this.killerCooldowns[move.id]=Math.max(1.5,Number(move.cooldown||5.0));
-
-const aim=this._getAimWorldPoint();
-const ang=Math.atan2(aim.y - this.pl.y,aim.x - this.pl.x);
-const col=(move.combatProfile&&move.combatProfile.primaryColor)||"#ffd700";
-const _kmV=global.VanCoSkillVfx?global.VanCoSkillVfx.resolveKillerMoveVisuals(move,move.combatProfile) :null;
-const px=this.pl.x;const py=this.pl.y;
-const cnt=Math.min(9,4 + mRank);
-for (let i=0;i<cnt;i++) {
-const a=ang + (i - (cnt - 1)*0.5)*0.16;
-this.projectiles.push({
-x:px + Math.cos(a)*22,y:py - (this.pl.z||0) + Math.sin(a)*22,
-vx:Math.cos(a)*580,vy:Math.sin(a)*580,
-r:13,color:col,power:(move.power||120),life:1.15,maxLife:1.15
-});
-}
-this.aoeRings.push({x:px,y:py,r:18,maxR:155,color:col,life:0.55,maxLife:0.55});
-this._damageBlessedPropsInRadius(px,py,155,move.power||120);
-this.floats.push({x:px,y:py - 42,text:`⚡ Sát Chiêu: ${move.name}!`,color:"#ffd700",life:1.4,maxLife:1.4});
-if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
-this._syncGuHotbar(true);
-return true;
+return this.castKillerMoveDirect(move);
 }
 
-_damageBlessedPropsInRadius(wx,wy,rad,power) {
-if (this.calamity&&this.calamity.isActive()) this.calamity.damageEyesInRadius(wx,wy,rad,power);
+_damageBlessedPropsInRadius(wx,wy,rad,power,rocksOnly=false) {
+if (!rocksOnly&&this.calamity&&this.calamity.isActive()) this.calamity.damageEyesInRadius(wx,wy,rad,power);
 const c0x=Math.floor((wx - rad - 24)/CHUNK_PX);
 const c1x=Math.floor((wx + rad + 24)/CHUNK_PX);
 const c0y=Math.floor((wy - rad - 24)/CHUNK_PX);
@@ -1473,74 +1446,37 @@ const bar=this._screen&&this._screen.querySelector("#ble-gu-hotbar");
 const g=this.sys&&this.sys.game;
 const gs=g&&g.guSystem;
 if (!bar|| !gs) return;
+const getGuCd=(id)=>Math.max(this.guCooldowns[id]||0,(g.combat&&typeof g.combat.getGuCooldownRemaining==="function")?g.combat.getGuCooldownRemaining(id) :0);
+const getKmCd=(id)=>Math.max(this.killerCooldowns[id]||0,(g.combat&&typeof g.combat.getKillerMoveCooldownRemaining==="function")?g.combat.getKillerMoveCooldownRemaining(id) :0);
 const sigParts=[];
-for (let i=0;i<8;i++) {
-const gu=gs.getEquippedGuAt(i);
-const cd=gu?Math.ceil((this.guCooldowns[gu.instanceId]||0)*10) :0;
-sigParts.push(gu?`${gu.instanceId}:${cd}` :"_");
-}
-for (let k=0;k<4;k++) {
-const mv=gs.getEquippedKillerMoveAt(k);
-const cd=mv?Math.ceil((this.killerCooldowns[mv.id]||0)*10) :0;
-sigParts.push(mv?`${mv.id}:${cd}` :"_");
-}
-const _ghSig=g&&g.guHouse?`${g.guHouse.isBoarded?1 :0}:${g.guHouse.activeSlotIdx}:${g.guHouse.equippedHouseSlots.join(",")}` :"";
-sigParts.push(_ghSig);
+for (let i=0;i<8;i++) {const gu=gs.getEquippedGuAt(i);sigParts.push(gu?`${gu.instanceId}:${Math.ceil(getGuCd(gu.instanceId)*10)}` :"_");}
+for (let k=0;k<4;k++) {const mv=gs.getEquippedKillerMoveAt(k);sigParts.push(mv?`${mv.id}:${Math.ceil(getKmCd(mv.id)*10)}` :"_");}
+const gh=g&&g.guHouse;
+if (gh) sigParts.push(`${gh.isBoarded?1 :0}:${gh.activeSlotIdx}:${gh.equippedHouseSlots.join(",")}`);
 const sig=sigParts.join("|");
 if (!force&&this._lastHotbarSig===sig) return;
 this._lastHotbarSig=sig;
 
 const guBtns=[];
 for (let i=0;i<8;i++) {
-const gu=gs.getEquippedGuAt(i);
-const cd=gu?(this.guCooldowns[gu.instanceId]||0) :0;
+const gu=gs.getEquippedGuAt(i);const cd=gu?getGuCd(gu.instanceId) :0;
 const art=gu?(global.vanCoGuArt?global.vanCoGuArt.renderImgHtml(gu,22,"gu-inline-art") :gu.icon) :"—";
-guBtns.push(`<button class="ble-gu-slot ${gu?"filled" :"empty"} ${cd>0?"on-cd" :""}" data-gslot="${i}" title="${gu?`${gu.name} (${gu.rank}C) — Phím ${i + 1}` :`Ô ${i + 1} trống — Bấm [O] lắp Cổ`}">
-<span class="ble-slot-k">${i + 1}</span>
-<span class="ble-slot-art">${art}</span>
-${cd>0?`<span class="ble-slot-cd">${cd.toFixed(1)}s</span>` :""}
-</button>`);
+guBtns.push(`<button class="ble-gu-slot ${gu?"filled" :"empty"} ${cd>0?"on-cd" :""}" data-gslot="${i}" title="${gu?gu.name :"Trống"}"><span class="ble-slot-k">${i + 1}</span><span class="ble-slot-art">${art}</span>${cd>0?`<span class="ble-slot-cd">${cd.toFixed(1)}s</span>` :""}</button>`);
 }
-const kmKeys=["Z","X","C","V"];
-const kmBtns=[];
+const kmKeys=["Z","X","C","V"];const kmBtns=[];
 for (let k=0;k<4;k++) {
-const mv=gs.getEquippedKillerMoveAt(k);
-const cd=mv?(this.killerCooldowns[mv.id]||0) :0;
-kmBtns.push(`<button class="ble-km-slot ${mv?"filled" :"empty"} ${cd>0?"on-cd" :""}" data-kslot="${k}" title="${mv?`Sát Chiêu: ${mv.name} — Phím ${kmKeys[k]}` :`Sát Chiêu ${kmKeys[k]} trống`}">
-<span class="ble-slot-k">${kmKeys[k]}</span>
-<span class="ble-slot-art">${mv?"⚡" :"—"}</span>
-${cd>0?`<span class="ble-slot-cd">${cd.toFixed(1)}s</span>` :""}
-</button>`);
+const mv=gs.getEquippedKillerMoveAt(k);const cd=mv?getKmCd(mv.id) :0;
+kmBtns.push(`<button class="ble-km-slot ${mv?"filled" :"empty"} ${cd>0?"on-cd" :""}" data-kslot="${k}" title="${mv?mv.name :"Chưa gán"}"><span class="ble-slot-k">${kmKeys[k]}</span><span class="ble-slot-art">${mv?(mv.icon||"⚡") :"—"}</span>${cd>0?`<span class="ble-slot-cd">${cd.toFixed(1)}s</span>` :""}</button>`);
 }
-const gh=g&&g.guHouse;
-let ghBtns=[];
+const ghBtns=[];
 if (gh) {
 gh._autoFillSlotsIfEmpty();
 for (let hi=0;hi<3;hi++) {
-const hc=gh.getSlotConfig(hi);
-const isAct=Boolean(gh.isBoarded&&gh.activeSlotIdx===hi);
-ghBtns.push(`<button class="ble-gh-slot ${hc?"filled" :"empty"} ${isAct?"is-boarded" :""}" data-ghslot="${hi}" title="${hc?`Tiên Cổ Ốc Ô ${hi + 1}: ${hc.tpl.name}` :`Ô Cổ Ốc ${hi + 1} trống — Bấm [O] lắp`}">
-<span class="ble-slot-k">Ốc${hi + 1}</span>
-<span class="ble-slot-art">${hc?hc.tpl.icon :"🏛️"}</span>
-</button>`);
+const hc=gh.getSlotConfig(hi);const isAct=Boolean(gh.isBoarded&&gh.activeSlotIdx===hi);
+ghBtns.push(`<button class="ble-gh-slot ${hc?"filled" :"empty"} ${isAct?"is-boarded" :""}" data-ghslot="${hi}" title="${hc?hc.tpl.name :"Ô Cổ Ốc Trống"}"><span class="ble-slot-k">Ốc${hi + 1}</span><span class="ble-slot-art">${hc?hc.tpl.icon :"🏛️"}</span></button>`);
 }
 }
 bar.innerHTML=`<div class="ble-slots-row">${guBtns.join("")}<span class="ble-slot-sep"></span>${kmBtns.join("")}${ghBtns.length?`<span class="ble-slot-sep"></span>${ghBtns.join("")}` :""}</div>`;
-bar.querySelectorAll("[data-gslot]").forEach(btn=>{
-btn.addEventListener("click",(e)=>{e.stopPropagation();this._castEquippedGuSlot(parseInt(btn.getAttribute("data-gslot"),10));});
-});
-bar.querySelectorAll("[data-kslot]").forEach(btn=>{
-btn.addEventListener("click",(e)=>{e.stopPropagation();this._castEquippedKillerSlot(parseInt(btn.getAttribute("data-kslot"),10));});
-});
-bar.querySelectorAll("[data-ghslot]").forEach(btn=>{
-btn.addEventListener("click",(e)=>{
-e.stopPropagation();
-const gh=g&&g.guHouse;
-const idx=parseInt(btn.getAttribute("data-ghslot"),10);
-if (gh&&gh.getSlotConfig(idx)) gh.activateHouseSlot(idx,true);
-else if (global.vanCoQuickBag) global.vanCoQuickBag.open("gu_house");
-});
-});
 }
 
 _triggerJump() {
@@ -1771,13 +1707,36 @@ if (this._lastCoordStr!==nextC) {this._lastCoordStr=nextC;cEl.textContent=nextC;
 }
 const eEl=this._screen&&this._screen.querySelector("#ble-ess-pill");
 const gRef=this.sys&&this.sys.game;
-if (eEl&&gRef&&gRef.aperture&&gRef.player) {
-const ap=gRef.aperture;
-const essStr=ap.isImmortal
-?`🌟 ${Number((ap.immortalEssence&&ap.immortalEssence[ap.rank])||0).toFixed(1)}`
-:`💧 ${Math.floor(ap.currentEssence||0)}%`;
-const nextE=`❤️ ${Math.ceil(gRef.player.hp)}/${Math.ceil(gRef.player.maxHp)} • ${essStr}`;
-if (this._lastEssStr!==nextE) {this._lastEssStr=nextE;eEl.textContent=nextE;}
+if (gRef&&gRef.aperture&&gRef.player) {
+const ap=gRef.aperture;const plO=gRef.player;
+const hpCur=Math.max(0,Math.ceil(plO.hp||0));
+const hpMax=Math.max(1,Math.ceil(plO.maxHp||100));
+const hpPct=Math.max(0,Math.min(100,(plO.hp / hpMax)*100));
+let shTot=0;
+if (Array.isArray(plO.activeBuffs)) for (const bf of plO.activeBuffs) if (bf.shieldHp>0) shTot +=bf.shieldHp;
+if (gRef.guHouse&&gRef.guHouse.isBoarded&&gRef.guHouse.shieldHp>0) shTot +=gRef.guHouse.shieldHp;
+const shPct=Math.min(100,(shTot / hpMax)*100);
+const essStr=ap.isImmortal?`🌟 ${Number((ap.immortalEssence&&ap.immortalEssence[ap.rank])||0).toFixed(1)} Tiên Nguyên` :`💧 ${Math.floor(ap.currentEssence||0)}% Chân Nguyên`;
+const essPct=ap.isImmortal?100 :Math.max(0,Math.min(100,ap.currentEssence||0));
+const nextE=`❤️ ${hpCur}/${hpMax} • ${ap.isImmortal?`🌟 ${Number((ap.immortalEssence&&ap.immortalEssence[ap.rank])||0).toFixed(1)}` :`💧 ${Math.floor(ap.currentEssence||0)}%`}`;
+if (eEl&&this._lastEssStr!==nextE) {this._lastEssStr=nextE;eEl.textContent=nextE;}
+const _isPseudoBle=typeof ap.isPseudoVenerable==="function"&&ap.isPseudoVenerable();
+const hpSig=`${hpCur}/${hpMax}/${Math.round(shTot)}/${essStr}/${ap.rank}/${ap.subStage}`;
+if (this._lastHpHudSig!==hpSig&&this._screen) {
+this._lastHpHudSig=hpSig;
+const rEl=this._screen.querySelector("#ble-hp-realm");
+const tEl=this._screen.querySelector("#ble-hp-txt");
+const fEl=this._screen.querySelector("#ble-hp-fill");
+const sEl=this._screen.querySelector("#ble-sh-fill");
+const efEl=this._screen.querySelector("#ble-ess-fill");
+const esEl=this._screen.querySelector("#ble-ess-sub");
+if (rEl) rEl.textContent=_isPseudoBle?"Á Tôn" :(ap.rank>=9?"9C Tôn" :`${ap.rank||6}C`);
+if (tEl) tEl.textContent=`❤️ ${hpCur}/${hpMax}${shTot>0?` (+${Math.round(shTot)}🛡️)` :""}`;
+if (fEl) fEl.style.width=`${hpPct.toFixed(1)}%`;
+if (sEl) sEl.style.width=`${shPct.toFixed(1)}%`;
+if (efEl) efEl.style.width=`${essPct.toFixed(1)}%`;
+if (esEl) esEl.textContent=essStr;
+}
 }
 this._syncGuHotbar(false);
 }
@@ -1787,8 +1746,19 @@ this._rafId=requestAnimationFrame((nts)=>this._loop(nts));
 _update(dt) {
 const pl=this.pl;
 const gRef=this.sys&&this.sys.game;
-if (gRef&&gRef.aperture&&gRef.player) gRef.aperture.update(dt,gRef.player);
+if (gRef&&gRef.aperture&&gRef.player) {
+gRef.aperture.update(dt,gRef.player);
+if (gRef.player.hp>0&&gRef.player.hp<gRef.player.maxHp&& !gRef.player.postDeathWounded&&gRef.guSystem&&typeof gRef.guSystem.getRolePassiveBonuses==="function") {
+const _blReg=gRef.guSystem.getRolePassiveBonuses().hpRegenPctPerSec||0;
+if (_blReg>0) gRef.player.hp=Math.min(gRef.player.maxHp,gRef.player.hp + gRef.player.maxHp*_blReg*dt);
+}
+}
 if (gRef&&gRef.guHouse) gRef.guHouse.update(dt);
+if (gRef&&gRef.combat&&typeof gRef.combat.syncExplorerFrame==="function") {
+const _zB=this.cam.zoom||1.0;
+const _vWB=(this._viewW||860)/_zB;const _vHB=(this._viewH||540)/_zB;
+gRef.combat.syncExplorerFrame(dt,this.cam.x - _vWB*0.5,this.cam.y - _vHB*0.5,_vWB,_vHB,_zB);
+}
 if (this.speedBuffTimer>0) this.speedBuffTimer=Math.max(0,this.speedBuffTimer - dt);
 for (const k of Object.keys(this.guCooldowns)) {
 this.guCooldowns[k]=Math.max(0,this.guCooldowns[k] - dt);
@@ -1841,7 +1811,9 @@ const l=Math.hypot(mx,my)||1;mx /=l;my /=l;
 pl.facing=global.CharacterArtRenderer?global.CharacterArtRenderer.facingFromVector(mx,my,pl.facing) :"down";
 pl.walkPhase=(pl.walkPhase||0) + dt*(this.speedModeIdx>=1?13 :9.8);
 const _baseSpdM=(this.speedModeIdx>=1&&this._cachedFlightInfo&&this._cachedFlightInfo.canFly)?this._cachedFlightInfo.flyMult :1.0;
-const mult=_baseSpdM*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isSwimming?0.68 :1.0));
+const _blRoleB=(gRef&&gRef.guSystem&&typeof gRef.guSystem.getRolePassiveBonuses==="function")?gRef.guSystem.getRolePassiveBonuses() :null;
+const _blSpdRoleM=(_blRoleB&&_blRoleB.explorerSpdMult)?_blRoleB.explorerSpdMult :1.0;
+const mult=_baseSpdM*_blSpdRoleM*(this.speedBuffTimer>0?1.35 :1.0)*(pl.z>4?1.08 :(pl.isSwimming?0.68 :1.0));
 pl._subX=(pl._subX||0) + mx*pl.spd*mult*dt;
 pl._subY=(pl._subY||0) + my*pl.spd*mult*dt;
 const rawCandX=pl.x + pl._subX;
@@ -2373,6 +2345,10 @@ ctx.font="bold 13px Georgia";ctx.textAlign="center";
 for (const ft of this.floats) {
 ctx.save();ctx.globalAlpha=ft.life/ft.maxLife;ctx.fillStyle=ft.color;ctx.fillText(ft.text,ft.x - camX,ft.y - camY);ctx.restore();
 }
+const _gBleVfx=this.sys&&this.sys.game;
+if (_gBleVfx&&_gBleVfx.combat&&typeof _gBleVfx.combat.renderExplorerVfx==="function") {
+_gBleVfx.combat.renderExplorerVfx(ctx,camX,camY,viewW,viewH,z,this._dpr||1,W);
+}
 ctx.restore();
 
 // FULL-WORLD PROCEDURAL BIOME & RIVER MINIMAP HUD (displays unique non-repeating continents!)
@@ -2405,6 +2381,10 @@ ctx.restore();
 
 close() {
 this.active=false;
+const _gBleCls=this.sys&&this.sys.game;
+if (_gBleCls&&_gBleCls.combat&&typeof _gBleCls.combat.detachExplorerBridge==="function") {
+_gBleCls.combat.detachExplorerBridge();
+}
 if (this._rafId) {cancelAnimationFrame(this._rafId);this._rafId=null;}
 this.keys={};
 if (this._joy&&this._joy.reset) this._joy.reset();

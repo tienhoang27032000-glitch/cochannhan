@@ -12,8 +12,10 @@ this.reset();
 }
 
 reset() {
-// 5x4 grid (20 plots); center plot (row 1..2, col 2) is open or buildable; give 1 starter Spirit Spring!
-this.plots=new Array(D.GRID_COLS*D.GRID_ROWS).fill(null);
+this.expansionTier=0; // 0..4 => 5x4 (20) -> 5x5 (25) -> 6x5 (30) -> 7x5 (35) -> 8x5 (40)
+this.totalExpansionsDone=0;
+const dims=this.getGridDims();
+this.plots=new Array(dims.cols*dims.rows).fill(null);
 this.plots[7]={typeId:"spirit_spring",level:1,beastUid:null}; // Center-ish starter Nguyên Tuyền!
 this.formationLevel=1; // 1..5
 this.selectedPlotIdx=7;
@@ -57,8 +59,15 @@ _denyLocked() {
 return {success:false,locked:true,message:this.getLockedMessage()};
 }
 
-_rcToIdx(r,c) {return r*D.GRID_COLS + c;}
-_idxToRC(idx) {return {r:Math.floor(idx / D.GRID_COLS),c:idx % D.GRID_COLS};}
+getGridDims() {
+const cfg=(D&&typeof D.getPlotTierConfig==="function")?D.getPlotTierConfig(this.expansionTier||0) :{cols:D.GRID_COLS,rows:D.GRID_ROWS,maxPlots:D.GRID_COLS*D.GRID_ROWS,maxWildlife:12};
+return {cols:cfg.cols||D.GRID_COLS,rows:cfg.rows||D.GRID_ROWS,maxPlots:cfg.maxPlots||(cfg.cols*cfg.rows),maxWildlife:cfg.maxWildlife||12,tierCfg:cfg};
+}
+getMaxWildlifeCap() {
+return this.getGridDims().maxWildlife||12;
+}
+_rcToIdx(r,c) {const cols=this.getGridDims().cols;return r*cols + c;}
+_idxToRC(idx) {const cols=this.getGridDims().cols;return {r:Math.floor(idx / cols),c:idx % cols};}
 
 getBuildingCount() {
 let n=0;
@@ -75,7 +84,8 @@ let bonus=0;
 const links=[];
 for (const [dr,dc] of dirs) {
 const nr=r + dr;const nc=c + dc;
-if (nr<0||nr>=D.GRID_ROWS||nc<0||nc>=D.GRID_COLS) continue;
+const _gdS=this.getGridDims();
+if (nr<0||nr>=_gdS.rows||nc<0||nc>=_gdS.cols) continue;
 const nIdx=this._rcToIdx(nr,nc);
 const nb=this.plots[nIdx];
 if (!nb) continue;
@@ -106,14 +116,15 @@ return {mult:Number((1 + bonus).toFixed(2)),links};
 
 getAllSynergyEdges() {
 const edges=[];
-for (let r=0;r<D.GRID_ROWS;r++) {
-for (let c=0;c<D.GRID_COLS;c++) {
+const _gdE=this.getGridDims();
+for (let r=0;r<_gdE.rows;r++) {
+for (let c=0;c<_gdE.cols;c++) {
 const idx=this._rcToIdx(r,c);
 const p=this.plots[idx];
 if (!p) continue;
 for (const [dr,dc] of [[0,1],[1,0]]) {
 const nr=r + dr;const nc=c + dc;
-if (nr>=D.GRID_ROWS||nc>=D.GRID_COLS) continue;
+if (nr>=_gdE.rows||nc>=_gdE.cols) continue;
 const nIdx=this._rcToIdx(nr,nc);
 const nb=this.plots[nIdx];
 if (!nb) continue;
@@ -418,8 +429,9 @@ if (!pl|| !C) return {success:false,message:"Hệ thống chưa sẵn sàng."};
 const sp=C.getSpecies(speciesId);
 if (!sp) return {success:false,message:"Không xác định được loài sinh vật."};
 if (!Array.isArray(this.tamedWildlife)) this.tamedWildlife=[];
-if (this.tamedWildlife.length>=12) {
-return {success:false,message:`${this.getLandTypeName()} đã đạt tối đa 12 Linh Thú thuần dưỡng! Hãy phóng sinh bớt trước.`};
+const maxWCap=this.getMaxWildlifeCap();
+if (this.tamedWildlife.length>=maxWCap) {
+return {success:false,message:`${this.getLandTypeName()} đã đạt tối đa ${maxWCap} Linh Thú thuần dưỡng! Hãy Khai Hoang mở rộng lưới ô Phúc Địa để tăng sức chứa hoặc phóng sinh bớt.`};
 }
 const foodId=sp.favoriteFood||"spirit_herb";
 const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
@@ -520,6 +532,200 @@ this.worldSeed=Math.floor(100000 + Math.random()*900000000);
 if (this.game&&this.game.autoSaveNow) this.game.autoSaveNow("blessed_seed_reroll");
 return this.worldSeed;
 }
+
+// ============================================================================
+// BLESSED LAND EXPANSION: PLOT GRID EXPANSION (20 -> 40) & 6 ACRE METHODS!
+// ============================================================================
+_syncExplorerAfterExpansion() {
+if (this.explorer&&typeof this.explorer._computeWorldExtent==="function") {
+this.explorer._computeWorldExtent();
+}
+}
+
+expandPlotGrid() {
+if (!this.isUnlocked()) return this._denyLocked();
+const g=this.game;
+const pl=g&&g.player;
+const ap=g&&g.aperture;
+if (!pl|| !ap|| !ap.immortalAperture) return {success:false,message:"Chưa khai mở Tiên Khiếu!"};
+const tiers=D.PLOT_EXPANSION_TIERS||[];
+const curTier=Math.max(0,Math.min(tiers.length - 1,this.expansionTier||0));
+if (curTier>=tiers.length - 1) {
+return {success:false,message:`Lưới ô ${this.getLandTypeName()} đã khai hoang đạt cực hạn (${this.plots.length} ô)!`};
+}
+const curCfg=tiers[curTier];
+const nextCfg=tiers[curTier + 1];
+const curAcres=Math.floor(ap.immortalAperture.spaceAcres||0);
+if (curAcres<nextCfg.reqAcres) {
+return {success:false,message:`Diện tích chưa đủ để khai hoang! Cần đạt tối thiểu ${nextCfg.reqAcres.toLocaleString("vi-VN")} mẫu (Hiện có: ${curAcres.toLocaleString("vi-VN")} mẫu). Hãy mở rộng diện tích trước!`};
+}
+if (pl.primevalStones<nextCfg.costStones) {
+return {success:false,message:`Thiếu Nguyên Thạch (Cần 💎 ${nextCfg.costStones.toLocaleString("vi-VN")})!`};
+}
+if (nextCfg.costImmortal>0&&(pl.immortalStones||0)<nextCfg.costImmortal) {
+return {success:false,message:`Thiếu Tiên Nguyên Thạch (Cần 🌟 ${nextCfg.costImmortal})!`};
+}
+
+pl.primevalStones -=nextCfg.costStones;
+if (nextCfg.costImmortal>0) pl.consumeItem("immortal_stone",nextCfg.costImmortal);
+
+const oldCols=curCfg.cols;
+const oldRows=curCfg.rows;
+const newCols=nextCfg.cols;
+const newRows=nextCfg.rows;
+const newPlots=new Array(newCols*newRows).fill(null);
+const idxRemap=new Map();
+for (let r=0;r<oldRows;r++) {
+for (let c=0;c<oldCols;c++) {
+const oldIdx=r*oldCols + c;
+const newIdx=r*newCols + c;
+newPlots[newIdx]=this.plots[oldIdx]||null;
+idxRemap.set(oldIdx,newIdx);
+}
+}
+this.plots=newPlots;
+this.expansionTier=curTier + 1;
+this.totalExpansionsDone=(this.totalExpansionsDone||0) + 1;
+if (idxRemap.has(this.selectedPlotIdx)) this.selectedPlotIdx=idxRemap.get(this.selectedPlotIdx);
+if (Array.isArray(this.tamedWildlife)) {
+for (const tw of this.tamedWildlife) {
+if (tw&&typeof tw.assignedPlotIdx==="number"&&idxRemap.has(tw.assignedPlotIdx)) {
+tw.assignedPlotIdx=idxRemap.get(tw.assignedPlotIdx);
+}
+}
+}
+if (nextCfg.bonusAcres>0) {
+ap.immortalAperture.spaceAcres=(ap.immortalAperture.spaceAcres||2500) + nextCfg.bonusAcres;
+}
+this._syncExplorerAfterExpansion();
+if (g.autoSaveNow) g.autoSaveNow("blessed_expand_grid");
+return {
+success:true,
+message:`🏗️ [KHAI HOANG THÀNH CÔNG] ${this.getLandTypeName()} mở rộng lên 【${nextCfg.name}】 (${nextCfg.maxPlots} ô xây dựng • tối đa ${nextCfg.maxWildlife} Linh Thú • +${nextCfg.bonusAcres.toLocaleString("vi-VN")} mẫu)!`
+};
+}
+
+executeLandExpansion(methodId) {
+if (!this.isUnlocked()) return this._denyLocked();
+const g=this.game;
+const pl=g&&g.player;
+const ap=g&&g.aperture;
+if (!pl|| !ap|| !ap.immortalAperture) return {success:false,message:"Chưa khai mở Tiên Khiếu!"};
+const m=(D.EXPANSION_METHODS||[]).find(x=>x.id===methodId);
+if (!m) return {success:false,message:"Phương pháp mở rộng không tồn tại."};
+
+const curRank=ap.rank||6;
+if (curRank<m.reqRank) {
+return {success:false,message:`Cần tu vi tối thiểu ${m.reqRank} Chuyển để thực hiện 【${m.name}】!`};
+}
+const mainPath=pl.mainPath||"Lực Đạo";
+const attProg=(typeof pl.getPathAttainmentProgress==="function")?pl.getPathAttainmentProgress(mainPath) :{index:0,name:"Phàm Cấp"};
+if (m.reqAttainIndex>0&&attProg.index<m.reqAttainIndex) {
+return {success:false,message:`Cần Cảnh Giới Lĩnh Ngộ lưu phái chính (${mainPath}) đạt tối thiểu 【${m.reqAttainLabel}】 để thôn tính không gây phản phệ! (Hiện tại: ${attProg.name})`};
+}
+if (m.costMental>0&&(pl.mental||0)<m.costMental) {
+return {success:false,message:`Tinh Thần Lực không đủ (Cần 🧠 ${m.costMental}, hiện có ${Math.floor(pl.mental||0)})!`};
+}
+if (m.costHumanQi>0&&(ap.humanQi||0)<m.costHumanQi) {
+return {success:false,message:`Nhân Khí không đủ (Cần ☯ ${m.costHumanQi}, hiện có ${Math.floor(ap.humanQi||0)})!`};
+}
+if (m.costEssenceBeads>0) {
+const curEss=Number((ap.immortalEssence&&ap.immortalEssence[curRank])||0);
+if (curEss<m.costEssenceBeads) {
+const eName=ap.getEssenceQualityName?ap.getEssenceQualityName() :"Tiên Nguyên";
+return {success:false,message:`Thiếu ${eName} (Cần ${m.costEssenceBeads} viên, hiện có ${curEss.toFixed(1)} viên)!`};
+}
+}
+
+let useAltItems=false;
+if (m.altItemId) {
+const has1=pl.getItemCount(m.altItemId)>=(m.altItemCount||1);
+const has2= !m.altItem2Id||(pl.getItemCount(m.altItem2Id)>=(m.altItem2Count||1));
+if (has1&&has2) useAltItems=true;
+}
+
+const usedMatList=[];
+if (m.anyMaterialCount>0&&Array.isArray(m.materialPool)) {
+let totalAvail=0;
+for (const mid of m.materialPool) totalAvail +=pl.getItemCount(mid);
+if (totalAvail<m.anyMaterialCount) {
+return {success:false,message:`Cần ít nhất ${m.anyMaterialCount} Cổ Tài (khoáng thạch, linh thảo, cốt tủy hoặc Đãng Hồn Thạch) để bồi đắp địa mạch! (Hiện có: ${totalAvail})`};
+}
+}
+
+if (!useAltItems) {
+if (m.costStones>0&&pl.primevalStones<m.costStones) {
+return {success:false,message:`Thiếu Nguyên Thạch (Cần 💎 ${m.costStones.toLocaleString("vi-VN")}${m.altItemId?" hoặc dùng Mảnh Vỡ tương ứng" :""})!`};
+}
+if (m.costImmortal>0&&(pl.immortalStones||0)<m.costImmortal) {
+return {success:false,message:`Thiếu Tiên Nguyên Thạch (Cần 🌟 ${m.costImmortal}${m.altItemId?" hoặc dùng Mảnh Vỡ tương ứng" :""})!`};
+}
+}
+
+if (m.costMental>0) pl.mental=Math.max(0,pl.mental - m.costMental);
+if (m.costHumanQi>0) ap.humanQi=Math.max(0,ap.humanQi - m.costHumanQi);
+if (m.costEssenceBeads>0) {
+ap.immortalEssence[curRank]=Math.max(0,Number(((ap.immortalEssence[curRank]||0) - m.costEssenceBeads).toFixed(2)));
+}
+if (useAltItems) {
+pl.consumeItem(m.altItemId,m.altItemCount||1);
+if (m.altItem2Id) pl.consumeItem(m.altItem2Id,m.altItem2Count||1);
+} else {
+if (m.costStones>0) pl.primevalStones -=m.costStones;
+if (m.costImmortal>0) pl.consumeItem("immortal_stone",m.costImmortal);
+}
+if (m.anyMaterialCount>0&&Array.isArray(m.materialPool)) {
+let rem=m.anyMaterialCount;
+const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
+for (const mid of m.materialPool) {
+if (rem<=0) break;
+const have=pl.getItemCount(mid);
+if (have>0) {
+const take=Math.min(have,rem);
+pl.consumeItem(mid,take);
+rem -=take;
+const meta=itemDb[mid]||{name:mid};
+usedMatList.push(`${take}x ${meta.name}`);
+}
+}
+}
+
+let totalAcres=m.acresGain||300;
+if (m.spaceMarkScale>0) {
+const spaceMarks=typeof pl.getEffectiveDaoMarks==="function"?pl.getEffectiveDaoMarks("Không Gian Đạo") :0;
+const extraSpace=Math.min(6500,Math.round(spaceMarks*m.spaceMarkScale));
+totalAcres +=extraSpace;
+}
+ap.immortalAperture.spaceAcres=(ap.immortalAperture.spaceAcres||2500) + totalAcres;
+
+const targetDaoPath=m.daoPathMode==="space"?"Không Gian Đạo" :mainPath;
+if (m.daoMarksGain>0) pl.addDaoMarks(targetDaoPath,m.daoMarksGain);
+if (m.expGain>0&&typeof pl.addPathAttainmentExp==="function") pl.addPathAttainmentExp(targetDaoPath,m.expGain);
+if (m.stabilityRestore>0) {
+ap.immortalAperture.originCoreStability=Math.min(100,(ap.immortalAperture.originCoreStability||100) + m.stabilityRestore);
+}
+if (m.timeRatioBonus>0) {
+ap.immortalAperture.timeRatio=Math.min(120,Number(((ap.immortalAperture.timeRatio||12) + m.timeRatioBonus).toFixed(1)));
+}
+
+this.totalExpansionsDone=(this.totalExpansionsDone||0) + 1;
+this._syncExplorerAfterExpansion();
+if (global.vanCoSfx) global.vanCoSfx.play("breakthrough");
+if (g.autoSaveNow) g.autoSaveNow("blessed_expand_acres");
+
+const costTag=useAltItems?" (Dùng Mảnh Vỡ — Miễn Phí Đá!)" :(usedMatList.length>0?` (Dùng ${usedMatList.join(", ")})` :"");
+const extraNotes=[];
+if (m.daoMarksGain>0) extraNotes.push(`+${m.daoMarksGain.toLocaleString("vi-VN")} ĐN ${targetDaoPath}`);
+if (m.expGain>0) extraNotes.push(`+${m.expGain} EXP`);
+if (m.timeRatioBonus>0) extraNotes.push(`+${m.timeRatioBonus} Tốc Thời Gian`);
+if (m.stabilityRestore>0) extraNotes.push(`+${m.stabilityRestore}% Ổn Định`);
+return {
+success:true,
+acresGained:totalAcres,
+message:`${m.icon} [${m.name}] thành công${costTag}! ${this.getLandTypeName()} mở rộng +${totalAcres.toLocaleString("vi-VN")} mẫu (Tổng: ${ap.immortalAperture.spaceAcres.toLocaleString("vi-VN")} mẫu) • ${extraNotes.join(" • ")}!`
+};
+}
+
 openExplorer() {
 if (!this.isUnlocked()) return this._denyLocked();
 if (!this.explorer) return {success:false,message:`Chưa nạp chế độ khám phá ${this.getLandTypeName()}.`};
@@ -549,16 +755,23 @@ const bonusStones=Math.round((130 + rank*125)*(1 + this.getBuildingCount()*0.08)
 const daoGain=Math.round(18 + rank*14);
 pl.primevalStones +=bonusStones;
 if (typeof pl.addPathAttainmentExp==="function") pl.addPathAttainmentExp(pl.mainPath||"Luyện Đạo",daoGain);
+let defAcresGain=0;
+let shardDropped=false;
 if (ap&&ap.isImmortal) {
 pl.addDaoMarks(pl.mainPath||"Luyện Đạo",daoGain*3);
-if (ap.immortalAperture) ap.immortalAperture.spaceAcres=(ap.immortalAperture.spaceAcres||2500) + 180;
+defAcresGain=result.raidType==="calamity_siege"?420 :260;
+if (ap.immortalAperture) ap.immortalAperture.spaceAcres=(ap.immortalAperture.spaceAcres||2500) + defAcresGain;
+if (Math.random()<(result.raidType==="calamity_siege"?0.65 :0.45)) {
+pl.addItem("aperture_shard",1);
+shardDropped=true;
+}
 }
 if (ap) ap.humanQi +=Math.round(10 + rank*4);
 const dropItem=rank>=6?"immortal_stone" :(result.raidType==="calamity_siege"?"soul_crystal" :"remnant_recipe");
 pl.addItem(dropItem,1);
 const meta=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE[dropItem])||{name:dropItem,icon:"📦"};
 
-const rewardLine=`+${bonusStones.toLocaleString("vi-VN")}💎 Nguyên Thạch • +${daoGain} Lĩnh Ngộ • 1x ${meta.icon} ${meta.name}`;
+const rewardLine=`+${bonusStones.toLocaleString("vi-VN")}💎 • +${daoGain} Lĩnh Ngộ${defAcresGain>0?` • +${defAcresGain} mẫu` :""} • 1x ${meta.icon} ${meta.name}${shardDropped?" • 1x 🌌 Mảnh Vỡ Tiên Khiếu" :""}`;
 if (g.ui) g.ui.addLog(`🏆 [PHÒNG THỦ PHÚC ĐỊA THÀNH CÔNG] Đã đẩy lùi ${rInfo.name}! Bảo toàn 100% sản vật & thưởng: ${rewardLine}!`,"loot");
 if (g.autoSaveNow) g.autoSaveNow("blessed_defense_win");
 this._syncSidebarAlertBadge();
@@ -582,6 +795,8 @@ badge.classList.toggle("hidden",!this.activeThreat);
 
 toSaveData() {
 return {
+expansionTier:this.expansionTier||0,
+totalExpansionsDone:this.totalExpansionsDone||0,
 plots:this.plots.map(p=>p?{...p} :null),
 formationLevel:this.formationLevel,
 storedStones:Number((this.storedStones||0).toFixed(2)),
@@ -598,15 +813,23 @@ nextWildUid:this.nextWildUid||1
 fromSaveData(data) {
 this.reset();
 if (!data||typeof data!=="object") return;
-if (Array.isArray(data.plots)&&data.plots.length===D.GRID_COLS*D.GRID_ROWS) {
-this.plots=data.plots.map(p=>{
-if (!p||typeof p!=="object"|| !D.getBuildingType(p.typeId)) return null;
-return {
+const maxTier=(D.PLOT_EXPANSION_TIERS?D.PLOT_EXPANSION_TIERS.length - 1 :0);
+this.expansionTier=Math.max(0,Math.min(maxTier,Math.floor(Number(data.expansionTier)||0)));
+this.totalExpansionsDone=Math.max(0,Math.floor(Number(data.totalExpansionsDone)||0));
+const dims=this.getGridDims();
+const expectedLen=dims.cols*dims.rows;
+this.plots=new Array(expectedLen).fill(null);
+if (Array.isArray(data.plots)) {
+const copyLen=Math.min(expectedLen,data.plots.length);
+for (let i=0;i<copyLen;i++) {
+const p=data.plots[i];
+if (!p||typeof p!=="object"|| !D.getBuildingType(p.typeId)) continue;
+this.plots[i]={
 typeId:p.typeId,
 level:Math.max(1,Math.min(5,Math.floor(Number(p.level)||1))),
 beastUid:p.beastUid||null
 };
-});
+}
 }
 this.formationLevel=Math.max(1,Math.min(5,Math.floor(Number(data.formationLevel)||1)));
 this.storedStones=Math.max(0,Number(data.storedStones)||0);

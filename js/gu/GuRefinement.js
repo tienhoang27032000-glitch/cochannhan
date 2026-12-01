@@ -109,7 +109,8 @@ if (gu.refinementProgress>=100) {
 gu.isRefined=true;
 gu.refinementProgress=100;
 const isImmortal=typeof player.isImmortalCultivator==="function"&&player.isImmortalCultivator();
-player.addPathAttainmentExp("Luyện Đạo",2*gu.rank);
+player.addPathAttainmentExp("Luyện Đạo",3*gu.rank);
+if (gu.path&&gu.path!=="Luyện Đạo") player.addPathAttainmentExp(gu.path,3*gu.rank);
 let bonusTag=`+${2*gu.rank} Lĩnh Ngộ Luyện Đạo`;
 if (isImmortal) {
 player.addDaoMarks("Luyện Đạo",2*gu.rank);
@@ -269,7 +270,7 @@ const itemDb=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE)||{};
 if (aperture&&(aperture.rank<upReq.reqCultivationRank||(upReq.requiresImmortal&& !aperture.isImmortal))) {
 return {success:false,message:`Tu vi chưa đủ! Cần đạt ${global.GuSystem.getRankName(upReq.reqCultivationRank)}${upReq.requiresImmortal?" (Cổ Tiên)" :""} để thăng Chuyển.`};
 }
-if ((gu.hunger||0)<(upReq.minHunger||80)) {
+if (!(gu.noFoodNeeded||gu.id==="xuan_thu_thien_gu")&&(gu.hunger||0)<(upReq.minHunger||80)) {
 return {success:false,message:`[${gu.name}] cần đạt tối thiểu ${upReq.minHunger||80}% Độ No trước khi đưa vào lò thăng Chuyển!`};
 }
 if (player.primevalStones<preview.stoneCost) {
@@ -279,9 +280,10 @@ if (upReq.immortalStoneCost>0&&(player.immortalStones||0)<upReq.immortalStoneCos
 return {success:false,message:`Không đủ Tiên Nguyên Thạch (Cần 🌟 ${upReq.immortalStoneCost})!`};
 }
 const reqFoodCnt=upReq.foodCount!==undefined?upReq.foodCount :1;
-if (reqFoodCnt>0&&player.getItemCount(gu.foodItemId)<reqFoodCnt) {
-const fMeta=itemDb[gu.foodItemId]||{name:gu.foodItemId};
-return {success:false,message:`Thiếu Cổ Tài thức ăn: Cần ${reqFoodCnt}x [${fMeta.name}] (Hiện có: ${player.getItemCount(gu.foodItemId)})!`};
+const effUpFood=upReq.foodItemId||gu.foodItemId||"time_river_dew";
+if (reqFoodCnt>0&&player.getItemCount(effUpFood)<reqFoodCnt) {
+const fMeta=itemDb[effUpFood]||{name:effUpFood};
+return {success:false,message:`Thiếu Cổ Tài thức ăn: Cần ${reqFoodCnt}x [${fMeta.name}] (Hiện có: ${player.getItemCount(effUpFood)})!`};
 }
 if (upReq.catalystItemId&&upReq.catalystCount>0&&player.getItemCount(upReq.catalystItemId)<upReq.catalystCount) {
 const cMeta=itemDb[upReq.catalystItemId]||{name:upReq.catalystItemId};
@@ -293,7 +295,7 @@ return {success:false,message:`Thiếu Tinh Thần Lực (Cần 🧠 ${totalMent
 }
 player.primevalStones -=preview.stoneCost;
 if (upReq.immortalStoneCost>0) player.removeItem("immortal_stone",upReq.immortalStoneCost);
-if (reqFoodCnt>0) player.removeItem(gu.foodItemId,reqFoodCnt);
+if (reqFoodCnt>0) player.removeItem(effUpFood,reqFoodCnt);
 if (upReq.catalystItemId&&upReq.catalystCount>0) player.removeItem(upReq.catalystItemId,upReq.catalystCount);
 if (cat.itemId) player.removeItem(cat.itemId,1);
 if (preview.protectNeedsSoulCrystal) player.removeItem("soul_crystal",1);
@@ -382,7 +384,8 @@ aperture.vitalGuName=`${newGu.name} (${global.GuSystem.getRankName(newGu.rank)} 
 if (inheritedSlot!==null&&newGu) {
 this.equipGuToSlot(newGu.instanceId,inheritedSlot);
 }
-player.addPathAttainmentExp("Luyện Đạo",4*recipe.resultRank);
+player.addPathAttainmentExp("Luyện Đạo",6*recipe.resultRank);
+if (newGu&&newGu.path&&newGu.path!=="Luyện Đạo") player.addPathAttainmentExp(newGu.path,4*recipe.resultRank);
 const isImmRef=typeof player.isImmortalCultivator==="function"&&player.isImmortalCultivator();
 if (isImmRef) player.addDaoMarks("Luyện Đạo",4*recipe.resultRank);
 aperture.humanQi +=3*recipe.resultRank;

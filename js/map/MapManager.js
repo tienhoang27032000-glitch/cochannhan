@@ -74,6 +74,143 @@ x:Math.max(160,Math.min(this.worldWidth - 160,Math.round(centerX + 220))),
 y:Math.max(160,Math.min(this.worldHeight - 160,Math.round(centerY + 220)))
 };
 }
+buildFlatTrainingArena(cx=4000,cy=4000) {
+this.currentStageId="stage_1";
+this.activeTheme=STAGE_THEMES.stage_1;
+this.arenaCenterX=cx;
+this.arenaCenterY=cy;
+this.worldTime.weatherIndex=0;
+this.grid=new Array(this.rows);
+this.decorations=[];
+this.resourceNodes=[];
+if (typeof this.clearChunkCache==="function") this.clearChunkCache();
+else this._chunkCache.clear();
+this._decorByChunk.clear();
+this._waterSpansByChunk.clear();
+this._waterShoresByChunk.clear();
+this.waterRipples=[];
+this._dynamicPropsByChunk.clear();
+this.fallingLeaves=[];
+this.rockDebris=[];
+for (let r=0;r<this.rows;r++) {
+this.grid[r]=new Array(this.cols);
+for (let c=0;c<this.cols;c++) {
+if (r<=2||r>=this.rows - 3||c<=2||c>=this.cols - 3) {
+this.grid[r][c]=TILE_TYPES.CLIFF_BORDER;
+} else {
+const wx=c*TILE_SIZE + TILE_SIZE*0.5;
+const wy=r*TILE_SIZE + TILE_SIZE*0.5;
+const d=Math.hypot(wx - cx,wy - cy);
+if (d<240) this.grid[r][c]=TILE_TYPES.SPIRIT_FLOOR;
+else this.grid[r][c]=((r + c) % 2===0)?TILE_TYPES.GROUND_PRIMARY :TILE_TYPES.GROUND_SECONDARY;
+}
+}
+}
+}
+_rebuildWaterChunkFor(cx,cy) {
+const cs=this._chunkSizeTiles;
+const r0=cy*cs;const r1=Math.min(this.rows,r0 + cs);
+const c0=cx*cs;const c1=Math.min(this.cols,c0 + cs);
+const isW=(rr,cc)=>(rr>=0&&rr<this.rows&&cc>=0&&cc<this.cols&&this.grid[rr][cc]===TILE_TYPES.HAZARD_SHALLOW);
+const spans=[];const shores=[];
+for (let r=r0;r<r1;r++) {
+let runStart=-1;let topStart=-1;let botStart=-1;
+for (let c=c0;c<=c1;c++) {
+const w=(c<c1)&&isW(r,c);
+if (w&&runStart=== -1) runStart=c;
+else if (!w&&runStart!== -1) {spans.push({x:runStart*TILE_SIZE,y:r*TILE_SIZE,w:(c - runStart)*TILE_SIZE,h:TILE_SIZE});runStart=-1;}
+const hasTop=w&& !isW(r - 1,c);
+if (hasTop&&topStart=== -1) topStart=c;
+else if (!hasTop&&topStart!== -1) {shores.push({x1:topStart*TILE_SIZE + 2,y1:r*TILE_SIZE + 5,x2:c*TILE_SIZE - 2,y2:r*TILE_SIZE + 5,horiz:true});topStart=-1;}
+const hasBot=w&& !isW(r + 1,c);
+if (hasBot&&botStart=== -1) botStart=c;
+else if (!hasBot&&botStart!== -1) {shores.push({x1:botStart*TILE_SIZE + 2,y1:(r + 1)*TILE_SIZE - 4,x2:c*TILE_SIZE - 2,y2:(r + 1)*TILE_SIZE - 4,horiz:true});botStart=-1;}
+if (w&& !isW(r,c - 1)) shores.push({x1:c*TILE_SIZE + 4,y1:r*TILE_SIZE + 2,x2:c*TILE_SIZE + 4,y2:(r + 1)*TILE_SIZE - 2,horiz:false});
+if (w&& !isW(r,c + 1)) shores.push({x1:(c + 1)*TILE_SIZE - 4,y1:r*TILE_SIZE + 2,x2:(c + 1)*TILE_SIZE - 4,y2:(r + 1)*TILE_SIZE - 2,horiz:false});
+}
+}
+const key=`${cx}_${cy}`;
+if (spans.length>0) this._waterSpansByChunk.set(key,spans); else this._waterSpansByChunk.delete(key);
+if (shores.length>0) this._waterShoresByChunk.set(key,shores); else this._waterShoresByChunk.delete(key);
+}
+paintTerrainBrush(wx,wy,toolObj,brushRadius=1) {
+if (!this.grid|| !toolObj) return false;
+const centerC=Math.floor(wx / TILE_SIZE);
+const centerR=Math.floor(wy / TILE_SIZE);
+if (centerR<=2||centerR>=this.rows - 3||centerC<=2||centerC>=this.cols - 3) return false;
+const rad=Math.max(0,Math.min(4,(brushRadius||1) - 1));
+const cs=this._chunkSizeTiles;
+const dirtyChunks=new Set();
+
+if (toolObj.kind==="tile"||toolObj.kind==="erase") {
+const tVal=(toolObj.tileVal!==undefined)?toolObj.tileVal :TILE_TYPES.GROUND_PRIMARY;
+for (let dr=-rad;dr<=rad;dr++) {
+for (let dc=-rad;dc<=rad;dc++) {
+const r=centerR + dr;const c=centerC + dc;
+if (r<=2||r>=this.rows - 3||c<=2||c>=this.cols - 3) continue;
+if (rad>=2&&(dr*dr + dc*dc)>(rad + 0.45)*(rad + 0.45)) continue;
+this.grid[r][c]=tVal;
+const cx=Math.floor(c / cs);const cy=Math.floor(r / cs);
+dirtyChunks.add(`${cx}_${cy}`);
+if (toolObj.kind==="erase"||tVal===TILE_TYPES.CLIFF_BORDER||tVal===TILE_TYPES.HAZARD_SHALLOW) {
+const tx=c*TILE_SIZE + TILE_SIZE*0.5;
+const ty=r*TILE_SIZE + TILE_SIZE*0.5;
+const ck=`${cx}_${cy}`;
+const dArr=this._dynamicPropsByChunk.get(ck);
+if (dArr) {
+for (let i=dArr.length - 1;i>=0;i--) {
+if (Math.hypot(dArr[i].x - tx,dArr[i].y - ty)<=TILE_SIZE*0.9) dArr.splice(i,1);
+}
+}
+const sArr=this._decorByChunk.get(ck);
+if (sArr) {
+for (let i=sArr.length - 1;i>=0;i--) {
+if (Math.hypot(sArr[i].x - tx,sArr[i].y - ty)<=TILE_SIZE*0.9) sArr.splice(i,1);
+}
+}
+}
+}
+}
+} else if (toolObj.kind==="prop") {
+const propType=toolObj.propType||"pine_tree";
+const maRef=global.MapArtRenderer;
+const isTree=Boolean(maRef&&typeof maRef.isLivingTree==="function"&&maRef.isLivingTree(propType));
+const isFlower=Boolean(maRef&&typeof maRef.isLivingFlower==="function"&&maRef.isLivingFlower(propType));
+const isRock=Boolean(maRef&&typeof maRef.isInteractiveRock==="function"&&maRef.isInteractiveRock(propType));
+const cx=Math.floor(centerC / cs);const cy=Math.floor(centerR / cs);
+const ck=`${cx}_${cy}`;
+dirtyChunks.add(ck);
+if (isTree||isFlower||isRock) {
+let dBucket=this._dynamicPropsByChunk.get(ck);
+if (!dBucket) {dBucket=[];this._dynamicPropsByChunk.set(ck,dBucket);}
+const tooClose=dBucket.some(p=> !p.broken&&Math.hypot(p.x - wx,p.y - wy)<28);
+if (!tooClose) {
+dBucket.push({
+x:wx,y:wy,type:propType,isTree,isFlower,isRock,
+radius:isRock?16 :12,swayPhase:Math.random()*6.28,
+rustleTimer:0,leafCd:0,hp:isRock?95 :100,maxHp:95,cracked:false,hitFlash:0,broken:false
+});
+}
+} else {
+let sBucket=this._decorByChunk.get(ck);
+if (!sBucket) {sBucket=[];this._decorByChunk.set(ck,sBucket);}
+const tooClose=sBucket.some(p=>Math.hypot(p.x - wx,p.y - wy)<24);
+if (!tooClose) {
+sBucket.push({x:wx,y:wy,type:propType});
+sBucket._sorted=false;
+}
+}
+}
+
+for (const ck of dirtyChunks) {
+const oldCv=this._chunkCache.get(ck);
+if (oldCv) {oldCv.width=0;oldCv.height=0;}
+this._chunkCache.delete(ck);
+const parts=ck.split("_");
+this._rebuildWaterChunkFor(parseInt(parts[0],10),parseInt(parts[1],10));
+}
+return true;
+}
 applyStageTheme(stageObj) {
 if (!stageObj) return;
 const stageId=stageObj.id||"stage_1";
@@ -370,8 +507,20 @@ beast_blood_core:{name:"Huyết Tinh Ngưng Tụ",icon:"🩸",color:"#d93838",it
 jade_bone:{name:"Cốt Tủy Bạch Ngọc",icon:"🦴",color:"#dce8f2",itemId:"jade_bone",min:1,max:1},
 hundred_year_ginseng:{name:"Bách Niên Khổ Sâm",icon:"🥕",color:"#f7c948",itemId:"hundred_year_ginseng",min:1,max:1},
 soul_crystal:{name:"Đãng Hồn Tinh Thạch",icon:"🔮",color:"#c278ff",itemId:"soul_crystal",min:1,max:1},
+spirit_liquor:{name:"Hũ Thanh Trúc Linh Tửu",icon:"🍶",color:"#ffd166",itemId:"spirit_liquor",min:1,max:1},
+ice_essence_shard:{name:"Khối Hàn Băng Tinh Tủy",icon:"🧊",color:"#80e8ff",itemId:"ice_essence_shard",min:1,max:1},
+spring_water_pearl:{name:"Suối Linh Tuyền Thủy Châu",icon:"💧",color:"#4ce6ff",itemId:"spring_water_pearl",min:1,max:1},
+earth_fire_core:{name:"Mạch Địa Hỏa Tinh Hạch",icon:"🔥",color:"#ff6b35",itemId:"earth_fire_core",min:1,max:1},
+thunder_crystal:{name:"Lôi Minh Tinh Thạch",icon:"⚡",color:"#c278ff",itemId:"thunder_crystal",min:1,max:1},
+venom_nectar:{name:"Ổ Ngũ Độc Chướng Dịch",icon:"🧪",color:"#9b59b6",itemId:"venom_nectar",min:1,max:1},
+shadow_obsidian:{name:"Khối U Minh Hắc Tinh",icon:"🌑",color:"#5d6d7e",itemId:"shadow_obsidian",min:1,max:1},
+yellow_earth_sand:{name:"Bãi Hoàng Thổ Tinh Sa",icon:"🏜️",color:"#d4af37",itemId:"yellow_earth_sand",min:1,max:1},
+star_wisdom_fruit:{name:"Cây Tinh Thần Trí Quả",icon:"🍇",color:"#7ef7f0",itemId:"star_wisdom_fruit",min:1,max:1},
+void_space_crystal:{name:"Mảnh Hư Không Tinh Thạch",icon:"🌌",color:"#a29bfe",itemId:"void_space_crystal",min:1,max:1},
+time_river_dew:{name:"Sương Quang Âm Thủy Lộ",icon:"⏳",color:"#ffeaa7",itemId:"time_river_dew",min:1,max:1},
+desolate_beast_meat:{name:"Thịt Hoang Thú Tinh Nhục",icon:"🥩",color:"#e05252",itemId:"desolate_beast_meat",min:1,max:1},
 remnant_recipe:{name:"Bia Đá Cổ Phương Tàn Quyển",icon:"📜",color:"#f7c948",itemId:"remnant_recipe",min:1,max:1},
-relic_chest:{name:"Cổ Mộ Xá Lợi Cổ (1% Xá Lợi)",icon:"⚱️",color:"#ffd700",isRelicChest:true,min:1,max:1},
+relic_chest:{name:"Cổ Mộ Xá Lợi Cổ (5% Xá Lợi)",icon:"⚱️",color:"#ffd700",isRelicChest:true,min:1,max:1},
 human_qi_lotus:{name:"Nhân Khí Linh Liên",icon:"☯️",color:"#00e5ff",isHumanQiNode:true,min:1,max:1},
 immortal_stone_vein:{name:"Mạch Tiên Nguyên Thạch (Hiếm)",icon:"🌟",color:"#ffd700",isImmortalVein:true,veinTier:1,min:1,max:1},
 supreme_immortal_vein:{name:"Thánh Mạch Tiên Thạch Chí Tôn",icon:"👑",color:"#00e5ff",isImmortalVein:true,veinTier:2,min:1,max:2},
@@ -454,7 +603,7 @@ y:(worldY - this.camera.y)*z
 }
 update(dt,player,canvasWidth,canvasHeight) {
 const activeStage=global.vanCoTienDoGame&&global.vanCoTienDoGame.activeStage;
-if (activeStage&&activeStage.id!==this.currentStageId) {
+if (activeStage&& !activeStage.isTrainingMap&&activeStage.id!==this.currentStageId) {
 this.applyStageTheme(activeStage);
 }
 const z=this.camera.zoom||1.0;
@@ -680,7 +829,7 @@ const relicByRank={
 4:"yellow_gold_relic_gu",
 5:"purple_crystal_relic_gu"
 };
-if (Math.random()<=0.01) {
+if (Math.random()<=0.05) {
 const chosenRelicId=relicByRank[Math.min(5,Math.max(1,playerRank))]||"white_silver_relic_gu";
 if (player&&typeof player.addItem==="function") player.addItem(chosenRelicId,1);
 const rMeta=(global.PlayerManager&&global.PlayerManager.ITEM_DATABASE[chosenRelicId])||{name:"Xá Lợi Cổ",icon:"⚪"};
@@ -689,7 +838,7 @@ success:true,
 itemId:chosenRelicId,
 amount:1,
 floatingText:`${rMeta.icon} CỰC HIẾM +1 ${rMeta.name}!`,
-message:`⚱️ Cơ duyên nghịch thiên (1%)! Khai quật [${node.name}] nhận được 1x 【${rMeta.name}】!`
+message:`⚱️ Cơ duyên nghịch thiên (5%)! Khai quật [${node.name}] nhận được 1x 【${rMeta.name}】!`
 };
 } else {
 const stones=2 + Math.floor(Math.random()*4);
@@ -843,7 +992,7 @@ return off;
 renderWorld(ctx) {
 if (!ctx) return;
 const activeStage=global.vanCoTienDoGame&&global.vanCoTienDoGame.activeStage;
-if (activeStage&&activeStage.id!==this.currentStageId) {
+if (activeStage&& !activeStage.isTrainingMap&&activeStage.id!==this.currentStageId) {
 this.applyStageTheme(activeStage);
 }
 const camX=Math.floor(this.camera.x);

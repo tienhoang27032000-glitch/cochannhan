@@ -55,7 +55,9 @@ const ex=this.ex;
 const g=ex.sys&&ex.sys.game;
 const pl=g&&g.player;
 const ap=g&&g.aperture;
-const pRank=(ap&&ap.rank)?ap.rank :1;
+const Enc=global.FiveRegionsEncounters;
+const cRank=(Enc&&typeof Enc.rollCultivatorRank==="function")?Enc.rollCultivatorRank() :3;
+const rStats=(Enc&&Enc.STAGE_EQUIVALENT_STATS&&Enc.STAGE_EQUIVALENT_STATS[cRank])||{hp:460,atk:51,def:40,spd:124};
 const st=s.settlement;
 const theme=REGIONAL_SIEGE_MOBS[st.regionId||ex.regionId]||REGIONAL_SIEGE_MOBS.nam_cuong;
 
@@ -63,20 +65,24 @@ const ang=Math.random()*Math.PI*2;
 const spawnR=st.radius + 95 + Math.random()*70;
 const sx=Math.round(st.x + Math.cos(ang)*spawnR);
 const sy=Math.round(st.y + Math.sin(ang)*spawnR);
-const baseHp=Math.max(110,Math.round((pl.maxHp||140)*(isBoss?1.85 :0.68)*(1 + (s.wave - 1)*0.22)));
+const baseHp=Math.max(90,Math.round(rStats.hp*(isBoss?1.65 :0.92)));
+const baseAtk=Math.max(10,Math.round(rStats.atk*(isBoss?1.20 :0.95)));
+const baseDef=Math.max(5,Math.round(rStats.def*(isBoss?1.12 :0.95)));
+const rTag=cRank>=6?`[${cRank}C Tiên]` :`[${cRank}C]`;
 
 s.raiders.push({
 id:`siege_${Date.now()}_${Math.floor(Math.random()*9999)}`,
-name:isBoss?`👑 ${theme.boss}` :`${theme.icon} ${theme.name}`,
+name:isBoss?`👑 ${rTag} ${theme.boss}` :`${theme.icon} ${rTag} ${theme.name}`,
 isBoss,
-rank:pRank,
+rank:cRank,
 color:theme.color,
 skinKey:theme.skin,
 x:sx,y:sy,
 r:isBoss?22 :15,
 hp:baseHp,maxHp:baseHp,
-spd:isBoss?88 :108,
-atk:Math.max(12,Math.round((pl.atk||16)*0.55)),
+spd:isBoss?Math.round(rStats.spd*0.80) :rStats.spd,
+atk:baseAtk,
+def:baseDef,
 atkCd:1.2,
 hitFlash:0
 });
@@ -143,7 +149,7 @@ rd.atkCd -=dt;
 if (rd.atkCd<=0) {
 rd.atkCd=1.35;
 if (dPlayer<65&&ex.encounters) {
-ex.encounters._hurtPlayerInOpenWorld(rd.atk);
+ex.encounters._hurtPlayerInOpenWorld(rd.atk,rd.rank||1,rd);
 } else if (dCenter<90) {
 const vDmg=rd.isBoss?65 :28;
 s.villageHp=Math.max(0,s.villageHp - vDmg);

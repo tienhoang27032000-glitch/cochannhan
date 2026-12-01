@@ -18,7 +18,7 @@ archStyle:"southern_mountain",
 villageSuffixes:["Sơn Trại","Trúc Thôn","Khê Thôn","Gia Trại","Linh Thôn"],
 townSuffixes:["Thương Trấn","Sơn Thành","Ngọc Trấn","Cổ Thành"],
 prefixes:["Thanh Mao","Cổ Nguyệt","Bạch Gia","Hùng Gia","Thương Sơn","Linh Khê","Bích Trúc","Vân Vụ","Thiết Sơn","Tam Xoa","Đào Hoa","Lục Trúc"],
-merchantItems:["spirit_herb","moon_orchid","ration_meat","bronze_ore","no_le_gu_r1"],
+merchantItems:["spirit_herb","moon_orchid","spirit_liquor","venom_nectar","ration_meat","bronze_ore","no_le_gu_r1"],
 desc:"Thập vạn đại sơn trùng điệp, rừng trúc ngút ngàn, thung lũng đào tiên, khe suối uốn lượn cùng các sơn trại và thương trấn khổng lồ ẩn hiện trong sương mù.",
 biomes:{
 water:{
@@ -77,7 +77,7 @@ archStyle:"western_desert",
 villageSuffixes:["Ốc Đảo Thôn","Sa Trại","Thương Điểm","Linh Tuyền Thôn"],
 townSuffixes:["Ốc Đảo Thành","Sa Mạc Thương Trấn","Kim Sa Thành","Liên Minh Thành"],
 prefixes:["Kim Sa","Hoàng Phong","Nguyệt Nha","Lạc Đà","Thanh Tuyền","Xích Nham","Tây Lương","Thiên Sa","Hồng Mạc","Bạch Thạch","Phòng Gia","Tiêu Gia"],
-merchantItems:["ration_meat","red_iron_ore","spirit_herb","jade_bone","no_le_gu_r2"],
+merchantItems:["ration_meat","desolate_beast_meat","ice_essence_shard","wind_essence_crystal","red_iron_ore","jade_bone","no_le_gu_r2"],
 desc:"Biển cát hoàng kim cuồn cuộn vô tận, hẻm núi đá đỏ rực lửa, những ốc đảo linh tuyền xanh mát hiếm hoi cùng thương thành sa mạc nguy nga mọc lên giữa biển cát.",
 biomes:{
 water:{
@@ -136,7 +136,7 @@ archStyle:"central_imperial",
 villageSuffixes:["Tiên Thôn","Đào Nguyên Thôn","Linh Khê Trang","Ngọc Thôn"],
 townSuffixes:["Ngọc Thành","Cổ Phái Trấn","Tiên Duyên Thành","Thiên Hà Thành"],
 prefixes:["Linh Duyên","Thiên Liên","Phong Vân","Hạc Phong","Bạch Ngọc","Tinh Tú","Thiên Thê","Hồ Tiên","Cổ Hồn","Chiến Tiên","Tử Đằng","Phượng Hoàng"],
-merchantItems:["spirit_herb","hundred_year_ginseng","moon_orchid","soul_crystal","remnant_recipe"],
+merchantItems:["spirit_herb","hundred_year_ginseng","star_wisdom_fruit","thunder_crystal","soul_crystal","remnant_recipe"],
 desc:"Vùng đất phồn hoa linh khí bậc nhất Ngũ Vực: thảo nguyên ngọc bích, rừng tử đằng, ngân hạnh hoàng kim, dòng linh hà trong vắt cùng các tiên thôn và ngọc thành đồ sộ.",
 biomes:{
 water:{
@@ -195,7 +195,7 @@ archStyle:"northern_steppe",
 villageSuffixes:["Bộ Lạc","Doanh Trại","Thảo Nguyên Thôn","Tuyết Thôn"],
 townSuffixes:["Vương Đình Trấn","Bắc Cương Thành","Chiến Kỳ Thành","Băng Phong Thành"],
 prefixes:["Hắc Gia","Lưu Gia","Mã Gia","Đông Phương","Trường Sinh","Hoàng Kim","Hàn Băng","Băng Nguyên","Lang Vương","Cự Dương","Thiết Ưng","Phong Tuyết"],
-merchantItems:["ration_meat","beast_blood_core","red_iron_ore","no_le_gu_r2","soul_crystal"],
+merchantItems:["spring_water_pearl","void_space_crystal","time_river_dew","beast_blood_core","shadow_obsidian","soul_crystal"],
 desc:"Thảo nguyên mênh mông bát ngát gió lộng, rừng phong đỏ rực thu tàn, đỉnh băng nguyên tuyết phủ quanh năm cùng các bộ lạc du mục và chiến thành sừng sững.",
 biomes:{
 water:{
@@ -254,7 +254,7 @@ archStyle:"eastern_sea",
 villageSuffixes:["Ngư Thôn","Hải Đảo Trại","San Hô Thôn","Bích Ba Thôn"],
 townSuffixes:["Hải Cảng Thành","Long Môn Trấn","Ngọc Châu Thành","Thương Hải Thành"],
 prefixes:["Bích Ba","Long Cung","San Hô","Thanh Hải","Minh Châu","Hải Thị","Vạn Đảo","Linh Uyên","Ngân Lãng","Đông Hoa","Huyền Quy","Hải Thần"],
-merchantItems:["moon_orchid","spirit_herb","jade_bone","soul_crystal","immortal_stone"],
+merchantItems:["yellow_earth_sand","earth_fire_core","venom_nectar","jade_bone","soul_crystal","immortal_stone"],
 desc:"Đại dương xanh thẳm trải dài vô tận với hàng vạn quần đảo san hô, đảo đào tiên, đảo rừng dừa ngọc, ngư thôn thanh bình và hải cảng thành đồ sộ.",
 biomes:{
 water:{

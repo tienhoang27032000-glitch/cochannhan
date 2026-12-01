@@ -40,7 +40,7 @@ const stonesByRank={1:18,2:55,3:160,4:420,5:1100,6:2600,7:5500,8:12000,9:30000};
 const stoneGain=stonesByRank[gu.rank]||18;
 const daoGain=Math.max(2,gu.rank*3);
 const expGain=6 + gu.rank*5;
-const foodItemId=gu.foodItemId;
+const foodItemId=gu.foodItemId||(gu.id==="xuan_thu_thien_gu"?"time_river_dew" :"spirit_herb");
 const fullName=global.GuSystem.formatGuNameWithRank(gu);
 this.removeGuByInstanceId(gu.instanceId);
 player.primevalStones +=stoneGain;

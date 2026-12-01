@@ -16,6 +16,15 @@ if (pb.cdReducePct>0) {
 cdMult=Math.max(0.40,cdMult*(1 - pb.cdReducePct));
 }
 }
+const _gsCd=this.combat&&this.combat.guSystem;
+if (_gsCd&&typeof _gsCd.getRolePassiveBonuses==="function") {
+const _rbCd=_gsCd.getRolePassiveBonuses();
+if (_rbCd.cdReducePct>0) cdMult=Math.max(0.35,cdMult*(1 - _rbCd.cdReducePct));
+}
+if (global.VanCoGuProfileSystem&&_gsCd) {
+const _eqCd=global.VanCoGuProfileSystem.computeEquippedLoadoutSummary(_gsCd).cdRedPct||0;
+if (_eqCd>0) cdMult=Math.max(0.35,cdMult*(1 - _eqCd));
+}
 if (this.combat&&this.combat.overdriveTimer>0) cdMult*=0.60;
 return cdMult;
 }
