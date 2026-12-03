@@ -1,0 +1,587 @@
+body.mobile-ui.mobile-landscape .dao-marks-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  max-height: none !important;
+}
+@media (max-width: 679px) {
+  body.mobile-ui.mobile-landscape .dao-marks-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+body.mobile-ui.mobile-landscape .item-grid {
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)) !important;
+  gap: 5px !important;
+  max-height: 54dvh !important;
+}
+body.mobile-ui.mobile-landscape .slot-grid-8 {
+  display: grid !important;
+  grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100%;
+}
+body.mobile-ui.mobile-landscape .slot-grid-4 {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+}
+body.mobile-ui.mobile-landscape .slot-grid-8 .skill-slot,
+body.mobile-ui.mobile-landscape .slot-grid-4 .skill-slot {
+  width: 100% !important;
+  height: 42px !important;
+}
+/* Portrait: Compact Multi-Column where space allows, Clean 1-Col only for wide forms */
+body.mobile-ui.mobile-portrait .split-2,
+body.mobile-ui.mobile-portrait .split-3,
+body.mobile-ui.mobile-portrait .bnt-status-row,
+body.mobile-ui.mobile-portrait .bnt-bounty-grid,
+body.mobile-ui.mobile-portrait .onboarding-steps,
+body.mobile-ui.mobile-portrait .glossary-grid {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+body.mobile-ui.mobile-portrait .maps-grid,
+body.mobile-ui.mobile-portrait .market-container,
+body.mobile-ui.mobile-portrait .gh-grid {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+@media (min-width: 480px) {
+  body.mobile-ui.mobile-portrait .maps-grid,
+  body.mobile-ui.mobile-portrait .market-container,
+  body.mobile-ui.mobile-portrait .gh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+body.mobile-ui.mobile-portrait .gh-slots-row,
+body.mobile-ui.mobile-portrait .ba-squad-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 5px !important;
+}
+body.mobile-ui.mobile-portrait .bl-build-grid,
+body.mobile-ui.mobile-portrait .action-grid-2,
+body.mobile-ui.mobile-portrait .dao-marks-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+body.mobile-ui.mobile-portrait .item-grid {
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)) !important;
+  gap: 5px !important;
+}
+body.mobile-ui.mobile-portrait .slot-grid-8 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100%;
+}
+/* Compact Gu Storage Cards so more items fit left-right without giant zoom */
+body.mobile-ui .item-card {
+  padding: 5px 4px !important;
+}
+body.mobile-ui .item-card .name {
+  font-size: 10.5px !important;
+}
+body.mobile-ui .item-card .rank-tag {
+  font-size: 9px !important;
+}
+body.mobile-ui .gu-card-icon-wrap { width: 38px; height: 38px; }
+body.mobile-ui .gu-card-art { width: 34px; height: 34px; }
+body.mobile-ui .gu-detail-portrait { width: 58px; height: 58px; min-width: 58px; }
+/* Mobile Slide-In World Log Drawer */
+body.mobile-ui .hub-right-log {
+  display: flex !important;
+  position: fixed !important;
+  top: 34px;
+  right: 0;
+  bottom: 0;
+  width: min(300px, 78vw);
+  z-index: 120;
+  background: rgba(10, 14, 22, 0.98);
+  border-left: 1.5px solid #b89758;
+  transform: translateX(106%);
+  transition: transform 0.2s ease-out;
+}
+body.mobile-ui.mobile-portrait .hub-right-log {
+  top: 36px;
+  bottom: 46px;
+}
+body.mobile-ui .hub-right-log.drawer-open {
+  transform: translateX(0);
+}
+/* ==============================================================================
+   4. MOBILE BATTLE HUD — EDGE-ANCHORED LEFT & RIGHT WINGS, OPEN CENTER VIEWPORT!
+   ============================================================================== */
+body.mobile-ui .battle-hud-top-left,
+body.mobile-ui .battle-hud-top-center,
+body.mobile-ui .battle-hud-top-right,
+body.mobile-ui .battle-hud-bottom-center {
+  display: none !important;
+}
+body.mobile-ui #mobile-battle-controls {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  user-select: none;
+}
+/* Top Bar: Left Wing Status + Right Wing Objective & Tools (Center Top stays WIDE OPEN!) */
+.m-bat-topbar {
+  position: absolute;
+  top: max(5px, var(--safe-top));
+  left: max(8px, var(--safe-left));
+  right: max(8px, var(--safe-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.m-bat-status {
+  width: 142px;
+  padding: 4px 7px;
+  background: rgba(8, 12, 20, 0.76);
+  border: 1px solid rgba(184, 151, 88, 0.45);
+  border-radius: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: auto;
+}
+.m-bat-srow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+}
+.m-bat-rpill { color: #ffd700; font-weight: bold; }
+.m-bat-num { color: #f0ebe1; font-weight: bold; }
+.m-micro-bar {
+  width: 100%;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.m-micro-fill { height: 100%; border-radius: 99px; }
+.m-micro-fill.hp { background: linear-gradient(90deg, #c0392b, #ff5e57); }
+.m-micro-fill.ess { background: linear-gradient(90deg, #1b8a6b, #7ef7f0); }
+.m-micro-fill.prog { background: linear-gradient(90deg, #b89758, #ffd700); }
+/* Push Objective pill toward top-right beside menu icons so center-top stays completely clear! */
+.m-bat-obj {
+  margin-left: auto;
+  flex: 0 1 185px;
+  max-width: 34vw;
+  padding: 4px 8px;
+  background: rgba(8, 12, 20, 0.72);
+  border: 1px solid rgba(184, 151, 88, 0.35);
+  border-radius: 7px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.m-bat-objtxt {
+  font-size: 10px;
+  font-weight: bold;
+  color: #ffd700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.m-bat-right-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+}
+.m-top-ico {
+  width: 32px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1.3px solid rgba(212, 175, 55, 0.6);
+  background: rgba(10, 15, 24, 0.86);
+  color: #ffd700;
+  font-size: 14px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-top-menu {
+  width: 38px;
+  border-color: #ffd700;
+  background: rgba(38, 28, 12, 0.92);
+}
+.m-bat-minimap-box {
+  position: absolute;
+  top: calc(max(5px, var(--safe-top)) + 36px);
+  right: max(8px, var(--safe-right));
+  padding: 3px;
+  background: rgba(8, 12, 20, 0.86);
+  border: 1.4px solid #7ef7f0;
+  border-radius: 7px;
+  pointer-events: auto;
+}
+.m-bat-minimap-box.hidden { display: none !important; }
+body.mobile-ui .m-bat-minimap-box #minimapCanvas {
+  width: 76px !important;
+  height: 76px !important;
+  display: block;
+}
+body.mobile-ui .battle-bounty-alert {
+  top: calc(max(5px, var(--safe-top)) + 36px) !important;
+  font-size: 10px !important;
+  padding: 3px 8px !important;
+  max-width: 56vw !important;
+}
+/* LEFT WING BOTTOM: Compact Joystick + 2x2 Utility Cluster Side-by-Side (Low Profile!) */
+body.mobile-ui .m-left-pad {
+  position: absolute;
+  left: max(12px, calc(var(--safe-left) + 6px));
+  bottom: max(10px, calc(var(--safe-bottom) + 6px));
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+body.mobile-ui.mobile-portrait .m-left-pad {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+body.mobile-ui .m-left-utils {
+  display: grid;
+  grid-template-columns: repeat(2, 34px);
+  gap: 4px;
+  pointer-events: auto;
+  margin-bottom: 4px;
+}
+body.mobile-ui.mobile-portrait .m-left-utils {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 0;
+}
+.m-bubble-btn {
+  width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1.2px solid rgba(184, 151, 88, 0.55);
+  background: rgba(12, 18, 28, 0.82);
+  color: #f0ebe1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+.m-bubble-btn small { font-size: 8px; color: #7ef7c4; font-weight: bold; }
+.m-bubble-btn.active-prompt {
+  border-color: #ffd700 !important;
+  background: rgba(68, 50, 12, 0.94) !important;
+  transform: scale(1.08);
+}
+#mobile-joystick-zone {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.joystick-base {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(20, 34, 48, 0.34) 0%, rgba(8, 13, 20, 0.76) 100%);
+  border: 2px solid rgba(126, 247, 196, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.joystick-base.active { border-color: #ffd700; }
+.joystick-base.sprinting { border-color: #ff9f43; }
+.joystick-knob {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff0bd 0%, #d4af37 60%, #7d5914 100%);
+  border: 2px solid #fff5d6;
+  will-change: transform;
+}
+.joystick-hint { display: none; }
+#mobile-interact-toast {
+  position: absolute;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  background: rgba(14, 24, 20, 0.92);
+  border: 1.3px solid #7ef7c4;
+  border-radius: 99px;
+  font-size: 10.5px;
+  color: #7ef7c4;
+  font-weight: bold;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#mobile-interact-toast.hidden { display: none !important; }
+/* RIGHT WING BOTTOM: Tight MOBA Pad Anchored to Right Edge! */
+#mobile-action-cluster {
+  position: absolute;
+  right: max(10px, calc(var(--safe-right) + 6px));
+  bottom: max(10px, calc(var(--safe-bottom) + 6px));
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+.m-mob-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.m-move-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid #5cc995;
+  background: rgba(14, 34, 28, 0.86);
+  color: #7ef7c4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  font-size: 15px;
+  line-height: 1;
+}
+.m-move-btn .m-sub { font-size: 8.5px; font-weight: bold; margin-top: 1px; }
+.m-btn-dash { border-color: #4ce6ff; color: #7ef7f0; background: rgba(12, 28, 40, 0.86); }
+.m-btn-jump { transform: translateX(3px); }
+.mobile-skills-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px;
+  background: rgba(8, 12, 20, 0.64);
+  border: 1px solid rgba(184, 151, 88, 0.35);
+  border-radius: 9px;
+}
+.m-deck-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+.m-deck-tab {
+  padding: 2px 5px;
+  font-size: 9.5px;
+  font-weight: bold;
+  border-radius: 5px;
+  border: 1px solid rgba(184, 151, 88, 0.38);
+  background: rgba(14, 20, 30, 0.85);
+  color: #b8b0a2;
+  cursor: pointer;
+}
+.m-deck-tab.active {
+  border-color: #ffd700;
+  background: rgba(212, 175, 55, 0.28);
+  color: #ffd700;
+}
+.mobile-gu-grid,
+.mobile-special-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.mobile-gu-grid.hidden,
+.mobile-special-grid.hidden { display: none !important; }
+.m-skill-btn {
+  position: relative;
+  width: 39px;
+  height: 39px;
+  border-radius: 7px;
+  border: 1.3px solid #6b5b40;
+  background: rgba(14, 20, 30, 0.88);
+  color: #f0ebe1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  overflow: hidden;
+}
+@media (min-width: 780px) {
+  .m-skill-btn { width: 43px; height: 43px; }
+}
+.m-skill-btn.empty-slot { opacity: 0.42; }
+.m-skill-btn.is-pressed,
+.m-move-btn.is-pressed,
+.m-bubble-btn.is-pressed {
+  transform: scale(0.92);
+  border-color: #ffffff !important;
+}
+.m-skill-btn .m-key {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  font-size: 8px;
+  font-weight: bold;
+  color: #ffd700;
+}
+.m-skill-btn .m-icon { font-size: 16px; line-height: 1; }
+.m-skill-btn .m-cost { font-size: 8px; color: #7ef7f0; line-height: 1; margin-top: 1px; }
+.m-skill-btn .m-cd-overlay {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.68);
+  pointer-events: none;
+}
+.m-skill-btn .m-cd-text {
+  position: absolute;
+  font-size: 10.5px;
+  font-weight: bold;
+  color: #ffffff;
+}
+.m-skill-btn .m-no-essence {
+  position: absolute;
+  inset: 0;
+  background: rgba(90, 12, 18, 0.72);
+  color: #ff9f9f;
+  font-size: 8.5px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.m-skill-btn .m-no-essence.hidden { display: none !important; }
+.m-killer-btn { border-color: #ff9f43; background: rgba(42, 24, 12, 0.88); }
+.m-gh-btn { border-color: #d4af37; background: rgba(24, 22, 14, 0.9); }
+.m-gh-btn.is-boarded { border-color: #ffd700 !important; background: rgba(72, 54, 14, 0.96) !important; }
+.m-gh-ult-btn { border-color: #ff5733; background: rgba(52, 18, 12, 0.9); }
+.gu-mobile-art { width: 22px; height: 22px; object-fit: contain; }
+/* ==============================================================================
+   5. FULLSCREEN EXPLORERS & ARENAS (Grotto-Heaven / Five Regions / Reverse Flow)
+      Split Top-Left & Top-Right Floating Islands + Compact Corner Wings!
+   ============================================================================== */
+body.mobile-ui .dream-realm-screen {
+  padding: 0 !important;
+  gap: 0 !important;
+  background: #05070d !important;
+}
+body.mobile-ui .dream-stage-wrap {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: auto !important;
+}
+body.mobile-ui .dream-stage-wrap > canvas { position: relative; z-index: 1; }
+body.mobile-ui .dream-stage-wrap canvas {
+  border: none !important;
+  border-radius: 0 !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+}
+/* Split Left & Right Floating Top Pills (No solid bar across center-top!) */
+body.mobile-ui .dream-topbar {
+  position: fixed !important;
+  top: max(5px, var(--safe-top));
+  left: max(8px, var(--safe-left));
+  right: max(8px, var(--safe-right));
+  z-index: 25;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  flex-wrap: nowrap !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  pointer-events: none;
+}
+body.mobile-ui .dream-top-title {
+  pointer-events: auto;
+  min-width: 0;
+  max-width: 44vw;
+  padding: 4px 8px;
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid rgba(184, 151, 88, 0.45);
+  border-radius: 8px;
+  overflow: hidden;
+}
+body.mobile-ui .dream-top-title strong {
+  font-size: 11px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+body.mobile-ui .dream-top-title .sub-text { display: none !important; }
+body.mobile-ui .dream-top-stats {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+  flex-shrink: 0;
+  padding: 3px 6px;
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid rgba(184, 151, 88, 0.42);
+  border-radius: 8px;
+}
+body.mobile-ui .dream-top-stats .badge {
+  font-size: 9.5px !important;
+  padding: 2px 5px !important;
+  white-space: nowrap;
+}
+body.mobile-ui .ble-mobile-only {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+}
+body.mobile-ui #ble-coord,
+body.mobile-ui #ble-zoom-out,
+body.mobile-ui #ble-zoom-lbl,
+body.mobile-ui #ble-zoom-in,
+body.mobile-ui #ble-btn-bag,
+body.mobile-ui #ble-btn-aperture,
+body.mobile-ui #ble-btn-collect,
+body.mobile-ui #ble-act-bestiary,
+body.mobile-ui #ble-act-reroll,
+body.mobile-ui #ble-act-edge,
+body.mobile-ui #ble-act-home,
+body.mobile-ui #fr-coord,
+body.mobile-ui #fr-zoom-out,
+body.mobile-ui #fr-zoom-lbl,
+body.mobile-ui #fr-zoom-in,
+body.mobile-ui #fr-btn-bag,
+body.mobile-ui #fr-btn-ap,
+body.mobile-ui #fr-act-compass,
+body.mobile-ui #fr-act-reroll {
+  display: none !important;
+}
+/* Explorer Right-Wing Action Pad (Compact, tucked in bottom-right, leaves center open!) */
+body.mobile-ui .dream-action-bar {
+  position: fixed !important;
+  right: max(10px, calc(var(--safe-right) + 6px)) !important;
+  bottom: max(10px, calc(var(--safe-bottom) + 6px)) !important;
+  left: auto !important;
+  z-index: 25;
+  max-width: min(330px, 48vw) !important;
+  padding: 4px 5px !important;
+  background: rgba(8, 12, 20, 0.74) !important;
+  border: 1px solid rgba(184, 151, 88, 0.4) !important;
+  border-radius: 9px !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+}

@@ -1,0 +1,561 @@
+/* ==============================================================================
+   VẠN CỔ TIÊN ĐỒ — WIDESCREEN LEFT-RIGHT SPATIAL MOBILE UI (v129)
+   - Maximizes Left & Right screen space with multi-column grids & side rails
+   - Never stretches single cards across the entire landscape width!
+   - Keeps the center viewport wide open in Battle, Five Regions & Grotto-Heaven
+   - Full portrait fallback + v128 Low-End Mobile GPU optimization preserved
+   ============================================================================== */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+/* Hide mobile-only shells on Desktop */
+#mobile-rotate-overlay,
+#mobile-battle-controls,
+#m-hub-header,
+#m-hub-subbar,
+#m-hub-dock-wrap,
+.ble-mobile-only,
+.tk-mobile-only,
+.m-modal-backdrop {
+  display: none;
+}
+body.mobile-ui {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  font-size: 12.5px;
+}
+body.mobile-ui button,
+body.mobile-ui .skill-slot,
+body.mobile-ui .item-card {
+  touch-action: manipulation;
+}
+body.mobile-ui .modal-backdrop,
+body.mobile-ui .ext-settings-backdrop,
+body.mobile-ui .hud-panel,
+body.mobile-ui #mobile-battle-controls * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+/* Hide desktop floating F2 Settings button on mobile */
+body.mobile-ui .ext-top-settings-btn {
+  display: none !important;
+}
+body.mobile-ui #character-creation-screen.active ~ .ext-top-settings-btn,
+body.mobile-ui #character-creation-screen .ext-top-settings-btn {
+  display: inline-flex !important;
+  top: max(6px, var(--safe-top));
+  right: max(8px, var(--safe-right));
+  padding: 4px 10px !important;
+  font-size: 11.5px !important;
+}
+body.mobile-ui .ext-fps-badge {
+  top: max(4px, var(--safe-top)) !important;
+  left: 50% !important;
+  transform: translateX(-50%);
+  font-size: 9.5px !important;
+  padding: 1px 6px !important;
+}
+/* Portrait Rotate & Fullscreen Prompt Overlay */
+#mobile-rotate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(circle at center, #141b28 0%, #06090e 100%);
+  color: #f0ebe1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+#mobile-rotate-overlay.is-visible { display: flex !important; }
+#mobile-rotate-overlay .rotate-icon { font-size: 46px; line-height: 1; }
+#mobile-rotate-overlay h2 { margin: 0; color: #ffd700; font-size: 17px; }
+#mobile-rotate-overlay p { max-width: 340px; color: #cfc9bc; font-size: 12.5px; margin: 0; line-height: 1.45; }
+#mobile-rotate-overlay .rotate-actions { display: flex; flex-direction: column; gap: 8px; width: min(260px, 84vw); }
+/* ==============================================================================
+   1. SHARED CENTERED MODAL MENU (Battle / Explorer) — COMPACT 2-COL GRID
+   ============================================================================== */
+body.mobile-ui .m-modal-backdrop {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 320;
+  pointer-events: auto !important;
+  background: rgba(4, 7, 13, 0.82);
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+}
+body.mobile-ui .m-modal-backdrop.hidden { display: none !important; }
+.m-modal-card {
+  width: min(440px, 92vw);
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #161d29 0%, #0c1018 100%);
+  border: 1.8px solid #d4af37;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72);
+}
+.m-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.35);
+  padding-bottom: 6px;
+}
+.m-modal-head strong { color: #ffd700; font-size: 14px; }
+.m-modal-zoom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 5px 8px;
+  background: rgba(10, 15, 24, 0.85);
+  border: 1px solid rgba(184, 151, 88, 0.35);
+  border-radius: 8px;
+  font-size: 11.5px;
+  color: #e6dfd5;
+}
+.m-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+body.mobile-ui.mobile-portrait .m-modal-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+.m-modal-grid button {
+  padding: 7px 6px !important;
+  font-size: 11px !important;
+  font-weight: bold;
+  border-radius: 7px;
+  text-align: center;
+}
+/* ==============================================================================
+   2. CHARACTER CREATION SCREEN ON MOBILE — 2-COL LANDSCAPE, ZERO STRETCH!
+   ============================================================================== */
+body.mobile-ui #character-creation-screen {
+  padding: max(8px, var(--safe-top)) max(10px, var(--safe-right)) max(14px, var(--safe-bottom)) max(10px, var(--safe-left)) !important;
+  height: 100dvh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+}
+body.mobile-ui #character-creation-screen * {
+  touch-action: pan-y;
+}
+body.mobile-ui .creation-wrapper {
+  width: min(96vw, 860px) !important;
+  max-width: 96vw !important;
+  padding: 12px 16px !important;
+  margin: auto !important;
+}
+body.mobile-ui .creation-header {
+  margin-bottom: 8px !important;
+}
+body.mobile-ui .creation-header .game-title {
+  font-size: 20px !important;
+  margin-bottom: 2px !important;
+}
+body.mobile-ui .creation-header .game-subtitle {
+  font-size: 11px !important;
+}
+body.mobile-ui .creation-panel h2 {
+  font-size: 14px !important;
+  margin-bottom: 8px !important;
+}
+body.mobile-ui.mobile-landscape .form-row-2 {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+}
+body.mobile-ui.mobile-landscape .skin-selection-box {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 8px 10px !important;
+}
+body.mobile-ui.mobile-landscape .creation-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap;
+  gap: 8px !important;
+  margin-top: 8px !important;
+}
+/* ==============================================================================
+   3. MOBILE HUB — LEFT RAIL + MULTI-COLUMN MASTER-DETAIL (LANDSCAPE)
+                     + COMPACT RESPONSIVE STACK (PORTRAIT)
+   ============================================================================== */
+body.mobile-ui #hub-screen {
+  display: none;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  background: #080b10;
+}
+body.mobile-ui #hub-screen.active {
+  display: flex !important;
+  flex-direction: column;
+}
+/* Hide bulky desktop header & 15-item sidebar */
+body.mobile-ui .hub-topbar,
+body.mobile-ui .hub-sidebar {
+  display: none !important;
+}
+/* --- LANDSCAPE HUB GRID: Left Rail (5 Categories) + Right Workspace (Header + Subbar + Multi-Col Content) --- */
+body.mobile-ui.mobile-landscape #hub-screen.active {
+  display: grid !important;
+  grid-template-columns: calc(68px + var(--safe-left)) minmax(0, 1fr);
+  grid-template-rows: 34px 28px minmax(0, 1fr);
+  grid-template-areas:
+    "rail header"
+    "rail subbar"
+    "rail content";
+}
+/* --- PORTRAIT HUB GRID: Header + Subbar + Content + Bottom Dock --- */
+body.mobile-ui.mobile-portrait #hub-screen.active {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 36px 30px minmax(0, 1fr) auto;
+  grid-template-areas:
+    "header"
+    "subbar"
+    "content"
+    "rail";
+}
+/* Slim Header */
+body.mobile-ui #m-hub-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  height: 100%;
+  padding: 0 max(8px, var(--safe-right)) 0 10px;
+  background: linear-gradient(180deg, #141b26 0%, #0d121a 100%);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.42);
+  z-index: 30;
+  min-width: 0;
+}
+body.mobile-ui.mobile-portrait #m-hub-header {
+  padding-left: max(8px, var(--safe-left));
+}
+.m-hub-id {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  cursor: pointer;
+}
+.m-hub-id strong {
+  font-size: 12px;
+  color: #f4ece0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 140px;
+}
+body.mobile-ui.mobile-portrait .m-hub-id strong {
+  max-width: 92px;
+}
+.m-pill-realm {
+  font-size: 10px;
+  font-weight: bold;
+  color: #7ef7c4;
+  background: rgba(20, 62, 46, 0.85);
+  border: 1px solid #3ca67d;
+  border-radius: 99px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.m-hub-res {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #ffd700;
+  white-space: nowrap;
+}
+.m-hub-hp-pill {
+  color: #ff8a8a;
+  font-size: 10.5px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(65, 16, 20, 0.65);
+  border: 1px solid rgba(224, 82, 82, 0.45);
+}
+.m-hub-hp-pill.is-wounded {
+  color: #ff4d4d;
+  border-color: #ff4d4d;
+  background: rgba(110, 14, 18, 0.85);
+  cursor: pointer;
+}
+body.mobile-ui.mobile-portrait .m-hub-hp-pill {
+  display: none;
+}
+.m-hub-res .hidden { display: none !important; }
+.m-hub-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.m-ico-btn {
+  width: 28px;
+  height: 25px;
+  padding: 0 !important;
+  border-radius: 6px;
+  border: 1px solid rgba(184, 151, 88, 0.45);
+  background: rgba(20, 26, 38, 0.92);
+  color: #f0ebe1;
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+/* Sub-Tab Strip (Right Workspace Row 2) */
+body.mobile-ui #m-hub-subbar {
+  grid-area: subbar;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 2px max(8px, var(--safe-right)) 2px 10px;
+  background: rgba(14, 20, 30, 0.96);
+  border-bottom: 1px solid rgba(184, 151, 88, 0.25);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  z-index: 28;
+}
+body.mobile-ui.mobile-portrait #m-hub-subbar {
+  justify-content: center;
+  padding-left: max(8px, var(--safe-left));
+}
+.m-sub-pill {
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  font-size: 10.5px;
+  font-weight: bold;
+  border-radius: 99px;
+  border: 1px solid rgba(184, 151, 88, 0.35);
+  background: rgba(12, 16, 24, 0.9);
+  color: #cfc9bc;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.m-sub-pill.active {
+  background: rgba(212, 175, 55, 0.26);
+  border-color: #ffd700;
+  color: #ffd700;
+}
+.m-sub-pill.locked { opacity: 0.72; }
+/* Navigation Dock — Vertical LEFT RAIL in Landscape, Horizontal BOTTOM DOCK in Portrait! */
+body.mobile-ui #m-hub-dock-wrap {
+  grid-area: rail;
+  display: flex;
+  background: #0c1018;
+  z-index: 35;
+}
+body.mobile-ui.mobile-landscape #m-hub-dock-wrap {
+  flex-direction: column;
+  height: 100%;
+  border-right: 1.5px solid rgba(212, 175, 55, 0.45);
+  padding-left: var(--safe-left);
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+}
+body.mobile-ui.mobile-landscape .m-hub-bottom-nav {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(5, 1fr);
+  height: 100%;
+  width: 100%;
+}
+body.mobile-ui.mobile-landscape .m-dock-btn {
+  border-bottom: 1px solid rgba(184, 151, 88, 0.14);
+  border-left: 2.5px solid transparent;
+  padding: 3px 2px;
+}
+body.mobile-ui.mobile-landscape .m-dock-btn.active {
+  border-left-color: #ffd700;
+  background: rgba(212, 175, 55, 0.18);
+}
+body.mobile-ui.mobile-portrait #m-hub-dock-wrap {
+  flex-direction: column;
+  border-top: 1.5px solid rgba(212, 175, 55, 0.48);
+  padding-bottom: var(--safe-bottom);
+}
+body.mobile-ui.mobile-portrait .m-hub-bottom-nav {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: 44px;
+  width: 100%;
+}
+.m-dock-btn {
+  border: none;
+  background: transparent;
+  color: #9e988c;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px;
+  cursor: pointer;
+  position: relative;
+}
+.m-dock-btn.active {
+  color: #ffd700;
+  background: rgba(212, 175, 55, 0.14);
+}
+.m-dock-btn.has-alert::after {
+  content: "🚨";
+  position: absolute;
+  top: 2px;
+  right: 8%;
+  font-size: 9px;
+}
+.m-dock-ico { font-size: 16px; line-height: 1.05; }
+.m-dock-lbl { font-size: 9px; font-weight: bold; white-space: nowrap; }
+/* Main Content Area */
+body.mobile-ui .hub-main-layout {
+  grid-area: content;
+  display: flex !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  grid-template-columns: none !important;
+  overflow: hidden;
+}
+body.mobile-ui .hub-content-area {
+  flex: 1 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 7px max(10px, var(--safe-right)) 14px 10px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+body.mobile-ui.mobile-portrait .hub-content-area {
+  padding-left: max(8px, var(--safe-left)) !important;
+}
+/* Compact Panel Header: Left Title + Right Filters on Landscape! */
+body.mobile-ui .panel-header {
+  padding-bottom: 5px !important;
+  margin-bottom: 7px !important;
+  gap: 6px !important;
+}
+body.mobile-ui.mobile-landscape .panel-header {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+}
+body.mobile-ui.mobile-portrait .panel-header {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+}
+body.mobile-ui .panel-header h2 {
+  font-size: 14px !important;
+  margin: 0 !important;
+}
+body.mobile-ui .panel-header .sub-text {
+  font-size: 10.5px !important;
+  margin: 1px 0 0 0 !important;
+}
+body.mobile-ui .filter-tabs {
+  display: flex;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  max-width: 100%;
+  gap: 4px !important;
+  padding-bottom: 1px;
+  -webkit-overflow-scrolling: touch;
+}
+body.mobile-ui .filter-tabs .tab-btn {
+  flex: 0 0 auto !important;
+  white-space: nowrap;
+  padding: 3px 8px !important;
+  font-size: 10.5px !important;
+}
+body.mobile-ui .card-box {
+  padding: 8px 10px !important;
+  font-size: 12px;
+}
+body.mobile-ui .card-box h3 {
+  font-size: 13px !important;
+  margin-bottom: 6px !important;
+}
+body.mobile-ui .info-row {
+  font-size: 11.5px !important;
+  padding: 2px 0 !important;
+}
+body.mobile-ui .sub-text {
+  font-size: 11px !important;
+}
+/* ==============================================================================
+   MULTI-COLUMN LEFT-RIGHT LAYOUTS (NEVER STRETCH 1-COL ON LANDSCAPE!)
+   ============================================================================== */
+/* Landscape: True 2-Column Side-by-Side Master-Detail & 2-3 Column Card Grids */
+body.mobile-ui.mobile-landscape .split-2 {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr) !important;
+  gap: 8px !important;
+  align-items: start;
+}
+body.mobile-ui.mobile-landscape .split-3,
+body.mobile-ui.mobile-landscape .gh-slots-row,
+body.mobile-ui.mobile-landscape .ba-squad-row {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+body.mobile-ui.mobile-landscape .bnt-status-row,
+body.mobile-ui.mobile-landscape .bnt-bounty-grid,
+body.mobile-ui.mobile-landscape .glossary-grid,
+body.mobile-ui.mobile-landscape .onboarding-steps,
+body.mobile-ui.mobile-landscape .refine-controls-grid,
+body.mobile-ui.mobile-landscape .action-grid-2,
+body.mobile-ui.mobile-landscape .bl-build-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+body.mobile-ui.mobile-landscape .maps-grid,
+body.mobile-ui.mobile-landscape .market-container,
+body.mobile-ui.mobile-landscape .gh-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+@media (min-width: 820px) {
+  body.mobile-ui.mobile-landscape .maps-grid,
+  body.mobile-ui.mobile-landscape .market-container,
+  body.mobile-ui.mobile-landscape .gh-grid,
+  body.mobile-ui.mobile-landscape .bnt-bounty-grid,
+  body.mobile-ui.mobile-landscape .glossary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}

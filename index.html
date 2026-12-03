@@ -8,8 +8,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#07090c">
 <title>Vạn Cổ Tiên Đồ - Tu Tiên Luyện Cổ Vượt Ải (Chuẩn Nguyên Tác Cổ Chân Nhân)</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="styles/theme-base.css">
+<link rel="stylesheet" href="styles/hub-layout.css">
+<link rel="stylesheet" href="styles/battle-hud.css">
+<link rel="stylesheet" href="styles/features-panels.css">
+<link rel="stylesheet" href="styles/mobile-core.css">
+<link rel="stylesheet" href="styles/mobile-battle.css">
+<link rel="stylesheet" href="styles/mobile-responsive.css">
 </head>
 <body>
 <div id="toast-notification-stack" class="toast-stack" aria-live="polite"></div>
@@ -194,7 +199,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <span class="nav-icon">🗺️</span>
 <div>
 <strong>Bản Đồ Lịch Luyện</strong>
-<small>25 Ải + 16 Bí Cảnh + Cốt Truyện</small>
+<small>81 Ải (9/Chuyển) + 46 Bí Cảnh</small>
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-five-regions">
@@ -204,11 +209,11 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <small>5 Đại Vực, Làng &amp; Thành Thị</small>
 </div>
 </button>
-<button class="nav-btn" data-tab="tab-reverse-flow">
+<button class="nav-btn" id="btn-sidebar-reverse-flow" data-tab="tab-reverse-flow" title="Thiên Địa Bí Cảnh Leo Tầng Vô Tận (Mở khóa tại Lục Chuyển)">
 <span class="nav-icon">🌊</span>
 <div>
 <strong style="color:#4ce6ff;">Nghịch Lưu Hà (Vô Tận)</strong>
-<small>Leo tầng Roguelike chọn 1/3</small>
+<small id="rf-sidebar-sub">🔒 Mở khóa tại Lục Chuyển (6C)</small>
 </div>
 </button>
 <button class="nav-btn nav-btn-story" id="btn-sidebar-three-kings" title="Màn Cốt Truyện Chuẩn Nguyên Tác (Mở khóa tại Tứ Chuyển)">
@@ -225,11 +230,18 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <small>Vẽ Map • Tạo Quái • Ảnh • Cổ Ốc</small>
 </div>
 </button>
+<button class="nav-btn" data-tab="tab-character">
+<span class="nav-icon">👤</span>
+<div>
+<strong style="color:#ffd700;">Nhân Vật &amp; Chỉ Số</strong>
+<small>Máu, ST, Công thức, Skin, Luyện Thể</small>
+</div>
+</button>
 <button class="nav-btn" data-tab="tab-aperture">
 <span class="nav-icon">☯️</span>
 <div>
-<strong>Không Khiếu & Ngoại Hình</strong>
-<small>Tu luyện, Xá lợi, Đổi Skin</small>
+<strong>Không Khiếu &amp; Tu Luyện</strong>
+<small>Vận công, Xá lợi, Độ Kiếp</small>
 </div>
 </button>
 <button class="nav-btn" data-tab="tab-blessed-land">
@@ -334,21 +346,22 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 
 </div>
 <div class="filter-tabs" id="map-rank-filter">
-<button class="tab-btn active" data-mfilter="all">Tất Cả (32 Bản Đồ)</button>
+<button class="tab-btn active" data-mfilter="all">Tất Cả (128 Bản Đồ)</button>
 <button class="tab-btn story-filter-btn" data-mfilter="story">📖 Cốt Truyện (1)</button>
-<button class="tab-btn special-filter-btn" data-mfilter="special">⭐ Bí Cảnh Tài Nguyên (16)</button>
-<button class="tab-btn" data-mfilter="1">Nhất Chuyển</button>
-<button class="tab-btn" data-mfilter="2">Nhị Chuyển</button>
-<button class="tab-btn" data-mfilter="3">Tam Chuyển</button>
-<button class="tab-btn" data-mfilter="4">Tứ Chuyển</button>
-<button class="tab-btn" data-mfilter="5">Ngũ Chuyển</button>
-<button class="tab-btn" data-mfilter="6">Lục Chuyển (Tiên)</button>
-<button class="tab-btn" data-mfilter="7">Thất Chuyển (Tiên)</button>
-<button class="tab-btn" data-mfilter="8">Bát Chuyển (Tiên)</button>
-<button class="tab-btn" data-mfilter="9">Cửu Chuyển (Tôn Giả)</button>
+<button class="tab-btn special-filter-btn" data-mfilter="special">⭐ Bí Cảnh Tài Nguyên (46)</button>
+<button class="tab-btn" data-mfilter="1">1C (9 Màn)</button>
+<button class="tab-btn" data-mfilter="2">2C (9 Màn)</button>
+<button class="tab-btn" data-mfilter="3">3C (9 Màn)</button>
+<button class="tab-btn" data-mfilter="4">4C (9 Màn)</button>
+<button class="tab-btn" data-mfilter="5">5C (9 Màn)</button>
+<button class="tab-btn" data-mfilter="6">6C Tiên (9 Màn)</button>
+<button class="tab-btn" data-mfilter="7">7C Tiên (9 Màn)</button>
+<button class="tab-btn" data-mfilter="8">8C Tiên (9 Màn)</button>
+<button class="tab-btn" data-mfilter="9">9C Tôn (9 Màn)</button>
 </div>
 </div>
 <div class="qol-toolbar">
+<input type="text" id="map-search-input" class="qol-search-input" placeholder="🔍 Tìm tên bản đồ, bí cảnh, khu vực hoặc tài nguyên..." style="min-width:200px;">
 <button id="btn-quick-enter-highest-stage" class="btn-primary">⚔️ Vào Nhanh Ải Cao Nhất Đã Mở</button>
 <button id="btn-open-training-map-hub" class="btn-accent" style="border-color:#7ef7f0;color:#7ef7f0;">🥋 Vào Map Luyện Tập (Sandbox)</button>
 <label class="qol-checkbox-label">
@@ -374,52 +387,15 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 <div id="reverse-flow-tab-root"></div>
 </section>
-<section id="tab-aperture" class="hub-tab-panel hidden">
+<section id="tab-character" class="hub-tab-panel hidden">
 <div class="panel-header">
-<h2>☯️ Nội Thị Không Khiếu — Tu Luyện, Đổi Ngoại Hình & Tiên Khiếu</h2>
-<p class="sub-text">Vận chuyển Chân Nguyên cọ rửa Khiếu Bích, sử dụng Xá Lợi Cổ, thay đổi diện mạo nhân vật hoặc quản lý Phúc Địa.</p>
+<h2>👤 Hồ Sơ Nhân Vật — Chi Tiết Chỉ Số, Ngoại Hình, Luyện Thể &amp; Danh Hiệu</h2>
+<p class="sub-text">Theo dõi đầy đủ mọi chỉ số (Máu, ST, Phòng Ngự, Tốc Độ, Bạo Kích, Hút Máu, Khuếch Đại Đạo Ngân...) cùng bảng phân tích rõ từng nguồn cộng (+) và tích (×).</p>
 </div>
+<div id="char-identity-badges" class="mb-10" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
 <div class="split-2">
 <div class="card-box">
-<h3>Không Gian Khiếu & Biển Nguyên</h3>
-<canvas id="apertureVisualCanvas" width="340" height="220"></canvas>
-<div class="info-list">
-<div class="info-row"><span>Loại Không Khiếu:</span> <strong id="ap-type-text">Phàm Khiếu</strong></div>
-<div class="info-row"><span>Cảnh giới hiện tại:</span> <strong id="ap-realm-text" class="highlight-gold">Nhất Chuyển Sơ Giai</strong></div>
-<div class="info-row"><span>Trạng thái Khiếu Bích:</span> <strong id="ap-wall-text">Khinh Mạc (Màng Ánh Sáng)</strong></div>
-<div class="info-row"><span>Phẩm chất Chân Nguyên:</span> <strong id="ap-essence-name">Thanh Đồng Chân Nguyên</strong></div>
-<div class="info-row"><span>Cổ Bản Mệnh trấn khiếu:</span> <strong id="ap-vital-gu-name">Nguyệt Quang Cổ</strong></div>
-<div class="info-row"><span>Phụ trợ Vận Công:</span> <strong id="ap-liquor-worm-status" style="color:#948d81;">Chưa có Tửu Trùng (15–22 XP/lần)</strong></div>
-</div>
-<div class="action-stack mt-15">
-<div class="action-grid-2">
-<button id="btn-hub-cultivate" class="btn-primary">🧘 Vận Công x1 (15–22 XP)</button>
-<button id="btn-hub-cultivate-x5" class="btn-primary">⚡ Vận Công x5 (Nhanh)</button>
-</div>
-<button id="btn-hub-auto-meditate" class="btn-accent">🔁 Bế Quan Tự Động: ĐANG TẮT</button>
-<div class="action-grid-2">
-<button id="btn-hub-absorb-stone" class="btn-secondary">💎 Hấp Thu 1 Thạch</button>
-<button id="btn-hub-absorb-full" class="btn-secondary">💎 Bơm Đầy Biển Nguyên</button>
-</div>
-<div class="action-grid-2">
-<button id="btn-hub-use-relic" class="btn-accent">✨ Dùng Xá Lợi Cổ</button>
-<button id="btn-hub-quick-heal" class="btn-secondary">💚 Hồi Đầy HP & Tinh Thần</button>
-</div>
-<button id="btn-hub-breakthrough" class="btn-primary" disabled>⚡ Xung Kích Đột Phá Cảnh Giới Tiếp Theo</button>
-<button id="btn-hub-ascend" class="btn-danger hidden">🌌 Phá Khiếu Thăng Tiên (Tam Khí Hợp Nhất)</button>
-</div>
-<div id="ten-extreme-survival-box" class="recipe-preview-box hidden mt-15" style="border-color:#ff9f43;">
-<p><strong style="color:#ffd700;">☯️ Cứu Mệnh Thập Tuyệt Thể (Chuẩn Nguyên Tác)</strong></p>
-<p id="ten-extreme-status-line" class="sub-text">Trạng thái: Đang chịu áp lực +1%/45s (chỉ reset khi tăng Đại Cảnh Giới).</p>
-<div class="action-stack mt-5">
-<button id="btn-use-yinyang-gu" class="btn-accent">☯️ Dùng Âm Dương Chuyển Thân Cổ (Có: 0)</button>
-<button id="btn-use-stone-ap-gu" class="btn-secondary">🪨 Dùng Thạch Khiếu Cổ (-50% Áp Lực | Có: 0)</button>
-<button id="btn-use-freeze-ap-gu" class="btn-secondary">⏳ Dùng Định Nguyên Cổ (Đóng Băng 5 Phút | Có: 0)</button>
-</div>
-</div>
-</div>
-<div class="card-box">
-<h3>🎭 Diện Mạo & Pháp Y Nhân Vật (Skin)</h3>
+<h3>🎭 Diện Mạo &amp; Pháp Y Nhân Vật (Skin)</h3>
 <div class="skin-selection-box" style="margin-bottom: 14px;">
 <div class="skin-preview-frame">
 <canvas id="hubSkinPreviewCanvas" width="80" height="80"></canvas>
@@ -452,26 +428,89 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 </div>
 </div>
-<h3>Chỉ Số Chiến Đấu Hiện Tại</h3>
+<h3>⚡ Tóm Tắt Chỉ Số Chiến Đấu</h3>
 <div class="stat-grid">
 <div class="stat-item"><span>Sinh Mệnh tối đa:</span> <strong id="stat-hp">100 / 100</strong></div>
-<div class="stat-item"><span>Công Kích cơ bản:</span> <strong id="stat-atk">12</strong></div>
-<div class="stat-item"><span>Phòng Ngự cơ bản:</span> <strong id="stat-def">5</strong></div>
+<div class="stat-item"><span>🔷 Giáp Ảo (Linh Cương):</span> <strong id="stat-vshield" style="color:#4ce6ff;">30 / 30</strong></div>
+<div class="stat-item"><span>Công Kích (ST):</span> <strong id="stat-atk">12</strong></div>
+<div class="stat-item"><span>Phòng Ngự (DEF):</span> <strong id="stat-def">5</strong></div>
 <div class="stat-item"><span>Tốc Độ thân pháp:</span> <strong id="stat-spd">135</strong></div>
 <div class="stat-item"><span>Tinh Thần Lực:</span> <strong id="stat-mental">100 / 100</strong></div>
 <div class="stat-item"><span>Danh vọng Chính/Ma:</span> <strong id="stat-alignment">Chính Đạo (+20)</strong></div>
 </div>
-<div id="hub-body-training-box" class="recipe-preview-box mt-15" style="border-color:#ff9f43;">
+</div>
+<div class="card-box">
+<div id="hub-body-training-box" class="recipe-preview-box" style="border-color:#ff9f43;margin-top:0;">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-<strong style="color:#ffd700;font-size:13.5px;">💪 Luyện Thể &amp; Rèn Chỉ Số Thuần (Vĩnh Viễn — Nhân Theo Hệ Số Cảnh Giới!)</strong>
+<strong style="color:#ffd700;font-size:13.5px;">💪 Luyện Thể &amp; Rèn Chỉ Số Thuần (Vĩnh Viễn — Nhân Theo Cảnh Giới!)</strong>
 <span id="hub-pure-base-summary" class="sub-text" style="font-size:11px;color:#7ef7f0;"></span>
 </div>
-<p class="sub-text mt-5" style="font-size:11px;">Tăng trực tiếp HP Thuần, ST Thuần (cộng thẳng vào uy lực Cổ Trùng &amp; Sát Chiêu!), DEF Thuần, SPD Thuần &amp; Tinh Thần Thuần bằng Nguyên Thạch + Cổ Tài, Cống Hiến + Nhân Khí hoặc Tiên Thạch!</p>
+<p class="sub-text mt-5" style="font-size:11px;">Tăng trực tiếp HP Thuần, ST Thuần, DEF Thuần, SPD Thuần &amp; Tinh Thần Thuần (có trần cấp theo từng Tiểu Cảnh &amp; Đại Cảnh)!</p>
 <div id="hub-body-training-grid" class="body-train-grid mt-10"></div>
 </div>
-<h3 class="mt-15">🏅 Danh Hiệu Giang Hồ &amp; Tiên Đạo (Cộng Chỉ Số Vĩnh Viễn)</h3>
+</div>
+</div>
+<div class="card-box mt-15" style="border-color:#ffd700;">
+<h3>📊 Chi Tiết Toàn Bộ Chỉ Số — Mọi Nguồn Cộng (+) &amp; Tích (×)</h3>
+<p class="sub-text mb-10">Hiển thị chính xác công thức tính từ chỉ số gốc, hệ số Đại Cảnh/Tiểu Cảnh, Đạo Ngân/Lĩnh Ngộ, Danh Hiệu, Thế Lực, Bí Thuật, Thành Tựu, Ô Phân Công Cổ và 8 Ô Cổ Xuất Chiến.</p>
+<div id="char-stat-breakdown-root"></div>
+</div>
+<div class="card-box mt-15" style="border-color:#4ce6ff;">
+<h3>🌟 Hệ Thống Nội Tại Nhân Vật (Giáp Ảo • Nội Tại Cảnh Giới • Nội Tại Lưu Phái Chính)</h3>
+<p class="sub-text mb-10">Nội tại tự động mở khóa theo Đại Cảnh Giới (1–9 Chuyển) và biến hóa theo Lưu Phái Chính hiện tại của Cổ Sư.</p>
+<div id="char-passives-root"></div>
+</div>
+<div class="card-box mt-15">
+<h3>🏅 Danh Hiệu Giang Hồ &amp; Tiên Đạo (Cộng Chỉ Số Vĩnh Viễn)</h3>
 <div id="hub-titles-grid" class="maps-grid mt-5"></div>
-<h3 id="ap-immortal-land-heading" class="mt-15">Phúc Địa / Động Thiên (6–7 Chuyển: Phúc Địa • 8–9 Chuyển: Động Thiên)</h3>
+</div>
+</section>
+<section id="tab-aperture" class="hub-tab-panel hidden">
+<div class="panel-header">
+<h2>☯️ Nội Thị Không Khiếu — Tu Luyện, Ôn Dưỡng Khiếu Bích &amp; Tiên Khiếu</h2>
+<p class="sub-text">Vận chuyển Chân Nguyên cọ rửa Khiếu Bích, sử dụng Xá Lợi Cổ, đột phá Cảnh Giới, Phá Khiếu Thăng Tiên hoặc quản lý Độ Kiếp Tiên Khiếu.</p>
+</div>
+<div class="split-2">
+<div class="card-box">
+<h3>Không Gian Khiếu &amp; Biển Nguyên</h3>
+<canvas id="apertureVisualCanvas" width="340" height="220"></canvas>
+<div class="info-list">
+<div class="info-row"><span>Loại Không Khiếu:</span> <strong id="ap-type-text">Phàm Khiếu</strong></div>
+<div class="info-row"><span>Cảnh giới hiện tại:</span> <strong id="ap-realm-text" class="highlight-gold">Nhất Chuyển Sơ Giai</strong></div>
+<div class="info-row"><span>Trạng thái Khiếu Bích:</span> <strong id="ap-wall-text">Khinh Mạc (Màng Ánh Sáng)</strong></div>
+<div class="info-row"><span>Phẩm chất Chân Nguyên:</span> <strong id="ap-essence-name">Thanh Đồng Chân Nguyên</strong></div>
+<div class="info-row"><span>Cổ Bản Mệnh trấn khiếu:</span> <strong id="ap-vital-gu-name">Nguyệt Quang Cổ</strong></div>
+<div class="info-row"><span>Phụ trợ Vận Công:</span> <strong id="ap-liquor-worm-status" style="color:#948d81;">Chưa có Tửu Trùng (15–22 XP/lần)</strong></div>
+</div>
+<div class="action-stack mt-15">
+<div class="action-grid-2">
+<button id="btn-hub-cultivate" class="btn-primary">🧘 Vận Công x1 (15–22 XP)</button>
+<button id="btn-hub-cultivate-x5" class="btn-primary">⚡ Vận Công x5 (Nhanh)</button>
+</div>
+<button id="btn-hub-auto-meditate" class="btn-accent">🔁 Bế Quan Tự Động: ĐANG TẮT</button>
+<div class="action-grid-2">
+<button id="btn-hub-absorb-stone" class="btn-secondary">💎 Hấp Thu 1 Thạch</button>
+<button id="btn-hub-absorb-full" class="btn-secondary">💎 Bơm Đầy Biển Nguyên</button>
+</div>
+<div class="action-grid-2">
+<button id="btn-hub-use-relic" class="btn-accent">✨ Dùng Xá Lợi Cổ</button>
+<button id="btn-hub-quick-heal" class="btn-secondary">💚 Hồi Đầy HP &amp; Tinh Thần</button>
+</div>
+<button id="btn-hub-breakthrough" class="btn-primary" disabled>⚡ Xung Kích Đột Phá Cảnh Giới Tiếp Theo</button>
+<button id="btn-hub-ascend" class="btn-danger hidden">🌌 Phá Khiếu Thăng Tiên (Tam Khí Hợp Nhất)</button>
+</div>
+<div id="ten-extreme-survival-box" class="recipe-preview-box hidden mt-15" style="border-color:#ff9f43;">
+<p><strong style="color:#ffd700;">☯️ Cứu Mệnh Thập Tuyệt Thể (Chuẩn Nguyên Tác)</strong></p>
+<p id="ten-extreme-status-line" class="sub-text">Trạng thái: Đang chịu áp lực +1%/45s (chỉ reset khi tăng Đại Cảnh Giới).</p>
+<div class="action-stack mt-5">
+<button id="btn-use-yinyang-gu" class="btn-accent">☯️ Dùng Âm Dương Chuyển Thân Cổ (Có: 0)</button>
+<button id="btn-use-stone-ap-gu" class="btn-secondary">🪨 Dùng Thạch Khiếu Cổ (-50% Áp Lực | Có: 0)</button>
+<button id="btn-use-freeze-ap-gu" class="btn-secondary">⏳ Dùng Định Nguyên Cổ (Đóng Băng 5 Phút | Có: 0)</button>
+</div>
+</div>
+</div>
+<div class="card-box">
+<h3 id="ap-immortal-land-heading">Phúc Địa / Động Thiên (6–7 Chuyển: Phúc Địa • 8–9 Chuyển: Động Thiên)</h3>
 <canvas id="immortalApertureCanvas" width="340" height="175"></canvas>
 <div id="immortal-aperture-controls" class="action-row mt-10">
 <button id="btn-collect-aperture-yield" class="btn-secondary">Thu Hoạch Sản Vật Tiên Khiếu</button>
@@ -490,7 +529,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <p><strong id="dao-lord-title" style="color:#ffd700;font-size:14.5px;">👑 ĐẠO CHỦ THIÊN ĐỊA</strong></p>
 <p id="dao-lord-stats" class="sub-text mt-5"></p>
 <button id="btn-refine-natural-dao" class="btn-primary mt-10" style="width:100%;">
-🌌 Luyện Hóa Đạo Ngân Tự Nhiên (-8 Hoàng Hạnh Tiên Nguyên, -50 Tinh Thần)
+🌌 Luyện Hóa Đạo Ngân Tự Nhiên (Hồi 30s • Trần Theo Tiểu Cảnh)
 </button>
 </div>
 </div>
@@ -848,7 +887,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 <div class="split-2">
 <div class="card-box">
-<h3>Lưu / Tải Trực Tiếp Trên Trình Duyệt (LocalStorage)</h3>
+<h3>Lưu / Tải &amp; Kho Nhạc Trên Trình Duyệt (IndexedDB • Nén LZW)</h3>
 <div class="autosave-banner-box">
 <div>
 <strong style="color:#5cc995;">☁️ Ô Tự Động Lưu Riêng Biệt (Auto-Save)</strong>
@@ -865,7 +904,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <button id="btn-create-new-char-safe" class="btn-secondary">🆕 Tạo Nhân Vật Mới (Giữ Nguyên 3 Ô Lưu 1–3)</button>
 </div>
 <h3 class="mt-15">📦 Xuất / Nhập File Lưu Trữ (.json)</h3>
-<p class="sub-text">Tải tiến trình hiện tại về máy dưới dạng file <code>.json</code> để sao lưu. Khi <strong>Nhập file .json mới</strong>, bản cũ đang chơi sẽ <strong>tự động bị đẩy xuống Ô Lưu 1</strong> (và tự dời các bản cũ hơn xuống Ô 2, 3, 4... tối đa 10 ô)!</p>
+<p class="sub-text">Tải tiến trình hiện tại về máy dưới dạng file <code>.json</code> để sao lưu. Khi <strong>Nhập file .json mới</strong>, bản cũ đang chơi sẽ <strong>tự động bị đẩy xuống Ô Lưu 1</strong> (và tự dời các bản cũ hơn xuống Ô 2, 3, 4... tối đa 20 ô)!</p>
 <div class="action-row mt-10">
 <button id="btn-export-save-file" class="btn-primary">⬇️ Xuất File Lưu Về Máy (.json)</button>
 <button id="btn-import-save-file" class="btn-accent">⬆️ Nhập File Lưu Từ Máy (.json)</button>
@@ -884,7 +923,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <ul class="keybind-guide-list">
 <li><strong>W, A, S, D:</strong> Di chuyển Cổ Sư trên chiến trường mở rộng 8000×8000px</li>
 <li><strong>Phím Space:</strong> Nhảy Lên / Khinh Công Nhị Đoạn (bấm 2 lần trên không để nhảy vượt suối nước, vách đá thấp & né vùng sát thương mặt đất)</li>
-<li><strong>Phím G hoặc Chuột Phải:</strong> Thi triển Phá Không Thân Pháp (Lướt Tàn Ảnh né Sát Chiêu của Boss / Song Tôn)</li>
+<li><strong>Phím G hoặc Chuột Phải:</strong> Thi triển Phá Không Thân Pháp (Lướt Tàn Ảnh né Sát Chiêu của Boss / Tôn Giả)</li>
 <li><strong>Giữ Shift:</strong> Chạy nhanh</li>
 <li><strong>Phím 1–8 (hoặc Q, R, T, F):</strong> Thúc giục 8 Ô Cổ Trùng theo hướng con trỏ chuột</li>
 <li><strong>Phím Z, X, C, V:</strong> Thi triển 4 Ô Sát Chiêu</li>
@@ -925,6 +964,15 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 </div>
 <div class="stat-bar-group">
 <div class="stat-label">
+<span style="color:#7ef7f0;">🔷 Giáp Ảo (Linh Cương)</span>
+<span id="battle-vshield-text" style="color:#4ce6ff;">30 / 30</span>
+</div>
+<div class="progress-track" style="height:7px;">
+<div id="battle-vshield-fill" class="progress-fill" style="width: 100%; background: linear-gradient(90deg, #1b9aaa, #4ce6ff, #a8f8ff);"></div>
+</div>
+</div>
+<div class="stat-bar-group">
+<div class="stat-label">
 <span id="battle-essence-name">Thanh Đồng Chân Nguyên</span>
 <span id="battle-essence-text">72% / 72%</span>
 </div>
@@ -939,7 +987,7 @@ Trường bào đen tuyền, tóc đen dài xõa vai, đôi mắt sâu thẳm nh
 <div id="battle-active-buffs" class="active-buffs-row"></div>
 </div>
 <div class="battle-hud-top-center hud-panel">
-<h3 id="battle-stage-title">Ải 1: Sườn Núi Thanh Mao</h3>
+<h3 id="battle-stage-title">Ải 1-1: Sườn Núi Thanh Mao</h3>
 <p id="battle-stage-objective" class="sub-text">Mục tiêu: Tiêu diệt 0/8 Điện Lang để dẫn dụ Bách Thú Vương xuất hiện</p>
 <div class="progress-track mt-5">
 <div id="battle-stage-progress-fill" class="progress-fill cultivation-fill" style="width: 0%;"></div>
@@ -1062,128 +1110,186 @@ Toàn bộ bản lưu của nhân vật này (kể cả trên trình duyệt và
 </div>
 </div>
 </div>
-<script src="js/systems/SaveCore.js"></script>
-<script src="js/systems/SaveManager.js"></script>
-<script src="js/systems/QuestManager.js"></script>
-<script src="js/systems/BgmManager.js"></script>
-<script src="js/systems/SfxManager.js"></script>
-<script src="js/systems/SettingsManager.js"></script>
-<script src="js/player/PlayerData.js"></script>
-<script src="js/player/FlightVfxRenderer.js"></script>
-<script src="js/player/CharacterArtRenderer.js"></script>
-<script src="js/player/TitleSystem.js"></script>
-<script src="js/player/PlayerManager.js"></script>
-<script src="js/aperture/ApertureData.js"></script>
-<script src="js/aperture/ApertureCore.js"></script>
-<script src="js/aperture/ApertureImmortal.js"></script>
-<script src="js/aperture/ApertureVisualFX.js"></script>
-<script src="js/gu/GuArtSpecs.js"></script>
-<script src="js/gu/GuArtShapes.js"></script>
-<script src="js/gu/GuArtRenderer.js"></script>
-<script src="js/gu/GuDatabaseMortal.js"></script>
-<script src="js/gu/GuDatabaseImmortal.js"></script>
-<script src="js/gu/GuDatabaseExpansion100.js"></script>
-<script src="js/gu/GuRecipes.js"></script>
-<script src="js/gu/GuRefinement.js"></script>
-<script src="js/gu/GuSynthesis.js"></script>
-<script src="js/gu/GuEvolution.js"></script>
-<script src="js/gu/GuTraitFusion.js"></script>
-<script src="js/gu/GuProfileSystem.js"></script>
-<script src="js/gu/KillerMoveArchitect.js"></script>
-<script src="js/gu/GuRoleSystem.js"></script>
-<script src="js/gu/GuSystem.js"></script>
-<script src="js/map/MapThemes.js"></script>
-<script src="js/map/MapTerrainRenderer.js"></script>
-<script src="js/map/MapPropRenderer.js"></script>
-<script src="js/map/MapLandmarks.js"></script>
-<script src="js/map/WorldMap.js"></script>
-<script src="js/map/StageManager.js"></script>
-<script src="js/map/EventManager.js"></script>
-<script src="js/map/MapManager.js"></script>
-<script src="js/combat/DamageCalculator.js"></script>
-<script src="js/combat/DaoCounterMatrix.js"></script>
-<script src="js/combat/BuffSystem.js"></script>
-<script src="js/combat/SkillSystem.js"></script>
-<script src="js/combat/SkillVfxEngine.js"></script>
-<script src="js/combat/CombatCore.js"></script>
-<script src="js/combat/CombatSkills.js"></script>
-<script src="js/combat/CombatRender.js"></script>
-<script src="js/combat/TacticalAutoBattle.js"></script>
-<script src="js/enemy/EnemyData.js"></script>
-<script src="js/enemy/EnemyBeastExpansion20.js"></script>
-<script src="js/enemy/EnemyManager.js"></script>
-<script src="js/enemy/EnemyArtRenderer.js"></script>
-<script src="js/enslavement/BeastArmyData.js"></script>
-<script src="js/enslavement/BeastArmySystem.js"></script>
-<script src="js/enslavement/BeastArmyRenderer.js"></script>
-<script src="js/ui/TouchJoystick.js"></script>
-<script src="js/dream/DreamRealmData.js"></script>
-<script src="js/dream/DreamTrialStarChess.js"></script>
-<script src="js/dream/DreamTrialSurvival.js"></script>
-<script src="js/dream/DreamTrialLotusDuel.js"></script>
-<script src="js/dream/DreamRealmEngine.js"></script>
-<script src="js/gambling/StoneGamblingData.js"></script>
-<script src="js/gambling/StoneCarvingCanvas.js"></script>
-<script src="js/gambling/StoneGamblingSystem.js"></script>
-<script src="js/gu_house/GuHouseData.js"></script>
-<script src="js/gu_house/GuHouseSystem.js"></script>
-<script src="js/gu_house/GuHouseRenderer.js"></script>
-<script src="js/bounty/BountyData.js"></script>
-<script src="js/bounty/BountySystem.js"></script>
-<script src="js/blessed_land/BlessedLandData.js"></script>
-<script src="js/blessed_land/BlessedLandDefenseArena.js"></script>
-<script src="js/blessed_land/BlessedLandWorldGen.js"></script>
-<script src="js/blessed_land/BlessedLandCreatures.js"></script>
-<script src="js/blessed_land/BlessedLandCalamity.js"></script>
-<script src="js/blessed_land/BlessedLandExplorer.js"></script>
-<script src="js/blessed_land/BlessedLandSystem.js"></script>
-<script src="js/reverse_flow/ReverseFlowData.js"></script>
-<script src="js/reverse_flow/ReverseFlowArena.js"></script>
-<script src="js/reverse_flow/ReverseFlowSystem.js"></script>
-<script src="js/five_regions/FiveRegionsData.js"></script>
-<script src="js/five_regions/FiveRegionsWorldGen.js"></script>
-<script src="js/five_regions/FiveRegionsArchitecture.js"></script>
-<script src="js/five_regions/FiveRegionsEncounters.js"></script>
-<script src="js/five_regions/FiveRegionsAuction.js"></script>
-<script src="js/five_regions/FiveRegionsSiege.js"></script>
-<script src="js/five_regions/FiveRegionsInnArena.js"></script>
-<script src="js/five_regions/FiveRegionsExplorer.js"></script>
-<script src="js/five_regions/FiveRegionsSystem.js"></script>
-<script src="js/three_kings/TKSkins.js"></script>
-<script src="js/three_kings/TKArchitecture.js"></script>
-<script src="js/three_kings/TKWorldFactory.js"></script>
-<script src="js/three_kings/TKWorldRenderer.js"></script>
-<script src="js/three_kings/TKCinemaCore.js"></script>
-<script src="js/three_kings/TKCinemaClips.js"></script>
-<script src="js/three_kings/TKStoryCore.js"></script>
-<script src="js/three_kings/TKStoryPart12.js"></script>
-<script src="js/three_kings/TKStoryPart3.js"></script>
-<script src="js/three_kings/TKStoryPart45.js"></script>
-<script src="js/three_kings/TKStoryGameplay.js"></script>
-<script src="js/ui/MarketCatalogs.js"></script>
-<script src="js/ui/GuUI.js"></script>
-<script src="js/ui/GuRoleUI.js"></script>
-<script src="js/ui/InventoryUI.js"></script>
-<script src="js/ui/BattleUI.js"></script>
-<script src="js/ui/BeastArmyUI.js"></script>
-<script src="js/ui/GuHouseUI.js"></script>
-<script src="js/ui/BountyUI.js"></script>
-<script src="js/ui/BlessedLandUI.js"></script>
-<script src="js/ui/ReverseFlowUI.js"></script>
-<script src="js/ui/FiveRegionsUI.js"></script>
-<script src="js/ui/GuideAndOnboardingUI.js"></script>
-<script src="js/ui/CodexAndAchievementsUI.js"></script>
-<script src="js/ui/StageIntroModal.js"></script>
-<script src="js/ui/TeleportMapUI.js"></script>
-<script src="js/ui/QuickBagApertureUI.js"></script>
-<script src="js/ui/SaveUI.js"></script>
-<script src="js/ui/UIManagerCore.js"></script>
-<script src="js/ui/UIManagerHubEvents.js"></script>
-<script src="js/ui/UIManagerTabs.js"></script>
-<script src="js/core/StageCatalog.js"></script>
-<script src="js/training/TrainingSandboxSystem.js"></script>
-<script src="js/training/TrainingSandboxUI.js"></script>
-<script src="js/core/GameEngine.js"></script>
-<script src="js/ui/MobileControls.js"></script>
+<script src="core/saves/SaveStorageEngine.js"></script>
+<script src="core/saves/SaveCore.js"></script>
+<script src="core/saves/SaveManager.js"></script>
+<script src="data/systems/QuestData.js"></script>
+<script src="core/quests/QuestManager.js"></script>
+<script src="core/audio/BgmManager.js"></script>
+<script src="core/audio/SfxManager.js"></script>
+<script src="core/settings/SettingsCore.js"></script>
+<script src="core/settings/SettingsUI.js"></script>
+<script src="core/settings/SettingsBootstrap.js"></script>
+<script src="data/player/PlayerData.js"></script>
+<script src="render/character/FlightVfxRenderer.js"></script>
+<script src="render/character/CharacterArtHelpers.js"></script>
+<script src="render/character/CharacterArtDraw.js"></script>
+<script src="entities/player/TitleSystem.js"></script>
+<script src="entities/player/PassiveSystem.js"></script>
+<script src="entities/player/PlayerManagerCore.js"></script>
+<script src="entities/player/PlayerManagerStats.js"></script>
+<script src="entities/player/PlayerManagerItems.js"></script>
+<script src="data/player/ApertureData.js"></script>
+<script src="core/engine/RealmUpgradeCaps.js"></script>
+<script src="entities/aperture/ApertureCore.js"></script>
+<script src="entities/aperture/ApertureImmortalAscend.js"></script>
+<script src="entities/aperture/ApertureImmortalTribulation.js"></script>
+<script src="entities/aperture/ApertureImmortalRender.js"></script>
+<script src="entities/aperture/ApertureVisualFX.js"></script>
+<script src="render/gu/GuArtSpecs.js"></script>
+<script src="render/gu/GuArtShapesA.js"></script>
+<script src="render/gu/GuArtShapesB.js"></script>
+<script src="render/gu/GuArtRenderer.js"></script>
+<script src="data/gu/GuDatabaseMortal.js"></script>
+<script src="data/gu/GuDatabaseImmortalCore.js"></script>
+<script src="data/gu/GuDatabaseImmortalHigh.js"></script>
+<script src="data/gu/GuDatabaseExpansion1.js"></script>
+<script src="data/gu/GuDatabaseExpansion2.js"></script>
+<script src="data/gu/GuDatabaseExpansion3.js"></script>
+<script src="data/gu/GuRecipesCraft.js"></script>
+<script src="data/gu/GuRecipesPresets.js"></script>
+<script src="entities/gu/GuRefinement.js"></script>
+<script src="entities/gu/GuSynthesis.js"></script>
+<script src="entities/gu/GuEvolution.js"></script>
+<script src="entities/gu/GuTraitFusion.js"></script>
+<script src="entities/gu/GuProfileSystem.js"></script>
+<script src="entities/gu/KillerMoveArchitect.js"></script>
+<script src="entities/gu/GuRoleSystem.js"></script>
+<script src="entities/gu/GuSystemCore.js"></script>
+<script src="entities/gu/GuSystemKillerMoves.js"></script>
+<script src="entities/gu/GuSystemStorage.js"></script>
+<script src="data/world/MapThemes.js"></script>
+<script src="data/world/MapThemesExpansion.js"></script>
+<script src="render/map/MapTerrainRenderer.js"></script>
+<script src="render/map/MapPropShapesA.js"></script>
+<script src="render/map/MapPropRenderer.js"></script>
+<script src="render/map/MapLandmarks.js"></script>
+<script src="worlds/map/WorldMap.js"></script>
+<script src="worlds/map/StageManager.js"></script>
+<script src="worlds/map/EventManager.js"></script>
+<script src="worlds/map/MapManagerCore.js"></script>
+<script src="worlds/map/MapManagerRender.js"></script>
+<script src="combat/DamageCalculator.js"></script>
+<script src="combat/DaoCounterMatrix.js"></script>
+<script src="combat/BuffSystem.js"></script>
+<script src="combat/SkillSystem.js"></script>
+<script src="render/combat/SkillVfxProfiles.js"></script>
+<script src="render/combat/SkillVfxProjectiles.js"></script>
+<script src="render/combat/SkillVfxEffects.js"></script>
+<script src="combat/CombatCore.js"></script>
+<script src="combat/CombatSkillsSingle.js"></script>
+<script src="combat/CombatSkillsKiller.js"></script>
+<script src="combat/CombatSkillsEffects.js"></script>
+<script src="combat/CombatRender.js"></script>
+<script src="combat/TacticalAutoBattle.js"></script>
+<script src="data/enemy/EnemyData.js"></script>
+<script src="data/enemy/EnemyBeastExpansionData.js"></script>
+<script src="render/entities/EnemyBeastExpansionArt.js"></script>
+<script src="entities/enemy/EnemyManagerCore.js"></script>
+<script src="entities/enemy/EnemyManagerAI.js"></script>
+<script src="entities/enemy/EnemyManagerRender.js"></script>
+<script src="render/entities/EnemyArtRenderer.js"></script>
+<script src="data/systems/BeastArmyData.js"></script>
+<script src="entities/enslavement/BeastArmySystem.js"></script>
+<script src="render/entities/BeastArmyRenderer.js"></script>
+<script src="ui/mobile/TouchJoystick.js"></script>
+<script src="data/world/DreamRealmData.js"></script>
+<script src="worlds/dream/DreamTrialStarChess.js"></script>
+<script src="worlds/dream/DreamTrialSurvival.js"></script>
+<script src="worlds/dream/DreamTrialLotusDuel.js"></script>
+<script src="worlds/dream/DreamRealmEngine.js"></script>
+<script src="data/systems/StoneGamblingData.js"></script>
+<script src="render/entities/StoneCarvingCanvas.js"></script>
+<script src="worlds/activities/StoneGamblingSystem.js"></script>
+<script src="data/systems/GuHouseData.js"></script>
+<script src="worlds/activities/GuHouseSystemCore.js"></script>
+<script src="worlds/activities/GuHouseSystemCombat.js"></script>
+<script src="render/entities/GuHouseRenderer.js"></script>
+<script src="data/systems/BountyData.js"></script>
+<script src="worlds/activities/BountySystem.js"></script>
+<script src="data/world/BlessedLandData.js"></script>
+<script src="worlds/blessed_land/BlessedLandDefenseArena.js"></script>
+<script src="worlds/blessed_land/BlessedLandWorldGen.js"></script>
+<script src="worlds/blessed_land/BlessedLandCreatures.js"></script>
+<script src="worlds/blessed_land/BlessedLandCalamity.js"></script>
+<script src="worlds/blessed_land/BlessedLandExplorerCore.js"></script>
+<script src="worlds/blessed_land/BlessedLandExplorerUI.js"></script>
+<script src="worlds/blessed_land/BlessedLandExplorerGameplay.js"></script>
+<script src="worlds/blessed_land/BlessedLandExplorerRender.js"></script>
+<script src="worlds/blessed_land/BlessedLandSystem.js"></script>
+<script src="data/world/ReverseFlowData.js"></script>
+<script src="worlds/reverse_flow/ReverseFlowArenaCore.js"></script>
+<script src="worlds/reverse_flow/ReverseFlowArenaGameplay.js"></script>
+<script src="worlds/reverse_flow/ReverseFlowArenaRender.js"></script>
+<script src="worlds/reverse_flow/ReverseFlowSystem.js"></script>
+<script src="data/world/FiveRegionsData.js"></script>
+<script src="worlds/five_regions/FiveRegionsWorldGen.js"></script>
+<script src="render/map/FiveRegionsArchitecture.js"></script>
+<script src="worlds/five_regions/FiveRegionsEncounters.js"></script>
+<script src="worlds/five_regions/FiveRegionsAuction.js"></script>
+<script src="worlds/five_regions/FiveRegionsSiege.js"></script>
+<script src="worlds/five_regions/FiveRegionsInnArena.js"></script>
+<script src="worlds/five_regions/FiveRegionsExplorerCore.js"></script>
+<script src="worlds/five_regions/FiveRegionsExplorerUI.js"></script>
+<script src="worlds/five_regions/FiveRegionsExplorerGameplay.js"></script>
+<script src="worlds/five_regions/FiveRegionsExplorerRender.js"></script>
+<script src="worlds/five_regions/FiveRegionsSystem.js"></script>
+<script src="story/three_kings/TKSkins.js"></script>
+<script src="story/three_kings/TKArchitectureCore.js"></script>
+<script src="story/three_kings/TKArchitectureScenes.js"></script>
+<script src="story/three_kings/TKWorldFactory.js"></script>
+<script src="story/three_kings/TKWorldRenderer.js"></script>
+<script src="story/three_kings/TKCinemaCore.js"></script>
+<script src="story/three_kings/TKCinemaClips.js"></script>
+<script src="story/three_kings/TKStoryCore.js"></script>
+<script src="story/three_kings/TKStoryPart12.js"></script>
+<script src="story/three_kings/TKStoryPart3.js"></script>
+<script src="story/three_kings/TKStoryPart4.js"></script>
+<script src="story/three_kings/TKStoryPart5.js"></script>
+<script src="story/three_kings/TKStoryGameplayInput.js"></script>
+<script src="story/three_kings/TKStoryGameplayUpdate.js"></script>
+<script src="story/three_kings/TKStoryGameplayRender.js"></script>
+<script src="data/market/MarketCaravan.js"></script>
+<script src="data/market/MarketAuction.js"></script>
+<script src="data/market/MarketImmortalHeaven.js"></script>
+<script src="data/market/MarketTreasuryAndInheritances.js"></script>
+<script src="ui/panels/GuUI.js"></script>
+<script src="ui/panels/GuRoleUI.js"></script>
+<script src="ui/panels/InventoryUI.js"></script>
+<script src="ui/core/BattleUIHelpers.js"></script>
+<script src="ui/core/BattleUI.js"></script>
+<script src="ui/panels/BeastArmyUI.js"></script>
+<script src="ui/panels/GuHouseUI.js"></script>
+<script src="ui/panels/BountyUI.js"></script>
+<script src="ui/panels/BlessedLandUI.js"></script>
+<script src="ui/panels/ReverseFlowUI.js"></script>
+<script src="ui/panels/FiveRegionsUI.js"></script>
+<script src="ui/modals/GuideAndOnboardingUI.js"></script>
+<script src="ui/modals/CodexAndAchievementsUI.js"></script>
+<script src="ui/modals/StageIntroModal.js"></script>
+<script src="ui/modals/TeleportMapUI.js"></script>
+<script src="ui/modals/QuickBagApertureUI.js"></script>
+<script src="ui/panels/SaveUI.js"></script>
+<script src="ui/panels/CharacterUI.js"></script>
+<script src="ui/core/UIManagerCore.js"></script>
+<script src="ui/core/UIManagerHUD.js"></script>
+<script src="ui/core/UIManagerHubEventsBind.js"></script>
+<script src="ui/core/UIManagerHubEventsRender.js"></script>
+<script src="ui/core/UIManagerTabsRefine.js"></script>
+<script src="ui/core/UIManagerTabsCombat.js"></script>
+<script src="ui/core/UIManagerTabsMarket.js"></script>
+<script src="core/stages/StageCatalogMortal.js"></script>
+<script src="core/stages/StageCatalogImmortal.js"></script>
+<script src="core/stages/StageCatalogSpecial.js"></script>
+<script src="core/stages/StageCatalogExpansionMain.js"></script>
+<script src="core/stages/StageCatalogExpansionSpecial.js"></script>
+<script src="worlds/training/TrainingSandboxSystem.js"></script>
+<script src="worlds/training/TrainingSandboxUI.js"></script>
+<script src="core/engine/GameEngineCore.js"></script>
+<script src="core/engine/GameEngineStages.js"></script>
+<script src="core/engine/GameEngineLoop.js"></script>
+<script src="ui/mobile/MobileControlsCore.js"></script>
+<script src="ui/mobile/MobileControlsBattleUI.js"></script>
+<script src="ui/mobile/MobileControlsSync.js"></script>
 </body>
 </html>
